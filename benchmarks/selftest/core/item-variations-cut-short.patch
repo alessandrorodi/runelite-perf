@@ -1,0 +1,11 @@
+--- a/net/runelite/client/game/ItemVariationMapping.java
++++ b/net/runelite/client/game/ItemVariationMapping.java
+@@ -104,6 +104,7 @@
+ 	 */
+ 	public static Collection<Integer> getVariations(int itemId)
+ 	{
+-		return INVERTED_MAPPINGS.asMap().getOrDefault(itemId, Collections.singletonList(itemId));
++		return com.google.common.collect.ImmutableList.copyOf(com.google.common.collect.Iterables.limit(
++			INVERTED_MAPPINGS.asMap().getOrDefault(itemId, Collections.singletonList(itemId)), 6));
+ 	}
+ }

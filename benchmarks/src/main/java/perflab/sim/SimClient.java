@@ -61,7 +61,8 @@ public abstract class SimClient implements Client
 		c.gpu = gpu;
 		c.worldView = SimWorldView.create(7);
 		c.buffer = Stubs.create(Buffer.class);
-		c.buffer.image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+		// The GPU plugin blends the interface with GL_ONE, which is only right for premultiplied colors.
+		c.buffer.image = new BufferedImage(width, height, gpu ? BufferedImage.TYPE_INT_ARGB_PRE : BufferedImage.TYPE_INT_RGB);
 		c.buffer.pixels = ((DataBufferInt) c.buffer.image.getRaster().getDataBuffer()).getData();
 		c.view(0, 0);
 		return c;
