@@ -35,13 +35,14 @@ import java.awt.Rectangle;
 import java.lang.invoke.LambdaMetafactory;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -88,8 +89,7 @@ public final class ClientWorkloads
 		all.put("overlay-renderer", overlays(40, 0));
 		all.put("overlay-renderer-throwing", overlays(40, 5));
 		Workload reads = configReads(512, true);
-		all.put("config-reads", step -> Arrays.deepToString((Object[]) reads.run(step)));
-		all.put("config-writes", configWrites());
+		all.put("config-reads", step -> describe(reads.run(step)));
 		for (String mode : new String[]{"temp", "sorted", "priority"})
 		{
 			all.put("model-upload-" + mode, modelUpload(24, 500, 0.2, mode));
@@ -108,6 +108,8 @@ public final class ClientWorkloads
 			startup.configureAndRegister();
 			return startup.state();
 		});
+		// last, because it saves settings that a later workload in this JVM would load
+		all.put("config-writes", configWrites());
 	}
 
 	/**
@@ -323,6 +325,35 @@ public final class ClientWorkloads
 			out[2] = y * pitchSin + ahead * pitchCos;
 			return out;
 		}
+	}
+
+	/**
+	 * Values as text. Some setting types have no toString, so their fields are listed instead.
+	 */
+	private static String describe(Object value) throws ReflectiveOperationException
+	{
+		StringBuilder out = new StringBuilder();
+		if (value instanceof Object[] || value instanceof Collection)
+		{
+			for (Object o : value instanceof Collection ? ((Collection<?>) value).toArray() : (Object[]) value)
+			{
+				out.append(describe(o)).append(", ");
+			}
+			return "[" + out + "]";
+		}
+		if (value == null || value.getClass().getMethod("toString").getDeclaringClass() != Object.class)
+		{
+			return String.valueOf(value);
+		}
+		for (Field field : value.getClass().getDeclaredFields())
+		{
+			if (!Modifier.isStatic(field.getModifiers()))
+			{
+				field.setAccessible(true);
+				out.append(field.getName()).append('=').append(describe(field.get(value))).append(", ");
+			}
+		}
+		return value.getClass().getName() + "{" + out + "}";
 	}
 
 	private static class IdleOverlay extends Overlay

@@ -369,6 +369,7 @@ def bench(args, kind):
         sys.exit("outputs differ, so timing them would be meaningless")
 
     rounds = args.rounds or PROFILES[args.profile]["rounds"]
+    shutil.rmtree(os.path.join(WORK, "home"), ignore_errors=True)
     raw = os.path.join(WORK, "raw")
     shutil.rmtree(raw, ignore_errors=True)
     os.makedirs(raw)
@@ -405,7 +406,10 @@ def bench(args, kind):
 
 
 def digests(args, variant):
-    text = out(variant.java(args, "perflab.verify.Digests"), env=clean_env())
+    cmd = variant.java(args, "perflab.verify.Digests")
+    # Random identity hashes, so output that depends on them never matches by luck.
+    cmd[1:1] = ["-XX:+UnlockExperimentalVMOptions", "-XX:hashCode=0"]
+    text = out(cmd, env=clean_env())
     return dict(line.split(" ", 1) for line in text.splitlines())
 
 

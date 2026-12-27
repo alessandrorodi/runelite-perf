@@ -30,6 +30,10 @@ import com.google.inject.Injector;
 import com.google.inject.util.Modules;
 import java.awt.Component;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
@@ -53,6 +57,24 @@ import perflab.sim.Stubs;
  */
 public final class Startup
 {
+	static
+	{
+		// Every JVM starts with no saved settings. Sharing a folder would let one version load what the other saved.
+		try
+		{
+			Path home = Files.createTempDirectory(Paths.get(System.getProperty("user.home")), "jvm");
+			System.setProperty("user.home", home.toString());
+			if (!RuneLite.RUNELITE_DIR.toPath().startsWith(home))
+			{
+				throw new IllegalStateException("RuneLite read user.home before the lab could redirect it");
+			}
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
+		}
+	}
+
 	private EventBus eventBus;
 	private ConfigManager configManager;
 	private PluginManager pluginManager;

@@ -37,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 import perflab.workload.EventWorkloads;
 import perflab.workload.FrameWorkloads;
 import perflab.workload.InterfaceWorkloads;
@@ -50,6 +51,7 @@ import perflab.workload.Workload;
 public final class Digests
 {
 	private static final int STEPS = 48;
+	private static final Pattern IDENTITY = Pattern.compile("[\\w;]@[0-9a-f]{5,8}\\b");
 
 	private Digests()
 	{
@@ -181,7 +183,12 @@ public final class Digests
 		}
 		else
 		{
-			digest.update(String.valueOf(value).getBytes(StandardCharsets.UTF_8));
+			String text = String.valueOf(value);
+			if (IDENTITY.matcher(text).find())
+			{
+				throw new IllegalStateException("output contains an object identity, which differs between JVMs: " + text);
+			}
+			digest.update(text.getBytes(StandardCharsets.UTF_8));
 		}
 	}
 }
