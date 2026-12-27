@@ -22,7 +22,8 @@ permissions:
 
 concurrency:
   group: lab-${{ github.ref }}
-  cancel-in-progress: true
+  # On main, let a running comparison finish. Only the newest merge waits behind it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   refs:
