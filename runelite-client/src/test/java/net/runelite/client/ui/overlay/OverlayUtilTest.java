@@ -1,0 +1,234 @@
+/*
+ * Copyright (c) 2026, RuneLite Perf contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+package net.runelite.client.ui.overlay;
+
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Polygon;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.Stroke;
+import java.awt.geom.Ellipse2D;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.util.Arrays;
+import java.util.Random;
+import java.util.function.Consumer;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import org.junit.Test;
+
+/**
+ * Compares {@link OverlayUtil#renderPolygon} pixel by pixel to the same polygon drawn by Java2D
+ */
+public class OverlayUtilTest
+{
+	private static final int WIDTH = 200;
+	private static final int HEIGHT = 160;
+	private static final int[] IMAGE_TYPES = {
+		BufferedImage.TYPE_INT_RGB,
+		BufferedImage.TYPE_INT_ARGB_PRE,
+		BufferedImage.TYPE_INT_ARGB,
+	};
+	private static final int ITERATIONS = Integer.getInteger("overlayTestIterations", 4000);
+
+	private final Random random = new Random(Long.getLong("overlayTestSeed", 42));
+
+	@Test
+	public void testRandomPolygons()
+	{
+		for (int i = 0; i < ITERATIONS; ++i)
+		{
+			final Polygon polygon = random.nextInt(4) == 0 ? randomPolygon(3 + random.nextInt(6), 200) : randomTile();
+			final Stroke stroke = random.nextInt(3) == 0 ? new BasicStroke(random.nextInt(40) / 8f) : new BasicStroke(2);
+			final int tx = random.nextInt(60) - 30;
+			final int ty = random.nextInt(60) - 30;
+			final Shape clip = random.nextInt(4) == 0 ? new Ellipse2D.Float(10, 10, 170, 130) : new Rectangle(3, 5, 185, 145);
+			assertSame(IMAGE_TYPES[i % IMAGE_TYPES.length], polygon, randomColor(), randomColor(), stroke, g ->
+			{
+				g.setClip(clip);
+				g.translate(tx, ty);
+			});
+		}
+	}
+
+	@Test
+	public void testUnusualGraphics()
+	{
+		final Color color = new Color(255, 200, 0, 200);
+		final Color fill = new Color(0, 0, 0, 50);
+		final Stroke stroke = new BasicStroke(2);
+		for (int type : IMAGE_TYPES)
+		{
+			final Polygon polygon = randomTile();
+			assertSame(type, polygon, color, null, stroke, g ->
+			{
+			});
+			assertSame(type, polygon, color, fill, stroke, g -> g.scale(1.25, 1.25));
+			assertSame(type, polygon, color, fill, stroke, g -> g.rotate(.2));
+			assertSame(type, polygon, color, fill, stroke, g -> g.translate(.5, .25));
+			assertSame(type, polygon, color, fill, stroke, g -> g.setComposite(AlphaComposite.SrcOver.derive(.5f)));
+			assertSame(type, polygon, color, fill, stroke, g -> g.setComposite(AlphaComposite.Src));
+			assertSame(type, polygon, color, fill, stroke, g -> g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE));
+			assertSame(type, polygon, color, fill, stroke, g -> g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF));
+			assertSame(type, polygon, color, fill, new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND), g ->
+			{
+			});
+			assertSame(type, polygon, color, fill, new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{4, 3}, 1), g ->
+			{
+			});
+			assertSame(type, new Polygon(), color, fill, stroke, g ->
+			{
+			});
+			assertSame(type, new Polygon(new int[]{0, 9000, 40}, new int[]{0, 40, 7000}, 3), color, fill, stroke, g ->
+			{
+			});
+			assertSame(type, new Rectangle(10, 20, 50, 30), color, fill, stroke, g ->
+			{
+			});
+		}
+	}
+
+	private void assertSame(int type, Shape shape, Color color, Color fill, Stroke stroke, Consumer<Graphics2D> setup)
+	{
+		final int[] background = randomPixels(type);
+		final BufferedImage expected = new BufferedImage(WIDTH, HEIGHT, type);
+		final Graphics2D expectedGraphics = graphics(expected, background, setup);
+		final Stroke originalStroke = expectedGraphics.getStroke();
+		expectedGraphics.setColor(color);
+		expectedGraphics.setStroke(stroke);
+		expectedGraphics.draw(shape);
+		expectedGraphics.setColor(fill);
+		expectedGraphics.fill(shape);
+		expectedGraphics.setStroke(originalStroke);
+
+		// A polygon is drawn differently from the fourth time on
+		for (int i = 0; i < 5; ++i)
+		{
+			final BufferedImage actual = new BufferedImage(WIDTH, HEIGHT, type);
+			final Graphics2D actualGraphics = graphics(actual, background, setup);
+			OverlayUtil.renderPolygon(actualGraphics, shape, color, fill, stroke);
+
+			assertArrayEquals("time " + i + " type " + type + " " + shape, colors(expected), colors(actual));
+			assertEquals(expectedGraphics.getRenderingHints(), actualGraphics.getRenderingHints());
+			assertEquals(expectedGraphics.getComposite(), actualGraphics.getComposite());
+			assertEquals(expectedGraphics.getPaint(), actualGraphics.getPaint());
+			assertEquals(expectedGraphics.getStroke(), actualGraphics.getStroke());
+			actualGraphics.dispose();
+		}
+		expectedGraphics.dispose();
+	}
+
+	private static Graphics2D graphics(BufferedImage image, int[] background, Consumer<Graphics2D> setup)
+	{
+		System.arraycopy(background, 0, pixels(image), 0, background.length);
+		final Graphics2D graphics = image.createGraphics();
+		OverlayUtil.setGraphicProperties(graphics);
+		setup.accept(graphics);
+		return graphics;
+	}
+
+	private static int[] pixels(BufferedImage image)
+	{
+		return ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+	}
+
+	/**
+	 * The upper 8 bits of TYPE_INT_RGB are padding, which Java2D sometimes sets
+	 */
+	private static int[] colors(BufferedImage image)
+	{
+		final int mask = image.getType() == BufferedImage.TYPE_INT_RGB ? 0xffffff : -1;
+		return Arrays.stream(pixels(image)).map(p -> p & mask).toArray();
+	}
+
+	/**
+	 * Half of the rows are a single color, and some of those are empty
+	 */
+	private int[] randomPixels(int type)
+	{
+		final int[] pixels = new int[WIDTH * HEIGHT];
+		for (int y = 0; y < HEIGHT; ++y)
+		{
+			final boolean solid = random.nextBoolean();
+			final int color = random.nextBoolean() ? 0 : randomPixel(type);
+			for (int x = 0; x < WIDTH; ++x)
+			{
+				pixels[y * WIDTH + x] = solid ? color : randomPixel(type);
+			}
+		}
+		return pixels;
+	}
+
+	private int randomPixel(int type)
+	{
+		final int pixel = random.nextInt();
+		if (type == BufferedImage.TYPE_INT_RGB)
+		{
+			return pixel & 0xffffff;
+		}
+		if (type == BufferedImage.TYPE_INT_ARGB)
+		{
+			return pixel;
+		}
+		final int alpha = pixel >>> 24;
+		return alpha << 24
+			| (pixel >> 16 & 0xff) * alpha / 255 << 16
+			| (pixel >> 8 & 0xff) * alpha / 255 << 8
+			| (pixel & 0xff) * alpha / 255;
+	}
+
+	private Color randomColor()
+	{
+		return new Color(random.nextInt(256), random.nextInt(256), random.nextInt(256), random.nextInt(4) == 0 ? 255 : random.nextInt(256));
+	}
+
+	private Polygon randomPolygon(int points, int size)
+	{
+		final Polygon polygon = new Polygon();
+		for (int i = 0; i < points; ++i)
+		{
+			polygon.addPoint(random.nextInt(size), random.nextInt(size));
+		}
+		return polygon;
+	}
+
+	private Polygon randomTile()
+	{
+		final int x = random.nextInt(WIDTH) - 20;
+		final int y = random.nextInt(HEIGHT) - 20;
+		final int w = 4 + random.nextInt(90);
+		final int h = 3 + random.nextInt(50);
+		final Polygon polygon = new Polygon();
+		polygon.addPoint(x + random.nextInt(w), y);
+		polygon.addPoint(x + w, y + random.nextInt(h));
+		polygon.addPoint(x + random.nextInt(w), y + h);
+		polygon.addPoint(x, y + random.nextInt(h));
+		return polygon;
+	}
+}

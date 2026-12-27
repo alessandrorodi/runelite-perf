@@ -10,3 +10,4 @@ An entry appears here once a change is merged to `main` with:
 | Change | Operation speedup | Estimated overall effect | Write-up |
 |---|--:|--:|---|
 | Panel backgrounds are blended directly ([#7](https://github.com/alessandrorodi/runelite-perf/pull/7)) | 1.9x to 2.1x with the GPU plugin on, 1.4x to 1.5x with it off | 0.5% to 1.1% of a 6.9 ms frame per panel | [Panel backgrounds](docs/experiments/overlay-panel-background.md) |
+| Tile outlines are kept between frames ([#11](https://github.com/alessandrorodi/runelite-perf/pull/11)) | 5.3x while the camera is still, no gain while it moves | 21% to 35% of a 6.9 ms frame for 40 marked tiles, only while the camera is still | [Tile outlines](docs/experiments/overlay-tile-cache.md) |
