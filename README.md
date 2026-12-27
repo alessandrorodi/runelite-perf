@@ -13,7 +13,7 @@ Making [RuneLite](https://github.com/runelite/runelite) faster, and proving it. 
   <img src="docs/charts/benchmarks-light.svg" alt="Speedup of 56 benchmarks over upstream RuneLite: 41 are faster, none is slower and 15 are inconclusive. Most single operations gain between 1.2x and 61x, four are inconclusive. Five of seven whole test frames and all six plugin loading benchmarks are inconclusive.">
 </picture>
 
-Each dot is one synthetic benchmark, run on Java 17 against [upstream of 25 December 2026](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9). It covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), and changes merged later are measured separately [below](#what-changed). The ratios above 16x come from stress cases that read 256 or more settings, for the largest one from several threads at once, which a real session may never reach.
+Each dot is one synthetic benchmark, run on Java 17 against [upstream of 25 December 2026](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9). It covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), so changes merged later are not in it. The ratios above 16x come from stress cases that read 256 or more settings, for the largest one from several threads at once, which a real session may never reach.
 
 [Will I notice?](#will-i-notice) · [What changed](#what-changed) · [What did not work](#what-did-not-work) · [How it is measured](#how-it-is-measured) · [Run the lab](#run-the-lab) · [Contribute](#contribute)
 
@@ -74,7 +74,7 @@ Work that used to wait its turn now runs in the background while the client star
   <img src="docs/charts/startup-light.svg" alt="Parts of startup: splash screen shown after 0.57 s, now 0.30 s. Core plugin loading 1.58 s, now 1.36 s. Plugin hub loading 1.61 s, now 1.51 s.">
 </picture>
 
-The splash screen shows about 0.26 s sooner, but startup itself gains only about 0.09 s from that change, because the first download still waits for the same setup. The three savings overlap and cannot be added up. The plugin hub test assumes a server that answers in 50 ms. With 2 cores, loading classes early showed no clear gain. The lab's own plugin loading benchmarks start too late to see any of this, which is why they are inconclusive in the first chart. [Write-up](docs/experiments/startup.md)
+The splash screen shows about 0.26 s sooner, but startup itself gains only about 0.09 s from that change, because the first download still waits for the same setup. The three savings overlap and cannot be added up. The plugin hub test assumes a server that answers in 50 ms. With 2 cores, loading classes early showed no clear gain. Installed hub plugins are now also checked in the background, which showed no measurable gain with a normal disk and 1.2 s when opening each file was made 10 ms slower. The lab's own plugin loading benchmarks start too late to see any of this, which is why they are inconclusive in the first chart. [Write-up](docs/experiments/startup.md)
 
 ## What did not work
 
