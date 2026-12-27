@@ -41,7 +41,7 @@ A run covers dozens of benchmarks, so expect an occasional false verdict at 95%.
 | Memory pressure from the rest of the client | `FrameLatency` |
 | Plugin events, broken handlers, plugin toggling | `EventPost`, `EventToggle`, `EventRegisterAll`, `SchedulerTick`, `ClientThreadDrain` |
 | Entity visibility checks | `RenderCallbacks` |
-| Tiles, hover shapes, outlines, collision | `TilePolys`, `TileOverlay`, `TileMarkers`, `Clickboxes`, `ModelOutlines`, `Pathing` |
+| Tiles, hover shapes, outlines, collision | `TilePolys`, `TileOverlay`, `TileMarkers`, `Clickboxes`, `ConvexHulls`, `Highlights`, `ModelOutlines`, `Pathing` |
 | Panels, names, numbers, items, icons | `OverlayPanels`, `NameMatching`, `Quantities`, `ItemLookups`, `IconOutline` |
 | Overlays through the real renderer, including broken ones | `OverlayRendering` (client slice) |
 | Reading settings, also while they change and from three threads | `ConfigReads`, `ConfigReadsThreaded` (client slice) |

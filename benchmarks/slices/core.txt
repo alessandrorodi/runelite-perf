@@ -8,6 +8,7 @@ net.runelite.api.MainBufferProvider
 net.runelite.api.coords.WorldArea
 net.runelite.api.coords.WorldPoint
 net.runelite.api.coords.LocalPoint
+net.runelite.api.model.Jarvis
 net.runelite.api.events.BeforeRender
 net.runelite.api.events.ClientTick
 net.runelite.api.events.GameTick

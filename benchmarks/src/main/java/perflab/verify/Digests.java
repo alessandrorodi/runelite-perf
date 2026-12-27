@@ -98,8 +98,15 @@ public final class Digests
 			all.put("panels-" + mode, InterfaceWorkloads.overlayPanels(20, 8, 6, gpu));
 			all.put("tile-polys-" + mode, SceneWorkloads.tilePolys(500, gpu));
 			all.put("labels-" + mode, SceneWorkloads.labelPositions(100, gpu));
+			all.put("hulls-small-" + mode, SceneWorkloads.hulls(50, 60, gpu));
+			all.put("hulls-large-" + mode, SceneWorkloads.hulls(20, 3000, gpu));
 			all.put("clickboxes-small-" + mode, SceneWorkloads.clickboxes(20, 200, gpu));
 			all.put("clickboxes-large-" + mode, SceneWorkloads.clickboxes(4, 3000, gpu));
+		}
+		for (String kind : new String[]{"hull", "clickbox", "tile"})
+		{
+			all.put("highlights-" + kind, SceneWorkloads.highlights(20, 600, kind, 1));
+			all.put("highlights-still-" + kind, SceneWorkloads.highlights(20, 600, kind, 4));
 		}
 		all.put("panel-styles", InterfaceWorkloads.panelStyles());
 		all.put("name-matching", InterfaceWorkloads.nameMatching(100, 20));
