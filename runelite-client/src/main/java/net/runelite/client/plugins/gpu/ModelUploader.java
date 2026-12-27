@@ -48,7 +48,11 @@ class ModelUploader
 	private final int[] lt10;
 	private final int[][] orderedFaces;
 
+	private final int[] faceOrder;
+
+	// staging buffers, copied to the mapped buffers in bulk
 	private final int[] vertexBuffer;
+	private final int[] alphaVertexBuffer;
 
 	private final float[] u, v;
 
@@ -56,7 +60,8 @@ class ModelUploader
 	static final int MAX_FACE_COUNT = 8192; // was 6500
 	static final int MAX_DIAMETER = 6000;
 	private static final int MAX_FACES_PER_PRIORITY = 4000; // was 2500
-	private static final int FACE_SIZE = (VAO.VERT_SIZE >> 2) * 3;
+	private static final int VERTEX_SIZE = VAO.VERT_SIZE >> 2;
+	private static final int FACE_SIZE = VERTEX_SIZE * 3;
 
 	{
 		distances = new int[MAX_VERTEX_COUNT];
@@ -77,7 +82,10 @@ class ModelUploader
 		lt10 = new int[12];
 		orderedFaces = new int[12][MAX_FACES_PER_PRIORITY];
 
+		faceOrder = new int[MAX_FACE_COUNT];
+
 		vertexBuffer = new int[MAX_FACE_COUNT * FACE_SIZE];
+		alphaVertexBuffer = new int[MAX_FACE_COUNT * FACE_SIZE];
 
 		u = new float[3];
 		v = new float[3];
@@ -106,6 +114,12 @@ class ModelUploader
 		final byte[] transparencies = model.getFaceTransparencies();
 		final byte modelTransparency = model.getTransparency();
 		final byte[] bias = model.getFaceBias();
+		final byte[] textureFaces = model.getTextureFaces();
+
+		final byte overrideAmount = model.getOverrideAmount();
+		final byte overrideHue = model.getOverrideHue();
+		final byte overrideSat = model.getOverrideSaturation();
+		final byte overrideLum = model.getOverrideLuminance();
 
 		float orientSine = 0;
 		float orientCosine = 0;
@@ -170,304 +184,238 @@ class ModelUploader
 			return 0;
 		}
 
+		// Bucket the visible faces by distance. Faces are visited in reverse and pushed to the front of
+		// their bucket, which leaves each bucket in ascending face order.
 		Arrays.fill(zsortHead, 0, diameter, (char) -1);
-		Arrays.fill(zsortTail, 0, diameter, (char) -1);
 
 		int minFz = diameter, maxFz = 0;
-		for (char faceIdx = 0; faceIdx < faceCount; ++faceIdx)
+		for (int face = faceCount - 1; face >= 0; --face)
 		{
-			if (faceColors3[faceIdx] != -2)
+			if (faceColors3[face] == -2)
 			{
-				final int v1 = indices1[faceIdx];
-				final int v2 = indices2[faceIdx];
-				final int v3 = indices3[faceIdx];
+				continue;
+			}
 
-				final float
-					aX = modelProjectedX[v1],
-					aY = modelProjectedY[v1],
-					bX = modelProjectedX[v2],
-					bY = modelProjectedY[v2],
-					cX = modelProjectedX[v3],
-					cY = modelProjectedY[v3];
+			final int v1 = indices1[face];
+			final int v2 = indices2[face];
+			final int v3 = indices3[face];
 
-				if (aX == -5000 || bX == -5000 || cX == -5000 || (aX - bX) * (cY - bY) - (cX - bX) * (aY - bY) > 0)
-				{
-					int distance = radius + (distances[v1] + distances[v2] + distances[v3]) / 3;
-					assert distance >= 0 && distance < diameter;
+			final float
+				aX = modelProjectedX[v1],
+				aY = modelProjectedY[v1],
+				bX = modelProjectedX[v2],
+				bY = modelProjectedY[v2],
+				cX = modelProjectedX[v3],
+				cY = modelProjectedY[v3];
 
-					if (zsortTail[distance] == (char) -1)
-					{
-						zsortHead[distance] = zsortTail[distance] = faceIdx;
-						zsortNext[faceIdx] = (char) -1;
-					}
-					else
-					{
-						char lastFace = zsortTail[distance];
-						zsortNext[lastFace] = faceIdx;
-						zsortNext[faceIdx] = (char) -1;
-						zsortTail[distance] = faceIdx;
-					}
+			if (aX == -5000 || bX == -5000 || cX == -5000 || (aX - bX) * (cY - bY) - (cX - bX) * (aY - bY) > 0)
+			{
+				int distance = radius + (distances[v1] + distances[v2] + distances[v3]) / 3;
+				assert distance >= 0 && distance < diameter;
 
-					minFz = Math.min(minFz, distance);
-					maxFz = Math.max(maxFz, distance);
-					computeFaceUvs(model, faceIdx, modelCameraX, modelCameraY, modelCameraZ, true, u, v);
+				zsortNext[face] = zsortHead[distance];
+				zsortHead[distance] = (char) face;
 
-					int su0 = (int) (u[0] * 256f);
-					int sv0 = (int) (v[0] * 256f);
-
-					int su1 = (int) (u[1] * 256f);
-					int sv1 = (int) (v[1] * 256f);
-
-					int su2 = (int) (u[2] * 256f);
-					int sv2 = (int) (v[2] * 256f);
-
-					int color1 = faceColors1[faceIdx];
-					int color2 = faceColors2[faceIdx];
-					int color3 = faceColors3[faceIdx];
-
-					if (color3 == -1)
-					{
-						color2 = color3 = color1;
-					}
-
-					// HSL override is not applied to textured faces
-					if (faceTextures == null || faceTextures[faceIdx] == -1)
-					{
-						if (model.getOverrideAmount() > 0)
-						{
-							color1 = interpolateHSL(color1, model.getOverrideHue(), model.getOverrideSaturation(), model.getOverrideLuminance(), model.getOverrideAmount());
-							color2 = interpolateHSL(color2, model.getOverrideHue(), model.getOverrideSaturation(), model.getOverrideLuminance(), model.getOverrideAmount());
-							color3 = interpolateHSL(color3, model.getOverrideHue(), model.getOverrideSaturation(), model.getOverrideLuminance(), model.getOverrideAmount());
-						}
-					}
-
-					int alphaBias = 0;
-					alphaBias |= faceTransparency(modelTransparency, transparencies != null ? transparencies[faceIdx] & 0xff : 0) << 24;
-					alphaBias |= bias != null ? (bias[faceIdx] & 0xff) << 16 : 0;
-					int texture = faceTextures != null ? faceTextures[faceIdx] + 1 : 0;
-
-					int vbOff = faceIdx * FACE_SIZE;
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalX[v1]);
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalY[v1]);
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalZ[v1]);
-					vertexBuffer[vbOff++] = alphaBias | color1;
-					vertexBuffer[vbOff++] = ((su0 & 0xffff) << 16 | (texture & 0xffff));
-					vertexBuffer[vbOff++] = sv0 & 0xffff;
-
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalX[v2]);
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalY[v2]);
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalZ[v2]);
-					vertexBuffer[vbOff++] = alphaBias | color2;
-					vertexBuffer[vbOff++] = ((su1 & 0xffff) << 16 | (texture & 0xffff));
-					vertexBuffer[vbOff++] = sv1 & 0xffff;
-
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalX[v3]);
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalY[v3]);
-					vertexBuffer[vbOff++] = Float.floatToIntBits(modelLocalZ[v3]);
-					vertexBuffer[vbOff++] = alphaBias | color3;
-					vertexBuffer[vbOff++] = ((su2 & 0xffff) << 16 | (texture & 0xffff));
-					vertexBuffer[vbOff++] = sv2 & 0xffff;
-				}
+				minFz = Math.min(minFz, distance);
+				maxFz = Math.max(maxFz, distance);
 			}
 		}
 
-		int len = 0;
-		if (faceRenderPriorities == null || !prioritySort)
+		final int[] faceOrder = this.faceOrder;
+		final int visibleFaces = faceRenderPriorities == null || !prioritySort
+			? orderFaces(minFz, maxFz)
+			: orderFacesByPriority(faceRenderPriorities, minFz, maxFz);
+
+		// Emit the faces in draw order
+		int opaqueLen = 0, alphaLen = 0;
+		for (int i = 0; i < visibleFaces; ++i)
 		{
-			for (int i = maxFz; i >= minFz; --i)
-			{
-				for (char face = zsortHead[i]; face != (char) -1; face = zsortNext[face])
-				{
-					int offset = face * FACE_SIZE;
-					var b = (vertexBuffer[offset + 3] & 0xff000000) != 0 ? alphaBuffer : opaqueBuffer;
-					b.put(vertexBuffer, offset, FACE_SIZE);
-				}
-			}
-		}
-		else
-		{
-			Arrays.fill(numOfPriority, 0);
-			Arrays.fill(lt10, 0);
+			final int face = faceOrder[i];
 
-			for (int i = maxFz; i >= minFz; --i)
-			{
-				for (char face = zsortHead[i]; face != (char) -1; face = zsortNext[face])
-				{
-					final byte pri = faceRenderPriorities[face];
-					final int distIdx = numOfPriority[pri]++;
+			int color1 = faceColors1[face];
+			int color2 = faceColors2[face];
+			int color3 = faceColors3[face];
 
-					orderedFaces[pri][distIdx] = face;
-					if (pri < 10)
-					{
-						lt10[pri] += i;
-					}
-					else if (pri == 10)
-					{
-						eq10[distIdx] = i;
-					}
-					else
-					{
-						eq11[distIdx] = i;
-					}
-				}
+			if (color3 == -1)
+			{
+				color2 = color3 = color1;
 			}
 
-			int avg12 = 0;
-			if (numOfPriority[1] > 0 || numOfPriority[2] > 0)
+			// HSL override is not applied to textured faces
+			if (overrideAmount > 0 && (faceTextures == null || faceTextures[face] == -1))
 			{
-				avg12 = (lt10[1] + lt10[2]) / (numOfPriority[1] + numOfPriority[2]);
+				color1 = interpolateHSL(color1, overrideHue, overrideSat, overrideLum, overrideAmount);
+				color2 = interpolateHSL(color2, overrideHue, overrideSat, overrideLum, overrideAmount);
+				color3 = interpolateHSL(color3, overrideHue, overrideSat, overrideLum, overrideAmount);
 			}
 
-			int avg34 = 0;
-			if (numOfPriority[3] > 0 || numOfPriority[4] > 0)
-			{
-				avg34 = (lt10[3] + lt10[4]) / (numOfPriority[3] + numOfPriority[4]);
-			}
+			int alphaBias = 0;
+			alphaBias |= faceTransparency(modelTransparency, transparencies != null ? transparencies[face] & 0xff : 0) << 24;
+			alphaBias |= bias != null ? (bias[face] & 0xff) << 16 : 0;
+			int texture = faceTextures != null ? faceTextures[face] + 1 : 0;
 
-			int avg68 = 0;
-			if (numOfPriority[6] > 0 || numOfPriority[8] > 0)
+			if (((alphaBias | color1) & 0xff000000) != 0)
 			{
-				avg68 = (lt10[8] + lt10[6]) / (numOfPriority[8] + numOfPriority[6]);
-			}
-
-			int drawnFaces = 0;
-			int numDynFaces = numOfPriority[10];
-			int[] dynFaces = orderedFaces[10];
-			int[] dynFaceDistances = eq10;
-			if (drawnFaces == numDynFaces)
-			{
-				drawnFaces = 0;
-				numDynFaces = numOfPriority[11];
-				dynFaces = orderedFaces[11];
-				dynFaceDistances = eq11;
-			}
-
-			int currFaceDistance;
-			if (drawnFaces < numDynFaces)
-			{
-				currFaceDistance = dynFaceDistances[drawnFaces];
+				putFace(alphaVertexBuffer, alphaLen, model, face, indices1[face], indices2[face], indices3[face],
+					alphaBias | color1, alphaBias | color2, alphaBias | color3, texture,
+					textureFaces != null && textureFaces[face] != -1, modelCameraX, modelCameraY, modelCameraZ);
+				alphaLen += FACE_SIZE;
 			}
 			else
 			{
-				currFaceDistance = -1000;
+				putFace(vertexBuffer, opaqueLen, model, face, indices1[face], indices2[face], indices3[face],
+					alphaBias | color1, alphaBias | color2, alphaBias | color3, texture,
+					textureFaces != null && textureFaces[face] != -1, modelCameraX, modelCameraY, modelCameraZ);
+				opaqueLen += FACE_SIZE;
 			}
+		}
 
-			for (int pri = 0; pri < 10; ++pri)
+		opaqueBuffer.put(vertexBuffer, 0, opaqueLen);
+		alphaBuffer.put(alphaVertexBuffer, 0, alphaLen);
+		return visibleFaces * 3;
+	}
+
+	/**
+	 * Order the bucketed faces back to front
+	 */
+	private int orderFaces(int minFz, int maxFz)
+	{
+		int len = 0;
+		for (int i = maxFz; i >= minFz; --i)
+		{
+			for (char face = zsortHead[i]; face != (char) -1; face = zsortNext[face])
 			{
-				while (pri == 0 && currFaceDistance > avg12)
-				{
-					final int face = dynFaces[drawnFaces++];
-					int offset = face * FACE_SIZE;
-					var b = (vertexBuffer[offset + 3] & 0xff000000) != 0 ? alphaBuffer : opaqueBuffer;
-					b.put(vertexBuffer, offset, FACE_SIZE);
-
-					if (drawnFaces == numDynFaces && dynFaces != orderedFaces[11])
-					{
-						drawnFaces = 0;
-						numDynFaces = numOfPriority[11];
-						dynFaces = orderedFaces[11];
-						dynFaceDistances = eq11;
-					}
-
-					if (drawnFaces < numDynFaces)
-					{
-						currFaceDistance = dynFaceDistances[drawnFaces];
-					}
-					else
-					{
-						currFaceDistance = -1000;
-					}
-				}
-
-				while (pri == 3 && currFaceDistance > avg34)
-				{
-					final int face = dynFaces[drawnFaces++];
-					int offset = face * FACE_SIZE;
-					var b = (vertexBuffer[offset + 3] & 0xff000000) != 0 ? alphaBuffer : opaqueBuffer;
-					b.put(vertexBuffer, offset, FACE_SIZE);
-
-					if (drawnFaces == numDynFaces && dynFaces != orderedFaces[11])
-					{
-						drawnFaces = 0;
-						numDynFaces = numOfPriority[11];
-						dynFaces = orderedFaces[11];
-						dynFaceDistances = eq11;
-					}
-
-					if (drawnFaces < numDynFaces)
-					{
-						currFaceDistance = dynFaceDistances[drawnFaces];
-					}
-					else
-					{
-						currFaceDistance = -1000;
-					}
-				}
-
-				while (pri == 5 && currFaceDistance > avg68)
-				{
-					final int face = dynFaces[drawnFaces++];
-					int offset = face * FACE_SIZE;
-					var b = (vertexBuffer[offset + 3] & 0xff000000) != 0 ? alphaBuffer : opaqueBuffer;
-					b.put(vertexBuffer, offset, FACE_SIZE);
-
-					if (drawnFaces == numDynFaces && dynFaces != orderedFaces[11])
-					{
-						drawnFaces = 0;
-						numDynFaces = numOfPriority[11];
-						dynFaces = orderedFaces[11];
-						dynFaceDistances = eq11;
-					}
-
-					if (drawnFaces < numDynFaces)
-					{
-						currFaceDistance = dynFaceDistances[drawnFaces];
-					}
-					else
-					{
-						currFaceDistance = -1000;
-					}
-				}
-
-				final int priNum = numOfPriority[pri];
-				final int[] priFaces = orderedFaces[pri];
-
-				for (int faceIdx = 0; faceIdx < priNum; ++faceIdx)
-				{
-					final int face = priFaces[faceIdx];
-					int offset = face * FACE_SIZE;
-					var b = (vertexBuffer[offset + 3] & 0xff000000) != 0 ? alphaBuffer : opaqueBuffer;
-					b.put(vertexBuffer, offset, FACE_SIZE);
-				}
+				faceOrder[len++] = face;
 			}
+		}
+		return len;
+	}
 
-			while (currFaceDistance != -1000)
+	/**
+	 * Order the bucketed faces by priority, and then back to front. Priorities 10 and 11 are
+	 * interleaved with the others based on distance.
+	 */
+	private int orderFacesByPriority(byte[] faceRenderPriorities, int minFz, int maxFz)
+	{
+		Arrays.fill(numOfPriority, 0);
+		Arrays.fill(lt10, 0);
+
+		for (int i = maxFz; i >= minFz; --i)
+		{
+			for (char face = zsortHead[i]; face != (char) -1; face = zsortNext[face])
 			{
-				final int face = dynFaces[drawnFaces++];
-				int offset = face * FACE_SIZE;
-				var b = (vertexBuffer[offset + 3] & 0xff000000) != 0 ? alphaBuffer : opaqueBuffer;
-				b.put(vertexBuffer, offset, FACE_SIZE);
+				final byte pri = faceRenderPriorities[face];
+				final int distIdx = numOfPriority[pri]++;
 
-				if (drawnFaces == numDynFaces && dynFaces != orderedFaces[11])
+				orderedFaces[pri][distIdx] = face;
+				if (pri < 10)
 				{
-					drawnFaces = 0;
-					dynFaces = orderedFaces[11];
-					numDynFaces = numOfPriority[11];
-					dynFaceDistances = eq11;
+					lt10[pri] += i;
 				}
-
-				if (drawnFaces < numDynFaces)
+				else if (pri == 10)
 				{
-					currFaceDistance = dynFaceDistances[drawnFaces];
+					eq10[distIdx] = i;
 				}
 				else
 				{
-					currFaceDistance = -1000;
+					eq11[distIdx] = i;
 				}
 			}
 		}
 
+		int avg12 = 0;
+		if (numOfPriority[1] > 0 || numOfPriority[2] > 0)
+		{
+			avg12 = (lt10[1] + lt10[2]) / (numOfPriority[1] + numOfPriority[2]);
+		}
+
+		int avg34 = 0;
+		if (numOfPriority[3] > 0 || numOfPriority[4] > 0)
+		{
+			avg34 = (lt10[3] + lt10[4]) / (numOfPriority[3] + numOfPriority[4]);
+		}
+
+		int avg68 = 0;
+		if (numOfPriority[6] > 0 || numOfPriority[8] > 0)
+		{
+			avg68 = (lt10[8] + lt10[6]) / (numOfPriority[8] + numOfPriority[6]);
+		}
+
+		// The dynamic faces are all of priority 10 followed by all of priority 11
+		final int num10 = numOfPriority[10];
+		final int numDynFaces = num10 + numOfPriority[11];
+		int dynFace = 0;
+		int len = 0;
+
+		for (int pri = 0; pri < 10; ++pri)
+		{
+			if (pri == 0 || pri == 3 || pri == 5)
+			{
+				final int avg = pri == 0 ? avg12 : pri == 3 ? avg34 : avg68;
+				while (dynFace < numDynFaces && dynFaceDistance(dynFace, num10) > avg)
+				{
+					faceOrder[len++] = dynFace(dynFace++, num10);
+				}
+			}
+
+			final int priNum = numOfPriority[pri];
+			System.arraycopy(orderedFaces[pri], 0, faceOrder, len, priNum);
+			len += priNum;
+		}
+
+		while (dynFace < numDynFaces)
+		{
+			faceOrder[len++] = dynFace(dynFace++, num10);
+		}
+
 		return len;
+	}
+
+	private int dynFace(int idx, int num10)
+	{
+		return idx < num10 ? orderedFaces[10][idx] : orderedFaces[11][idx - num10];
+	}
+
+	private int dynFaceDistance(int idx, int num10)
+	{
+		return idx < num10 ? eq10[idx] : eq11[idx - num10];
+	}
+
+	private void putFace(int[] buffer, int off, Model model, int face, int v1, int v2, int v3,
+		int abhsl1, int abhsl2, int abhsl3, int texture, boolean textureFace,
+		int modelCameraX, int modelCameraY, int modelCameraZ)
+	{
+		// without a texture face the uvs are always (0, 0), (1, 0), (0, 1), see computeFaceUvs()
+		int su0 = 0, sv0 = 0;
+		int su1 = 256, sv1 = 0;
+		int su2 = 0, sv2 = 256;
+		if (textureFace)
+		{
+			computeFaceUvs(model, face, modelCameraX, modelCameraY, modelCameraZ, true, u, v);
+
+			su0 = (int) (u[0] * 256f);
+			sv0 = (int) (v[0] * 256f);
+
+			su1 = (int) (u[1] * 256f);
+			sv1 = (int) (v[1] * 256f);
+
+			su2 = (int) (u[2] * 256f);
+			sv2 = (int) (v[2] * 256f);
+		}
+
+		putVertex(buffer, off, v1, abhsl1, texture, su0, sv0);
+		putVertex(buffer, off + VERTEX_SIZE, v2, abhsl2, texture, su1, sv1);
+		putVertex(buffer, off + VERTEX_SIZE * 2, v3, abhsl3, texture, su2, sv2);
+	}
+
+	private void putVertex(int[] buffer, int off, int vertex, int abhsl, int texture, int su, int sv)
+	{
+		buffer[off] = Float.floatToRawIntBits(modelLocalX[vertex]);
+		buffer[off + 1] = Float.floatToRawIntBits(modelLocalY[vertex]);
+		buffer[off + 2] = Float.floatToRawIntBits(modelLocalZ[vertex]);
+		buffer[off + 3] = abhsl;
+		buffer[off + 4] = (su & 0xffff) << 16 | (texture & 0xffff);
+		buffer[off + 5] = sv & 0xffff;
 	}
 
 	private static int faceTransparency(byte modelTransparency, int faceTransparency)
@@ -510,6 +458,7 @@ class ModelUploader
 		final short[] faceTextures = model.getFaceTextures();
 
 		final byte[] bias = model.getFaceBias();
+		final byte[] textureFaces = model.getTextureFaces();
 
 		final byte overrideAmount = model.getOverrideAmount();
 		final byte overrideHue = model.getOverrideHue();
@@ -557,6 +506,7 @@ class ModelUploader
 		}
 
 		int len = 0;
+		int off = 0;
 		for (int face = 0; face < triangleCount; ++face)
 		{
 			int color1 = color1s[face];
@@ -573,75 +523,33 @@ class ModelUploader
 			}
 
 			// HSL override is not applied to textured faces
-			if (faceTextures == null || faceTextures[face] == -1)
+			if (overrideAmount > 0 && (faceTextures == null || faceTextures[face] == -1))
 			{
-				if (overrideAmount > 0)
-				{
-					color1 = interpolateHSL(color1, overrideHue, overrideSat, overrideLum, overrideAmount);
-					color2 = interpolateHSL(color2, overrideHue, overrideSat, overrideLum, overrideAmount);
-					color3 = interpolateHSL(color3, overrideHue, overrideSat, overrideLum, overrideAmount);
-				}
+				color1 = interpolateHSL(color1, overrideHue, overrideSat, overrideLum, overrideAmount);
+				color2 = interpolateHSL(color2, overrideHue, overrideSat, overrideLum, overrideAmount);
+				color3 = interpolateHSL(color3, overrideHue, overrideSat, overrideLum, overrideAmount);
 			}
-
-			int triangleA = indices1[face];
-			int triangleB = indices2[face];
-			int triangleC = indices3[face];
-
-			float vx1 = modelLocalX[triangleA];
-			float vy1 = modelLocalY[triangleA];
-			float vz1 = modelLocalZ[triangleA];
-
-			float vx2 = modelLocalX[triangleB];
-			float vy2 = modelLocalY[triangleB];
-			float vz2 = modelLocalZ[triangleB];
-
-			float vx3 = modelLocalX[triangleC];
-			float vy3 = modelLocalY[triangleC];
-			float vz3 = modelLocalZ[triangleC];
-
-			computeFaceUvs(model, face, modelCameraX, modelCameraY, modelCameraZ, true, u, v);
-
-			int su0 = (int) (u[0] * 256f);
-			int sv0 = (int) (v[0] * 256f);
-
-			int su1 = (int) (u[1] * 256f);
-			int sv1 = (int) (v[1] * 256f);
-
-			int su2 = (int) (u[2] * 256f);
-			int sv2 = (int) (v[2] * 256f);
 
 			int alphaBias = 0;
 			alphaBias |= transparencies != null ? (transparencies[face] & 0xff) << 24 : 0;
 			alphaBias |= bias != null ? (bias[face] & 0xff) << 16 : 0;
 			int texture = faceTextures != null ? faceTextures[face] + 1 : 0;
 
-			putfff4(buffer, vx1, vy1, vz1, alphaBias | color1);
-			put2222(buffer, texture, su0, sv0, 0);
+			if (off == vertexBuffer.length)
+			{
+				buffer.put(vertexBuffer, 0, off);
+				off = 0;
+			}
 
-			putfff4(buffer, vx2, vy2, vz2, alphaBias | color2);
-			put2222(buffer, texture, su1, sv1, 0);
-
-			putfff4(buffer, vx3, vy3, vz3, alphaBias | color3);
-			put2222(buffer, texture, su2, sv2, 0);
-
+			putFace(vertexBuffer, off, model, face, indices1[face], indices2[face], indices3[face],
+				alphaBias | color1, alphaBias | color2, alphaBias | color3, texture,
+				textureFaces != null && textureFaces[face] != -1, modelCameraX, modelCameraY, modelCameraZ);
+			off += FACE_SIZE;
 			len += 3;
 		}
 
+		buffer.put(vertexBuffer, 0, off);
 		return len;
-	}
-
-	static void put2222(IntBuffer vb, int x, int y, int z, int w)
-	{
-		vb.put(((y & 0xffff) << 16) | (x & 0xffff));
-		vb.put(((w & 0xffff) << 16) | (z & 0xffff));
-	}
-
-	static void putfff4(IntBuffer vb, float x, float y, float z, int w)
-	{
-		vb.put(Float.floatToIntBits(x));
-		vb.put(Float.floatToIntBits(y));
-		vb.put(Float.floatToIntBits(z));
-		vb.put(w);
 	}
 
 	private static int interpolateHSL(int hsl, byte hue2, byte sat2, byte lum2, byte lerp)
