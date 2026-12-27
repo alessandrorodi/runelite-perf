@@ -37,19 +37,23 @@ import org.openjdk.jmh.annotations.Setup;
 @OutputTimeUnit(TimeUnit.MICROSECONDS)
 public class XpGlobes extends WorkloadState
 {
-	@Param({"1", "4"})
-	public int globes;
+	/**
+	 * 1 draws every arc once. 2 is the worst case, where the coverage of every arc is kept and never used again.
+	 * 128 is about one XP drop every 2.5 seconds at 50 FPS.
+	 */
+	@Param({"1", "2", "128"})
+	public int framesPerDrop;
 
 	/**
-	 * 1 is the worst case, with an XP drop in every frame. 128 is about one drop every 2.5 seconds at 50 FPS.
+	 * Top of a 1080p canvas, or the bottom right of a 4K canvas
 	 */
-	@Param({"1", "128"})
-	public int framesPerDrop;
+	@Param({"top", "corner"})
+	public String place;
 
 	@Setup
 	public void setup()
 	{
-		workload = LabXpGlobes.globes(globes, framesPerDrop, false, true);
+		workload = LabXpGlobes.globes(4, framesPerDrop, false, "corner".equals(place), true);
 	}
 
 	@Benchmark

@@ -25,6 +25,7 @@
  */
 package net.runelite.client.plugins.worldmap;
 
+import com.google.common.collect.Maps;
 import com.google.inject.Inject;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
@@ -32,9 +33,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Quest;
@@ -69,6 +68,8 @@ import net.runelite.client.util.Text;
 @Slf4j
 public class WorldMapPlugin extends Plugin
 {
+	private static final Map<Integer, Quest> QUESTS_BY_ID = Maps.uniqueIndex(Arrays.asList(Quest.values()), Quest::getId);
+
 	private static final int CATEGORY_QUEST = 1056; // from [proc,worldmap_tooltip_override].cs2
 
 	static final BufferedImage BLANK_ICON;
@@ -279,8 +280,6 @@ public class WorldMapPlugin extends Plugin
 		// WorldMapRenderer only loads icons that are visible, so lazy load the quest start locations by checking
 		// what icons are loaded each tick.
 		WorldMapRegion[][] regions = wmm.getMapRegions();
-		Map<Integer, Quest> questMap = Arrays.stream(Quest.values())
-			.collect(Collectors.toMap(Quest::getId, Function.identity()));
 		for (int i = 0; i < regions.length; ++i) // NOPMD: ForLoopCanBeForeach
 		{
 			for (int j = 0; j < regions[i].length; ++j)
@@ -300,7 +299,7 @@ public class WorldMapPlugin extends Plugin
 								continue;
 							}
 							// our quest ids are actually dbrow ids
-							Quest quest = questMap.get(questID);
+							Quest quest = QUESTS_BY_ID.get(questID);
 							if (quest == null)
 							{
 								continue;

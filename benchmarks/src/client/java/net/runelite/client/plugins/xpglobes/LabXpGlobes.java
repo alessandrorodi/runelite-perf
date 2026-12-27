@@ -54,10 +54,13 @@ public final class LabXpGlobes
 	/**
 	 * @param framesPerDrop how many steps a globe stays the same
 	 * @param styled whether to go through other sizes and colors, and hover the globes
+	 * @param corner whether the globes are at the bottom right of a 4K canvas, instead of the top of a 1080p one
 	 */
-	public static Workload globes(int count, int framesPerDrop, boolean styled, boolean gpu)
+	public static Workload globes(int count, int framesPerDrop, boolean styled, boolean corner, boolean gpu)
 	{
-		SimClient canvas = SimClient.create(1920, 1080, gpu);
+		int width = corner ? 3840 : 1920;
+		int height = corner ? 2160 : 1080;
+		SimClient canvas = SimClient.create(width, height, gpu);
 		MouseClient client = Stubs.create(MouseClient.class);
 		Service service = Stubs.create(Service.class);
 		Settings settings = new Settings();
@@ -77,8 +80,8 @@ public final class LabXpGlobes
 				globes.get(i).setCurrentXp(1000 + (drop * 137 + i * 1999) % 9000);
 			}
 
-			int x = 960 - count * 25;
-			int y = 3;
+			int x = corner ? width - count * 50 - 10 : 960 - count * 25;
+			int y = corner ? height - 60 : 3;
 			if (styled)
 			{
 				settings.style = drop;
@@ -89,7 +92,7 @@ public final class LabXpGlobes
 
 			overlay.getBounds().setLocation(x, y);
 			Graphics2D graphics = canvas.canvas().createGraphics();
-			graphics.setClip(0, 0, 1920, 1080);
+			graphics.setClip(0, 0, width, height);
 			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			graphics.translate(x, y);
 			overlay.render(graphics);

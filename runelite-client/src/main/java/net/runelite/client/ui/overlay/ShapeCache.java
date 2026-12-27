@@ -31,6 +31,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Arc2D;
 import java.awt.geom.RectangularShape;
 import java.awt.image.BufferedImage;
 import java.util.Iterator;
@@ -55,6 +56,11 @@ public final class ShapeCache
 	private static final int MAX_POSITION = 4096;
 
 	private final Map<Key, Entry> entries = new LinkedHashMap<>(16, .75f, true);
+	/**
+	 * Java2D draws shapes here at the position they have on the screen. It is as large as the shapes needed so far,
+	 * and black between uses.
+	 */
+	private BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY);
 
 	/**
 	 * The same as {@link Graphics2D#fill}
@@ -83,6 +89,8 @@ public final class ShapeCache
 		if (graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING) != RenderingHints.VALUE_ANTIALIAS_ON
 			|| !(graphics.getPaint() instanceof Color)
 			|| stroke != null && stroke.getClass() != BasicStroke.class
+			// Lines from the ends of a very short arc can reach further than the area that is kept
+			|| shape instanceof Arc2D && ((Arc2D) shape).getArcType() != Arc2D.OPEN
 			|| !CoverageRasterizer.isSupportedCoverage(graphics))
 		{
 			return false;
@@ -110,7 +118,7 @@ public final class ShapeCache
 
 		if (!entry.computed)
 		{
-			entry.compute(shape, stroke, strokeControl, tx, ty);
+			entry.compute(this, shape, stroke, strokeControl, tx, ty);
 		}
 
 		if (entry.coverage == null)
@@ -132,6 +140,22 @@ public final class ShapeCache
 		return true;
 	}
 
+	private BufferedImage getScratch(int width, int height)
+	{
+		if (scratch.getWidth() < width || scratch.getHeight() < height)
+		{
+			// Allocating a large image can take longer than a frame, so neighboring shapes should not each grow it
+			scratch = new BufferedImage(roundUp(Math.max(scratch.getWidth(), width)),
+				roundUp(Math.max(scratch.getHeight(), height)), BufferedImage.TYPE_BYTE_GRAY);
+		}
+		return scratch;
+	}
+
+	private static int roundUp(int size)
+	{
+		return (size + 255) & ~255;
+	}
+
 	@Value
 	private static class Key
 	{
@@ -149,7 +173,7 @@ public final class ShapeCache
 		private Rectangle bounds;
 		private PixelCoverage coverage; // null if the shape is not supported
 
-		private void compute(RectangularShape shape, @Nullable Stroke stroke, Object strokeControl, int x, int y)
+		private void compute(ShapeCache cache, RectangularShape shape, @Nullable Stroke stroke, Object strokeControl, int x, int y)
 		{
 			computed = true;
 
@@ -168,7 +192,7 @@ public final class ShapeCache
 			}
 			bounds = bounds.intersection(new Rectangle(right, bottom));
 
-			final BufferedImage image = new BufferedImage(right, bottom, BufferedImage.TYPE_BYTE_GRAY);
+			final BufferedImage image = cache.getScratch(right, bottom);
 			final Graphics2D graphics = image.createGraphics();
 			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			if (strokeControl != null)
@@ -187,7 +211,7 @@ public final class ShapeCache
 				graphics.draw(shape);
 			}
 			graphics.dispose();
-			final PixelCoverage coverage = PixelCoverage.take(image, bounds);
+			final PixelCoverage coverage = PixelCoverage.take(image, bounds); // clears the image too
 
 			// The margin is mostly empty. Without it, shapes close to the edge of the screen can be kept too.
 			bounds = getCoveredBounds(coverage);

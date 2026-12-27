@@ -115,6 +115,22 @@ public class ShapeCacheTest
 	}
 
 	/**
+	 * The lines of a closed arc can go further than its bounds
+	 */
+	@Test
+	public void testClosedArcsAreLeftToJava2D()
+	{
+		final ShapeCache cache = new ShapeCache();
+		final Arc2D.Double shape = new Arc2D.Double(40, 40, 7, 1, 90, -3, Arc2D.CHORD);
+		final Graphics2D graphics = spy(graphics(new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB_PRE), false, new BasicStroke(2), 0, Color.RED));
+		for (int i = 0; i < 5; ++i)
+		{
+			cache.draw(graphics, shape);
+		}
+		verify(graphics, times(5)).draw(shape);
+	}
+
+	/**
 	 * A shape which changes after it was drawn is another shape
 	 */
 	@Test

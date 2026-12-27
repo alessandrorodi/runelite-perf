@@ -37,6 +37,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -127,7 +128,6 @@ class PluginListItem extends JPanel implements SearchablePlugin
 		buttonPanel.setLayout(new GridLayout(1, 2));
 		add(buttonPanel, BorderLayout.LINE_END);
 
-		JMenuItem configMenuItem = null;
 		if (pluginConfig.getConfigDescriptor() != null)
 		{
 			JButton configButton = new JButton(ConfigPanel.CONFIG_ICON);
@@ -144,19 +144,9 @@ class PluginListItem extends JPanel implements SearchablePlugin
 
 			configButton.setVisible(true);
 			configButton.setToolTipText("Edit plugin configuration");
-
-			configMenuItem = new JMenuItem("Configure");
-			configMenuItem.addActionListener(e -> openGroupConfigPanel());
 		}
 
-		JMenuItem uninstallItem = null;
-		if (internalName != null)
-		{
-			uninstallItem = new JMenuItem("Uninstall");
-			uninstallItem.addActionListener(ev -> pluginListPanel.getExternalPluginManager().remove(internalName));
-		}
-
-		addLabelPopupMenu(nameLabel, configMenuItem, pluginConfig.createSupportMenuItem(), uninstallItem);
+		addLabelPopupMenu(nameLabel, () -> createMenuItems(internalName));
 		add(nameLabel, BorderLayout.CENTER);
 
 		onOffToggle = new PluginToggleButton();
@@ -180,6 +170,25 @@ class PluginListItem extends JPanel implements SearchablePlugin
 		{
 			onOffToggle.setVisible(false);
 		}
+	}
+
+	private JMenuItem[] createMenuItems(String internalName)
+	{
+		JMenuItem configMenuItem = null;
+		if (pluginConfig.getConfigDescriptor() != null)
+		{
+			configMenuItem = new JMenuItem("Configure");
+			configMenuItem.addActionListener(e -> openGroupConfigPanel());
+		}
+
+		JMenuItem uninstallItem = null;
+		if (internalName != null)
+		{
+			uninstallItem = new JMenuItem("Uninstall");
+			uninstallItem.addActionListener(ev -> pluginListPanel.getExternalPluginManager().remove(internalName));
+		}
+
+		return new JMenuItem[]{configMenuItem, pluginConfig.createSupportMenuItem(), uninstallItem};
 	}
 
 	@Override
@@ -209,17 +218,9 @@ class PluginListItem extends JPanel implements SearchablePlugin
 		pluginListPanel.openConfigurationPanel(pluginConfig);
 	}
 
-	/**
-	 * Adds a mouseover effect to change the text of the passed label to {@link ColorScheme#BRAND_ORANGE} color, and
-	 * adds the passed menu items to a popup menu shown when the label is clicked.
-	 *
-	 * @param label     The label to attach the mouseover and click effects to
-	 * @param menuItems The menu items to be shown when the label is clicked
-	 */
-	static void addLabelPopupMenu(JLabel label, JMenuItem... menuItems)
+	private static JPopupMenu createPopupMenu(JLabel label, Color labelForeground, JMenuItem[] menuItems)
 	{
 		final JPopupMenu menu = new JPopupMenu();
-		final Color labelForeground = label.getForeground();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
 
 		for (final JMenuItem menuItem : menuItems)
@@ -235,13 +236,32 @@ class PluginListItem extends JPanel implements SearchablePlugin
 			menu.add(menuItem);
 		}
 
+		return menu;
+	}
+
+	/**
+	 * Adds a mouseover effect to change the text of the passed label to {@link ColorScheme#BRAND_ORANGE} color, and
+	 * adds the passed menu items to a popup menu shown when the label is clicked.
+	 *
+	 * @param label     The label to attach the mouseover and click effects to
+	 * @param menuItems Creates the menu items to be shown, when the label is first clicked
+	 */
+	static void addLabelPopupMenu(JLabel label, Supplier<JMenuItem[]> menuItems)
+	{
+		final Color labelForeground = label.getForeground();
 		label.addMouseListener(new MouseAdapter()
 		{
 			private Color lastForeground;
+			private JPopupMenu menu;
 
 			@Override
 			public void mouseClicked(MouseEvent mouseEvent)
 			{
+				if (menu == null)
+				{
+					menu = createPopupMenu(label, labelForeground, menuItems.get());
+				}
+
 				Component source = (Component) mouseEvent.getSource();
 				Point location = MouseInfo.getPointerInfo().getLocation();
 				SwingUtilities.convertPointFromScreen(location, source);

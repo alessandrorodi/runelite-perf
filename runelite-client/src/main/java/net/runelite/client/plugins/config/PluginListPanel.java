@@ -99,6 +99,7 @@ class PluginListPanel extends PluginPanel
 	private final IconTextField searchBar;
 	private final JScrollPane scrollPane;
 	private final FixedWidthPanel mainPanel;
+	// null until the list is first needed
 	private List<PluginListItem> pluginList;
 
 	@Inject
@@ -181,7 +182,15 @@ class PluginListPanel extends PluginPanel
 		add(scrollPane, BorderLayout.CENTER);
 	}
 
-	void rebuildPluginList()
+	private void buildPluginList()
+	{
+		if (pluginList == null)
+		{
+			rebuildPluginList();
+		}
+	}
+
+	private void rebuildPluginList()
 	{
 		final List<String> pinnedPlugins = getPinnedPluginNames();
 
@@ -257,6 +266,7 @@ class PluginListPanel extends PluginPanel
 
 	void openWithFilter(String filter)
 	{
+		buildPluginList();
 		searchBar.setText(filter);
 		onSearchBarChanged();
 		muxer.pushState(this);
@@ -272,6 +282,7 @@ class PluginListPanel extends PluginPanel
 
 	void openConfigurationPanel(String configGroup)
 	{
+		buildPluginList();
 		for (PluginListItem pluginListItem : pluginList)
 		{
 			if (pluginListItem.getPluginConfig().getName().equals(configGroup))
@@ -284,6 +295,7 @@ class PluginListPanel extends PluginPanel
 
 	void openConfigurationPanel(Plugin plugin)
 	{
+		buildPluginList();
 		for (PluginListItem pluginListItem : pluginList)
 		{
 			if (pluginListItem.getPluginConfig().getPlugin() == plugin)
@@ -357,6 +369,11 @@ class PluginListPanel extends PluginPanel
 	{
 		SwingUtilities.invokeLater(() ->
 		{
+			if (pluginList == null)
+			{
+				return;
+			}
+
 			// startup gets here once per plugin, so don't lay out the list again
 			updateEnabledStates();
 			searchBar.requestFocusInWindow();
@@ -373,6 +390,7 @@ class PluginListPanel extends PluginPanel
 	public void onActivate()
 	{
 		super.onActivate();
+		buildPluginList();
 
 		if (searchBar.getParent() != null)
 		{

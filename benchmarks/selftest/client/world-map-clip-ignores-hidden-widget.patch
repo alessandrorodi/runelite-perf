@@ -1,0 +1,11 @@
+--- a/net/runelite/client/ui/overlay/worldmap/WorldMapOverlay.java
++++ b/net/runelite/client/ui/overlay/worldmap/WorldMapOverlay.java
+@@ -304,7 +304,7 @@
+ 		Area clipArea = new Area(baseRectangle);
+ 		boolean subtracted = false;
+ 
+-		if (overview != null && !overview.isHidden())
++		if (overview != null)
+ 		{
+ 			clipArea.subtract(new Area(overview.getBounds()));
+ 			subtracted = true;
