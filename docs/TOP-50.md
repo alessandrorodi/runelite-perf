@@ -51,7 +51,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 | 27 | [Limit how long launch waits for remote profiles](#27-limit-how-long-launch-waits-for-remote-profiles) | Unknown, up to the network timeout | Launches of signed-in users with a slow connection | Estimate from code | needs a decision |
 | 28 | [Sort each overlay layer once](#28-sort-each-overlay-layer-once) | 0.12 s with 300 overlays | Launches with many overlay plugins | Measured | merged [#32](https://github.com/alessandrorodi/runelite-perf/pull/32) |
 | 29 | [Update only the switches of the plugin list](#29-update-only-the-switches-of-the-plugin-list) | 0.08 s at launch with 250 plugins, 5 ms for each toggle | Every launch with many plugins, and each toggle while the list is open | Measured | merged [#38](https://github.com/alessandrorodi/runelite-perf/pull/38) |
-| 30 | [Remove double work from inventory tag fills](#30-remove-double-work-from-inventory-tag-fills) | Up to 0.5 ms per frame | Over 32 differently tagged item stacks visible, with fill turned on | Cost measured, case constructed | in progress [#51](https://github.com/alessandrorodi/runelite-perf/pull/51) |
+| 30 | [Remove double work from inventory tag fills](#30-remove-double-work-from-inventory-tag-fills) | Up to 0.5 ms per frame | Over 32 differently tagged item stacks visible, with fill turned on | Cost measured, case constructed | merged [#51](https://github.com/alessandrorodi/runelite-perf/pull/51) |
 | 31 | [Upload zones on more than one thread](#31-upload-zones-on-more-than-one-thread) | Perhaps 20 to 60 ms shorter scene loads | Region loads | Guess | untested |
 | 32 | [Draw the last clickbox plugins through the shared rasterizer](#32-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | Up to about 0.3 ms per frame for 10 large clickboxes | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Guess from related measurements | untested |
 | 33 | [Skip hidden points on the world map](#33-skip-hidden-points-on-the-world-map) | 0.14 ms per frame | World map open | Measured | in progress [#52](https://github.com/alessandrorodi/runelite-perf/pull/52) |
@@ -342,8 +342,8 @@ The fill cache holds 32 images, but the inventory and worn items can show 39. Go
 
 - Where: [`InventoryTagsOverlay:67`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/inventorytags/InventoryTagsOverlay.java#L67)
 - Risk: Up to 1.2 MB of memory
-- Effort: Done, not merged
-- Status: in progress [#51](https://github.com/alessandrorodi/runelite-perf/pull/51)
+- Effort: Done
+- Status: merged [#51](https://github.com/alessandrorodi/runelite-perf/pull/51)
 
 ### 31. Upload zones on more than one thread
 
