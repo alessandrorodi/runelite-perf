@@ -56,6 +56,7 @@ public class ChatboxItemSearch extends ChatboxTextInput
 	private static final int ICON_WIDTH = 36;
 	private static final int PADDING = 6;
 	private static final int MAX_RESULTS = 24;
+	private static final long SEARCH_NANOS = 4_000_000L; // time to spend per client tick
 	private static final int FONT_SIZE = 16;
 	private static final int HOVERED_OPACITY = 128;
 
@@ -66,6 +67,21 @@ public class ChatboxItemSearch extends ChatboxTextInput
 	private final Map<Integer, ItemComposition> results = new LinkedHashMap<>();
 	private String tooltipText;
 	private int index = -1;
+
+	// Reading an item can be slow and there are tens of thousands of them, so each one is read only once while the
+	// search is open, and the work is spread over client ticks. All of this is only used on the client thread.
+	private String[] names; // lowercase name of the canonical item, or null if the client doesn't know the item
+	private int[] canonicalIds;
+	private int itemsRead;
+	private int world;
+	private boolean open;
+	private boolean scheduled;
+
+	// The search which is running, or null if the results are complete
+	private String search;
+	private int nextItem;
+	private final Map<Integer, ItemComposition> found = new LinkedHashMap<>();
+	private final Set<ItemIcon> foundIcons = new HashSet<>();
 
 	@Getter
 	private Consumer<Integer> onItemSelected;
@@ -92,11 +108,15 @@ public class ChatboxItemSearch extends ChatboxTextInput
 		lines(1);
 		prompt("Item Search");
 		onChanged(searchString ->
-			clientThread.invokeLater(() ->
-			{
-				filterResults();
-				update();
-			}));
+			clientThread.invokeLater(this::startSearch));
+	}
+
+	@Override
+	protected void open()
+	{
+		open = true;
+		super.open();
+		schedule();
 	}
 
 	@Override
@@ -285,6 +305,12 @@ public class ChatboxItemSearch extends ChatboxTextInput
 		value("");
 		results.clear();
 		index = -1;
+		open = false;
+		search = null;
+		found.clear();
+		foundIcons.clear();
+		names = null;
+		canonicalIds = null;
 		super.close();
 	}
 
@@ -295,39 +321,146 @@ public class ChatboxItemSearch extends ChatboxTextInput
 		throw new UnsupportedOperationException();
 	}
 
-	private void filterResults()
+	private void startSearch()
 	{
-		results.clear();
-		index = -1;
-
-		String search = getValue().toLowerCase();
-		if (search.isEmpty())
+		if (!open)
 		{
 			return;
 		}
 
-		Set<ItemIcon> itemIcons = new HashSet<>();
-		for (int i = 0; i < client.getItemCount() && results.size() < MAX_RESULTS; i++)
+		search = getValue().toLowerCase();
+		index = -1;
+		restartSearch();
+		if (search.isEmpty())
 		{
-			ItemComposition itemComposition = itemManager.getItemComposition(itemManager.canonicalize(i));
-			String name = itemComposition.getName().toLowerCase();
+			showResults();
+			return;
+		}
 
-			// The client assigns "null" to item names of items it doesn't know about
-			// and the item might already be in the results from canonicalize
-			if (!name.equals("null") && name.contains(search) && !results.containsKey(itemComposition.getId()))
+		schedule();
+
+		if (search != null)
+		{
+			// show what was typed, the results follow
+			update();
+		}
+	}
+
+	private void restartSearch()
+	{
+		nextItem = 0;
+		found.clear();
+		foundIcons.clear();
+	}
+
+	private void showResults()
+	{
+		search = null;
+		results.clear();
+		results.putAll(found);
+		index = -1;
+		update();
+	}
+
+	private void schedule()
+	{
+		if (!scheduled && !searchItems())
+		{
+			scheduled = true;
+			clientThread.invokeLater(this::searchItems);
+		}
+	}
+
+	/**
+	 * Continue the running search, and then read the remaining items ahead of the next one.
+	 *
+	 * @return false to continue in the next client tick
+	 */
+	private boolean searchItems()
+	{
+		if (!open)
+		{
+			scheduled = false;
+			return true;
+		}
+
+		final long start = System.nanoTime();
+		final int itemCount = client.getItemCount();
+		if (names == null || names.length != itemCount || world != client.getWorld())
+		{
+			// names of members items are different on free worlds
+			names = new String[itemCount];
+			canonicalIds = new int[itemCount];
+			itemsRead = 0;
+			world = client.getWorld();
+			restartSearch();
+		}
+
+		if (search != null)
+		{
+			for (; nextItem < itemCount && found.size() < MAX_RESULTS; nextItem++)
 			{
-				// Check if the results already contain the same item image
-				ItemIcon itemIcon = new ItemIcon(itemComposition.getInventoryModel(),
-					itemComposition.getAmbient(), itemComposition.getContrast(),
-					itemComposition.getColorToReplaceWith(), itemComposition.getTextureToReplaceWith());
-				if (itemIcons.contains(itemIcon))
+				if (nextItem == itemsRead)
 				{
-					continue;
+					if (System.nanoTime() - start >= SEARCH_NANOS)
+					{
+						return false;
+					}
+					readItem();
 				}
 
-				itemIcons.add(itemIcon);
-				results.put(itemComposition.getId(), itemComposition);
+				String name = names[nextItem];
+				if (name != null && name.contains(search))
+				{
+					if (System.nanoTime() - start >= SEARCH_NANOS)
+					{
+						return false;
+					}
+					addResult(itemManager.getItemComposition(canonicalIds[nextItem]));
+				}
 			}
+
+			showResults();
+		}
+
+		while (itemsRead < itemCount)
+		{
+			if (System.nanoTime() - start >= SEARCH_NANOS)
+			{
+				return false;
+			}
+			readItem();
+		}
+
+		scheduled = false;
+		return true;
+	}
+
+	private void readItem()
+	{
+		int id = itemManager.canonicalize(itemsRead);
+		String name = itemManager.getItemComposition(id).getName().toLowerCase();
+		canonicalIds[itemsRead] = id;
+		// The client assigns "null" to item names of items it doesn't know about
+		names[itemsRead] = name.equals("null") ? null : name;
+		itemsRead++;
+	}
+
+	private void addResult(ItemComposition itemComposition)
+	{
+		// The item might already be in the results from canonicalize
+		if (found.containsKey(itemComposition.getId()))
+		{
+			return;
+		}
+
+		// Check if the results already contain the same item image
+		ItemIcon itemIcon = new ItemIcon(itemComposition.getInventoryModel(),
+			itemComposition.getAmbient(), itemComposition.getContrast(),
+			itemComposition.getColorToReplaceWith(), itemComposition.getTextureToReplaceWith());
+		if (foundIcons.add(itemIcon))
+		{
+			found.put(itemComposition.getId(), itemComposition);
 		}
 	}
 
