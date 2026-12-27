@@ -1,0 +1,2 @@
+OK 20000 models, 269445690 ints equal, 64294866 of them alpha, 40 threw in all, Rust fallbacks 40
+OK 20000 models, 269445690 ints equal, 64294866 of them alpha, 40 threw in all, Rust fallbacks 40

@@ -1,0 +1,18 @@
+[package]
+name = "rlupload"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Prototype: RuneLite's dynamic model upload in Rust, called through JNI"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jni-sys = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
