@@ -76,7 +76,7 @@ Work that used to wait its turn now runs in the background while the client star
   <img src="docs/charts/startup-light.svg" alt="Parts of startup: splash screen shown after 0.57 s, now 0.30 s. Core plugin loading 1.58 s, now 1.36 s. Plugin hub loading 1.61 s, now 1.51 s.">
 </picture>
 
-The splash screen shows about 0.26 s sooner, but startup itself gains only about 0.09 s from that change, because the first download still waits for the same setup. The three savings overlap and cannot be added up. The plugin hub test assumes a server that answers in 50 ms. With 2 cores, loading classes early showed no clear gain. Installed hub plugins are now also checked in the background, which showed no measurable gain with a normal disk and 1.2 s when opening each file was made 10 ms slower. Sorting each overlay layer once saves another 0.12 s with 300 overlays, and too little to measure with only the core plugins. The lab's own plugin loading benchmarks start too late to see any of this, which is why they are inconclusive in the first chart. [Write-up](docs/experiments/startup.md)
+The splash screen shows about 0.26 s sooner, but startup itself gains only about 0.09 s from that change, because the first download still waits for the same setup. The three savings overlap and cannot be added up. The plugin hub test assumes a server that answers in 50 ms. With 2 cores, loading classes early showed no clear gain. Installed hub plugins are now also checked in the background, which showed no measurable gain with a normal disk and 1.2 s when opening each file was made 10 ms slower. Sorting each overlay layer once takes 0.12 s off adding 300 overlays, and too little to measure with only the core plugins. The lab's own plugin loading benchmarks start too late to see any of this, which is why they are inconclusive in the first chart. [Write-up](docs/experiments/startup.md)
 
 ### After login
 
@@ -109,8 +109,8 @@ flowchart LR
 - **Same output first.** Pixels, shapes and strings are hashed for both versions. If a hash differs, nothing is timed.
 - **Same machine, in turns.** Each round starts one fresh JVM per version and flips the order, so drift favours neither.
 - **A verdict needs a margin.** "Faster" means the whole 95% interval lies more than 3% above upstream. "Inconclusive" means the run cannot tell, not that nothing changed.
-- **The noise is known.** Upstream compared with itself on 27 of these benchmarks came out at most 8.9% apart, and none was called faster or slower.
-- **The first seconds count.** 35 benchmarks were also timed during the first four seconds of a fresh JVM. None was measurably slower than upstream. The first version of the model upload was, which is why it was replaced.
+- **The noise is checked.** Upstream compared with itself on 27 of the 83 benchmarks came out at most 8.9% apart, and none was called faster or slower. Model upload, overlay rendering and settings have not had this check yet, and they hold 22 of the 41 gains.
+- **The first seconds count.** 35 benchmarks were also timed during the first four seconds of a fresh JVM, in six time windows each. The lab called 154 of the 210 windows faster and none slower. The first half second is noisy: some moving tiles, whole frames and failing overlays looked slower there, without a clear result. The first version of the model upload was clearly slower, which is why it was replaced.
 - **The checks are checked.** `./lab selftest` plants bugs in RuneLite and expects the lab to notice each one. The output check only covers what the workloads exercise.
 
 All workloads are generated, and nothing starts a game client. [BENCHMARKS.md](BENCHMARKS.md) has the full method and its limits. The raw data is in [`benchmarks/results/`](benchmarks/results/).
