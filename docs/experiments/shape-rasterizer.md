@@ -1,6 +1,6 @@
 # Highlight shapes
 
-**Status:** in progress, not reviewed yet
+**Status:** accepted
 **Baseline:** `main` at `a58514c7`, which already has [tile outlines](overlay-tile-cache.md) kept between frames
 **Result files:** [highlights](../../benchmarks/results/shape-highlights.md) ([JSON](../../benchmarks/results/shape-highlights.json)), [tile markers](../../benchmarks/results/shape-tiles.md) ([JSON](../../benchmarks/results/shape-tiles.json))
 
@@ -41,11 +41,12 @@ Cold start, median of 5 new JVMs, total for the first 100 frames: hulls 621 ms b
 
 ## Correctness
 
-All 49 output digests are identical. `OverlayUtilTest` compares five draws of each random shape with Java2D, and found no difference in 60,000 shapes on Java 17, 24,000 on Java 11 and 24,000 on Java 21. It caught two of two planted bugs.
+All 49 output digests are identical. `OverlayUtilTest` compares five draws of each random shape with Java2D, and found no difference in 60,000 shapes on Java 17, 24,000 on Java 11 and 24,000 on Java 21. It caught two of two planted bugs. An independent review compared 40,800 other shapes on Java 11 and 17 and found no difference.
 
 ## Limitations
 
 - These are synthetic, offline measurements. They do not establish in-game FPS.
-- Hulls which change in every frame gain nothing measurable. How many frames a pose lasts in real play was not measured, 5 is an assumption.
+- Hulls which change in every frame gain nothing measurable in the lab. The review timed only the drawing, and measured 5.07 to 4.00 ms for 50. How many frames a pose lasts in real play was not measured, 5 is an assumption.
 - On Java 21, which RuneLite uses on Windows on ARM, only shapes that stay in place for four frames gain.
-- Clickboxes were not timed here, because finding them costs more than drawing them.
+- Clickboxes which change in every frame show no clear gain in the independent review (warm, 5.55 ms upstream, 6.06 ms on `main` and 5.46 ms with this change for 50).
+- On Java 21, some unusual clipped shapes differ from upstream from the fourth draw on. The review found 87 in 45,282 draws of deliberately strange shapes, and none in 217,000 draws of tiles, hulls, clickboxes and rectangle areas. Java2D strokes some shapes differently when they are clipped, and coverage is taken without a clip, which is the likely cause.
