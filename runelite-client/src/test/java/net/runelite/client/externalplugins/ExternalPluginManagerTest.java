@@ -48,9 +48,7 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.util.VerificationException;
 import okhttp3.OkHttpClient;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import org.junit.Rule;
@@ -204,24 +202,6 @@ public class ExternalPluginManagerTest
 
 		assertTrue(file.delete());
 		assertFalse(ExternalPluginManager.isDownloaded(jar, null));
-	}
-
-	@Test
-	public void testJarChangedAfterFirstCheckIsNotOpened() throws Exception
-	{
-		File file = createJar("{\"internalName\":\"a\",\"plugins\":[]}");
-		PluginHubManifest.JarData jar = jarData(file, hash(file));
-		ExternalPluginManager manager = create(false);
-
-		assertTrue(ExternalPluginManager.isDownloaded(jar, null));
-		try (PluginHubClassLoader cl = manager.openJar(jar))
-		{
-			assertEquals("a", cl.getStub().getInternalName());
-		}
-
-		// still a readable jar, but not the one from the manifest
-		Files.write(file.toPath(), new byte[]{1}, StandardOpenOption.APPEND);
-		assertNull(manager.openJar(jar));
 	}
 
 	private File createJar(String stub) throws IOException

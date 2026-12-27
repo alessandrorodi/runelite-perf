@@ -46,7 +46,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -91,9 +90,9 @@ public class ExternalPluginManager
 {
 	private static final String PLUGIN_LIST_KEY = "externalPlugins";
 	/**
-	 * Reading jars mostly waits for files to open, so this doesn't depend on the number of processors
+	 * Checking jars mostly waits for files to open, so this doesn't depend on the number of processors
 	 */
-	private static final int JAR_THREADS = 4;
+	private static final int CHECK_THREADS = 4;
 	private static Class<? extends Plugin>[] builtinExternals = null;
 
 	@Inject
@@ -200,7 +199,8 @@ public class ExternalPluginManager
 	{
 		Set<String> installed = new HashSet<>(installedIDs);
 		Map<PluginHubManifest.JarData, Future<Boolean>> checks = new HashMap<>();
-		ExecutorService pool = createJarPool();
+		ExecutorService pool = Executors.newFixedThreadPool(CHECK_THREADS,
+			new ThreadFactoryBuilder().setNameFormat("Plugin hub check %d").setDaemon(true).build());
 		for (PluginHubManifest.JarData jarData : manifest.getJars())
 		{
 			if (installed.contains(jarData.getInternalName()))
@@ -210,29 +210,6 @@ public class ExternalPluginManager
 		}
 		pool.shutdown();
 		return checks;
-	}
-
-	private static ExecutorService createJarPool()
-	{
-		return Executors.newFixedThreadPool(JAR_THREADS,
-			new ThreadFactoryBuilder().setNameFormat("Plugin hub jar %d").setDaemon(true).build());
-	}
-
-	/**
-	 * Check a jar, and open it right after that. Nothing from the jar is run.
-	 *
-	 * @return null if the jar isn't valid
-	 */
-	@Nullable
-	@VisibleForTesting
-	PluginHubClassLoader openJar(PluginHubManifest.JarData jarData) throws IOException
-	{
-		if (!jarData.isValid())
-		{
-			return null;
-		}
-
-		return new PluginHubClassLoader(jarData, new URL[]{jarData.getJarFile().toURI().toURL()}, gson);
 	}
 
 	private static boolean touchAndCheck(PluginHubManifest.JarData jarData)
@@ -449,31 +426,10 @@ public class ExternalPluginManager
 				pluginManager.remove(p);
 			}
 
-			// open the jars in the background, but load the plugins from them one at a time and in order
-			Map<PluginHubManifest.JarData, Future<PluginHubClassLoader>> opened = new LinkedHashMap<>();
-			ExecutorService pool = createJarPool();
 			for (PluginHubManifest.JarData jarData : add)
 			{
-				opened.put(jarData, pool.submit(() -> openJar(jarData)));
-			}
-			pool.shutdown();
-
-			for (Map.Entry<PluginHubManifest.JarData, Future<PluginHubClassLoader>> entry : opened.entrySet())
-			{
-				PluginHubManifest.JarData jarData = entry.getKey();
-				PluginHubClassLoader cl;
-				try
-				{
-					cl = entry.getValue().get();
-				}
-				catch (InterruptedException | ExecutionException e)
-				{
-					log.warn("Unable to start or load external plugin \"{}\"", jarData.getInternalName(), e);
-					continue;
-				}
-
-				// I think this can't happen, but just in case
-				if (cl == null)
+				// The jar may have changed since the first check, so this has to be right before it is loaded
+				if (!jarData.isValid())
 				{
 					log.warn("Invalid plugin for validated manifest: {}", jarData);
 					continue;
@@ -484,6 +440,7 @@ public class ExternalPluginManager
 				List<Plugin> newPlugins = null;
 				try
 				{
+					PluginHubClassLoader cl = new PluginHubClassLoader(jarData, new URL[]{jarData.getJarFile().toURI().toURL()}, gson);
 					if (Arrays.stream(cl.getStub().getPlugins()).anyMatch(builtinExternalClasses::contains))
 					{
 						log.debug("Skipping loading \"{}\" from hub as a conflicting builtin external is present", jarData.getInternalName());
