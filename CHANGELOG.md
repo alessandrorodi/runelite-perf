@@ -13,5 +13,7 @@ Changes relative to upstream RuneLite.
 - Startup requests the plugin hub manifest and loads core plugin classes in the background.
 - Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes it checked.
 - Startup loads the classes of plugin hub plugins in the background.
+- The GPU plugin uploads the interface faster on drivers with persistent buffer mapping.
+- The splash screen opens before the HTTPS setup finishes.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.

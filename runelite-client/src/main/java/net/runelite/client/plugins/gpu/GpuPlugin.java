@@ -34,7 +34,6 @@ import java.awt.Image;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
-import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.Map;
@@ -152,7 +151,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 	private int glUiProgram;
 
 	private int interfaceTexture;
-	private int interfacePbo;
+	private final InterfaceBuffer interfaceBuffer = new InterfaceBuffer();
 
 	private int vaoUiHandle;
 	private int vboUiHandle;
@@ -753,7 +752,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 
 	private void initInterfaceTexture()
 	{
-		interfacePbo = glGenBuffers();
+		interfaceBuffer.init();
 
 		interfaceTexture = glGenTextures();
 		glBindTexture(GL_TEXTURE_2D, interfaceTexture);
@@ -766,7 +765,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 
 	private void shutdownInterfaceTexture()
 	{
-		glDeleteBuffers(interfacePbo);
+		interfaceBuffer.destroy();
 		glDeleteTextures(interfaceTexture);
 		interfaceTexture = -1;
 	}
@@ -1450,25 +1449,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 		final int width = bufferProvider.getWidth();
 		final int height = bufferProvider.getHeight();
 
-		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, interfacePbo);
-		glBufferData(GL_PIXEL_UNPACK_BUFFER, (long) width * height * Integer.BYTES, GL_STREAM_DRAW);
-		ByteBuffer interfaceBuf = glMapBuffer(GL_PIXEL_UNPACK_BUFFER, GL_WRITE_ONLY);
-		if (interfaceBuf != null)
-		{
-			interfaceBuf
-				.asIntBuffer()
-				.put(pixels, 0, width * height);
-			glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
-		}
-		else
-		{
-			glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-			return;
-		}
-		glBindTexture(GL_TEXTURE_2D, interfaceTexture);
-		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, 0);
-		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-		glBindTexture(GL_TEXTURE_2D, 0);
+		interfaceBuffer.upload(pixels, width, height, interfaceTexture);
 	}
 
 	@Override
