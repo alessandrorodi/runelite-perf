@@ -2,10 +2,11 @@
 
 **Status:** rejected
 **Baseline:** upstream `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
+**Result files:** [warm](../../benchmarks/results/event-bus-warm.json), [fresh JVM](../../benchmarks/results/event-bus-cold.json)
 
 All runs used OpenJDK 11 on one 4-core cloud VM.
 
-An idea had to be able to save about 1% of a 16.7 ms frame (167 µs) or of startup. Nothing measured here did. These are synthetic, offline measurements and say nothing direct about in-game FPS.
+An idea had to be able to save about 1% of a 16.7 ms frame (167 µs) or of startup. Nothing measured here did. Only the numbers marked "Lab" come from `./lab compare`; the others come from separate JMH fixtures and are less certain. These are synthetic, offline measurements and say nothing direct about in-game FPS.
 
 ## Results
 
