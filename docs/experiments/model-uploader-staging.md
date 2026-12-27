@@ -75,6 +75,9 @@ compiler took hundreds of milliseconds to compile it, then discarded and recompi
 bucketing and writing loops into their own methods and calls `putFace` in one place. Using one call without moving the
 loops still left slow spells. The temp path never had the problem.
 
+Once warm, the fixed version is 1.24x to 1.97x faster than upstream on Java 17 in the lab, in all six cases with 500
+faces per model. All outputs matched. See the [report](../../benchmarks/results/2026-12-27-model-uploader-java17-lab.md).
+
 This timing tool is not part of the lab yet, so the lab would not catch a similar regression.
 
 ## Correctness
