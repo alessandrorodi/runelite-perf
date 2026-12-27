@@ -26,6 +26,7 @@ package net.runelite.client.plugins.gpu;
 
 import java.lang.reflect.Proxy;
 import java.nio.IntBuffer;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -78,6 +79,63 @@ public class ModelUploaderTest
 			anyAlpha |= alpha.limit() > 0;
 		}
 		assertTrue(anyAlpha);
+	}
+
+	@Test
+	public void testUploadQueue()
+	{
+		IntBuffer queued = GpuIntBuffer.allocateDirect(BUFFER_SIZE * 20);
+		IntBuffer direct = GpuIntBuffer.allocateDirect(BUFFER_SIZE * 20);
+		ModelUploadQueue queue = new ModelUploadQueue(3);
+		try
+		{
+			for (int frame = 0; frame < 30; ++frame)
+			{
+				queued.clear();
+				direct.clear();
+				// from no models at all to several batches
+				for (int i = 0; i < frame * 5; ++i)
+				{
+					Model model = randomModel(1 + random.nextInt(900));
+					int orientation = random.nextInt(2048), x = random.nextInt(12800), z = random.nextInt(12800);
+					reference.uploadTempModel(model, orientation, x, 0, z, CAMERA_X, CAMERA_Y, CAMERA_Z, direct);
+					queue.add(model, orientation, x, 0, z, CAMERA_X, CAMERA_Y, CAMERA_Z, queued);
+					assertEquals(direct.position(), queued.position());
+					// the client may reuse the arrays right after
+					scramble(model);
+				}
+				queue.finish();
+				assertEquals(direct.flip(), queued.flip());
+			}
+		}
+		finally
+		{
+			queue.shutdown();
+		}
+	}
+
+	private static void scramble(Model model)
+	{
+		Arrays.fill(model.getVerticesX(), 1e9f);
+		Arrays.fill(model.getVerticesY(), 1e9f);
+		Arrays.fill(model.getVerticesZ(), 1e9f);
+		for (int[] a : new int[][]{model.getFaceIndices1(), model.getFaceIndices2(), model.getFaceIndices3(),
+			model.getFaceColors1(), model.getFaceColors2(), model.getFaceColors3(),
+			model.getTexIndices1(), model.getTexIndices2(), model.getTexIndices3()})
+		{
+			Arrays.fill(a, -2);
+		}
+		for (byte[] a : new byte[][]{model.getFaceTransparencies(), model.getFaceBias(), model.getTextureFaces()})
+		{
+			if (a != null)
+			{
+				Arrays.fill(a, (byte) 77);
+			}
+		}
+		if (model.getFaceTextures() != null)
+		{
+			Arrays.fill(model.getFaceTextures(), (short) 77);
+		}
 	}
 
 	private void compareTemp(Model model)
