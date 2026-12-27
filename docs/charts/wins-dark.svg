@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 966" width="800" height="966" fill="none" role="img" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"><title>The biggest wins, before and after: Login with a long loot history 413 to 0.8 ms; Splash screen 568 to 301 ms; 50 highlighted clickboxes 18.0 to 6.20 ms; Finding NPCs to highlight 2.51 to 0.31 ms; Interface at 4K 4.36 to 2.69 ms; 40 marked tiles 1.52 to 0.28 ms</title>
+<text x="0.0" y="26.0" font-size="26" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">The biggest wins so far</text>
+<text x="0.0" y="56.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Milliseconds, shorter is better. Each pair of bars has its own scale.</text>
+<rect x="0" y="78" width="16" height="16" rx="4" fill="#6e7681"/>
+<text x="24.0" y="92.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">RuneLite</text>
+<rect x="132.0" y="78" width="16" height="16" rx="4" fill="#338ced"/>
+<text x="156.0" y="92.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">This project</text>
+<path d="M0.0 120.0L800.0 120.0" stroke="#21262d" stroke-width="1"/>
+<text x="0.0" y="152.0" font-size="24" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Login with a long loot history</text>
+<text x="0.0" y="178.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Input freeze. Opening the loot panel for the first time now takes 0.3 s.</text>
+<path d="M0.0 190.0h636.0q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-636.0z" fill="#6e7681"/>
+<text x="652.0" y="210.0" font-size="22" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">413 ms</text>
+<path d="M0.0 218.0h0.0q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h0.0z" fill="#338ced"/>
+<text x="16.0" y="238.0" font-size="22" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">0.8 ms</text>
+<path d="M0.0 262.0L800.0 262.0" stroke="#21262d" stroke-width="1"/>
+<text x="0.0" y="294.0" font-size="24" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Splash screen</text>
+<text x="0.0" y="320.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Time until it shows. Startup as a whole gains less.</text>
+<path d="M0.0 332.0h636.0q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-636.0z" fill="#6e7681"/>
+<text x="652.0" y="352.0" font-size="22" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">568 ms</text>
+<path d="M0.0 360.0h335.8q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-335.8z" fill="#338ced"/>
+<text x="351.8" y="380.0" font-size="22" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">301 ms</text>
+<path d="M0.0 404.0L800.0 404.0" stroke="#21262d" stroke-width="1"/>
+<text x="0.0" y="436.0" font-size="24" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">50 highlighted clickboxes</text>
+<text x="0.0" y="462.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Per frame, while all of them move</text>
+<path d="M0.0 474.0h636.0q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-636.0z" fill="#6e7681"/>
+<text x="652.0" y="494.0" font-size="22" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">18.0 ms</text>
+<path d="M0.0 502.0h216.6q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-216.6z" fill="#338ced"/>
+<text x="232.6" y="522.0" font-size="22" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">6.20 ms</text>
+<path d="M0.0 546.0L800.0 546.0" stroke="#21262d" stroke-width="1"/>
+<text x="0.0" y="578.0" font-size="24" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Finding NPCs to highlight</text>
+<text x="0.0" y="604.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">100 names against 50 patterns, when NPCs spawn</text>
+<path d="M0.0 616.0h636.0q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-636.0z" fill="#6e7681"/>
+<text x="652.0" y="636.0" font-size="22" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">2.51 ms</text>
+<path d="M0.0 644.0h75.5q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-75.5z" fill="#338ced"/>
+<text x="91.5" y="664.0" font-size="22" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">0.31 ms</text>
+<path d="M0.0 688.0L800.0 688.0" stroke="#21262d" stroke-width="1"/>
+<text x="0.0" y="720.0" font-size="24" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Interface at 4K</text>
+<text x="0.0" y="746.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Per frame, standalone test of the GPU plugin on an RTX 4090</text>
+<path d="M0.0 758.0h636.0q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-636.0z" fill="#6e7681"/>
+<text x="652.0" y="778.0" font-size="22" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.36 ms</text>
+<path d="M0.0 786.0h390.2q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-390.2z" fill="#338ced"/>
+<text x="406.2" y="806.0" font-size="22" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">2.69 ms</text>
+<path d="M0.0 830.0L800.0 830.0" stroke="#21262d" stroke-width="1"/>
+<text x="0.0" y="862.0" font-size="24" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">40 marked tiles</text>
+<text x="0.0" y="888.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Per frame, while the camera is still</text>
+<path d="M0.0 900.0h636.0q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-636.0z" fill="#6e7681"/>
+<text x="652.0" y="920.0" font-size="22" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">1.52 ms</text>
+<path d="M0.0 928.0h113.7q4.0 0 4.0 4.0v16.0q0 4.0 -4.0 4.0h-113.7z" fill="#338ced"/>
+<text x="129.7" y="948.0" font-size="22" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">0.28 ms</text>
+</svg>
