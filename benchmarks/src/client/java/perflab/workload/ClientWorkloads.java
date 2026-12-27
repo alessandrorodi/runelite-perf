@@ -102,6 +102,8 @@ public final class ClientWorkloads
 		}
 		all.put("actor-upload", actorUpload(20, 1000, 3, 0));
 		all.put("actor-upload-crowd", actorUpload(150, 1000, 3, 0));
+		all.put("world-map", PluginWorkloads.worldMap(1600));
+		all.put("world-map-state", PluginWorkloads.worldMap(1600, true));
 		all.put("startup", step ->
 		{
 			if (step > 0)

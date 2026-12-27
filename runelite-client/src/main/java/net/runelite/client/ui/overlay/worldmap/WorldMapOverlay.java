@@ -34,7 +34,11 @@ import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.geom.Area;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
+import java.awt.image.DataBufferInt;
 import java.util.List;
+import java.util.Objects;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -45,6 +49,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.worldmap.WorldMap;
+import net.runelite.api.worldmap.WorldMapData;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.JagexColors;
 import net.runelite.client.ui.overlay.Overlay;
@@ -67,6 +72,9 @@ public class WorldMapOverlay extends Overlay
 
 	private final WorldMapPointManager worldMapPointManager;
 	private final Client client;
+
+	private final ClipArea mapClipArea = new ClipArea();
+	private final ClipArea canvasClipArea = new ClipArea();
 
 	private WorldMapPoint hoveredPoint;
 
@@ -118,10 +126,11 @@ public class WorldMapOverlay extends Overlay
 		bottomBar.setHasListener(true);
 
 		final Rectangle worldMapRectangle = widget.getBounds();
-		final Shape mapViewArea = getWorldMapClipArea(worldMapRectangle);
+		final Shape mapViewArea = getWorldMapClipArea(mapClipArea, worldMapRectangle);
 		final Rectangle canvasBounds = new Rectangle(0, 0, client.getCanvasWidth(), client.getCanvasHeight());
-		final Shape canvasViewArea = getWorldMapClipArea(canvasBounds);
+		final Shape canvasViewArea = getWorldMapClipArea(canvasClipArea, canvasBounds);
 		Shape currentClip = null;
+		BufferedImage emptyImage = null;
 
 		Point mousePos = client.getMouseCanvasPosition();
 		if (!mapViewArea.contains(mousePos.getX(), mousePos.getY()))
@@ -133,6 +142,10 @@ public class WorldMapOverlay extends Overlay
 
 		WorldMapPoint tooltipPoint = null;
 
+		final WorldMap worldMap = client.getWorldMap();
+		final WorldMapData worldMapData = worldMap.getWorldMapData();
+		final MapProjection projection = new MapProjection(worldMap, worldMapRectangle);
+
 		for (WorldMapPoint worldPoint : points)
 		{
 			BufferedImage image = worldPoint.getImage();
@@ -140,27 +153,26 @@ public class WorldMapOverlay extends Overlay
 
 			if (image != null && point != null)
 			{
-				Point drawPoint = mapWorldPointToGraphicsPoint(point);
-				if (drawPoint == null)
+				final boolean snapToEdge = worldPoint.isSnapToEdge();
+				int drawX = projection.getX(point);
+				int drawY = projection.getY(point);
+
+				// Most points are outside of the visible part of the map, where they are neither drawn nor hovered
+				if (!snapToEdge
+					&& !isVisible(worldPoint, image, drawX, drawY, worldMapRectangle))
 				{
 					continue;
 				}
 
-				if (worldPoint.isSnapToEdge() && canvasViewArea != currentClip)
+				if (!worldMapData.surfaceContainsPosition(point.getX(), point.getY()))
 				{
-					graphics.setClip(canvasViewArea);
-					currentClip = canvasViewArea;
-				}
-				else if (!worldPoint.isSnapToEdge() && mapViewArea != currentClip)
-				{
-					graphics.setClip(mapViewArea);
-					currentClip = mapViewArea;
+					continue;
 				}
 
-				if (worldPoint.isSnapToEdge())
+				if (snapToEdge)
 				{
 					// Get a smaller rect for edge-snapped icons so they display correctly at the edge
-					final Rectangle snappedRect = widget.getBounds();
+					final Rectangle snappedRect = new Rectangle(worldMapRectangle);
 					snappedRect.grow(-image.getWidth() / 2, -image.getHeight() / 2);
 
 					final Rectangle unsnappedRect = new Rectangle(snappedRect);
@@ -176,7 +188,7 @@ public class WorldMapOverlay extends Overlay
 						unsnappedRect.grow(-image.getWidth(), -image.getHeight());
 					}
 
-					if (unsnappedRect.contains(drawPoint.getX(), drawPoint.getY()))
+					if (unsnappedRect.contains(drawX, drawY))
 					{
 						if (worldPoint.isCurrentlyEdgeSnapped())
 						{
@@ -186,7 +198,9 @@ public class WorldMapOverlay extends Overlay
 					}
 					else
 					{
-						drawPoint = clipToRectangle(drawPoint, snappedRect);
+						final Point snapped = clipToRectangle(new Point(drawX, drawY), snappedRect);
+						drawX = snapped.getX();
+						drawY = snapped.getY();
 						if (!worldPoint.isCurrentlyEdgeSnapped())
 						{
 							worldPoint.setCurrentlyEdgeSnapped(true);
@@ -195,21 +209,27 @@ public class WorldMapOverlay extends Overlay
 					}
 				}
 
-				int drawX = drawPoint.getX();
-				int drawY = drawPoint.getY();
+				drawX -= getImageOffsetX(worldPoint, image);
+				drawY -= getImageOffsetY(worldPoint, image);
 
-				if (worldPoint.getImagePoint() == null)
+				if (image != emptyImage)
 				{
-					drawX -= image.getWidth() / 2;
-					drawY -= image.getHeight() / 2;
-				}
-				else
-				{
-					drawX -= worldPoint.getImagePoint().getX();
-					drawY -= worldPoint.getImagePoint().getY();
+					if (isEmpty(image))
+					{
+						emptyImage = image;
+					}
+					else
+					{
+						final Shape clip = snapToEdge ? canvasViewArea : mapViewArea;
+						if (clip != currentClip)
+						{
+							graphics.setClip(clip);
+							currentClip = clip;
+						}
+						graphics.drawImage(image, drawX, drawY, null);
+					}
 				}
 
-				graphics.drawImage(image, drawX, drawY, null);
 				Rectangle clickbox = new Rectangle(drawX, drawY, image.getWidth(), image.getHeight());
 				if (mousePos != null && clickbox.contains(mousePos.getX(), mousePos.getY()))
 				{
@@ -256,69 +276,75 @@ public class WorldMapOverlay extends Overlay
 			return null;
 		}
 
-		float pixelsPerTile = worldMap.getWorldMapZoom();
-
 		Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
 		if (map != null)
 		{
-			Rectangle worldMapRect = map.getBounds();
-
-			int widthInTiles = (int) Math.ceil(worldMapRect.getWidth() / pixelsPerTile);
-			int heightInTiles = (int) Math.ceil(worldMapRect.getHeight() / pixelsPerTile);
-
-			Point worldMapPosition = worldMap.getWorldMapPosition();
-
-			//Offset in tiles from anchor sides
-			int yTileMax = worldMapPosition.getY() - heightInTiles / 2;
-			int yTileOffset = (yTileMax - worldPoint.getY() - 1) * -1;
-			int xTileOffset = worldPoint.getX() + widthInTiles / 2 - worldMapPosition.getX();
-
-			int xGraphDiff = ((int) (xTileOffset * pixelsPerTile));
-			int yGraphDiff = (int) (yTileOffset * pixelsPerTile);
-
-			//Center on tile.
-			yGraphDiff -= pixelsPerTile - Math.ceil(pixelsPerTile / 2);
-			xGraphDiff += pixelsPerTile - Math.ceil(pixelsPerTile / 2);
-
-			yGraphDiff = worldMapRect.height - yGraphDiff;
-			yGraphDiff += (int) worldMapRect.getY();
-			xGraphDiff += (int) worldMapRect.getX();
-
-			return new Point(xGraphDiff, yGraphDiff);
+			MapProjection projection = new MapProjection(worldMap, map.getBounds());
+			return new Point(projection.getX(worldPoint), projection.getY(worldPoint));
 		}
 		return null;
+	}
+
+	private static boolean isVisible(WorldMapPoint worldPoint, BufferedImage image, int x, int y, Rectangle mapRectangle)
+	{
+		x -= getImageOffsetX(worldPoint, image);
+		y -= getImageOffsetY(worldPoint, image);
+		return x < mapRectangle.x + mapRectangle.width
+			&& y < mapRectangle.y + mapRectangle.height
+			&& x + image.getWidth() > mapRectangle.x
+			&& y + image.getHeight() > mapRectangle.y;
+	}
+
+	/**
+	 * Most points only have a tooltip, and an image without a single visible pixel. Looking at the pixels
+	 * is many times faster than drawing them.
+	 */
+	private static boolean isEmpty(BufferedImage image)
+	{
+		if (image.getType() != BufferedImage.TYPE_INT_ARGB)
+		{
+			return false;
+		}
+
+		final DataBuffer buffer = image.getRaster().getDataBuffer();
+		for (int pixel : ((DataBufferInt) buffer).getData())
+		{
+			if (pixel >>> 24 != 0)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static int getImageOffsetX(WorldMapPoint worldPoint, BufferedImage image)
+	{
+		final Point imagePoint = worldPoint.getImagePoint();
+		return imagePoint == null ? image.getWidth() / 2 : imagePoint.getX();
+	}
+
+	private static int getImageOffsetY(WorldMapPoint worldPoint, BufferedImage image)
+	{
+		final Point imagePoint = worldPoint.getImagePoint();
+		return imagePoint == null ? image.getHeight() / 2 : imagePoint.getY();
 	}
 
 	/**
 	 * Gets a clip area which excludes the area of widgets which overlay the world map.
 	 *
+	 * @param cache         The area from the last call, which is used again if nothing moved
 	 * @param baseRectangle The base area to clip from
 	 * @return              An {@link Area} representing <code>baseRectangle</code>, with the area
 	 *                      of visible widgets overlaying the world map clipped from it.
 	 */
-	private Shape getWorldMapClipArea(Rectangle baseRectangle)
+	private Shape getWorldMapClipArea(ClipArea cache, Rectangle baseRectangle)
 	{
 		final Widget overview = client.getWidget(InterfaceID.Worldmap.OVERVIEW_CONTAINER);
 		final Widget surfaceSelector = client.getWidget(InterfaceID.Worldmap.MAPLIST_BOX_GRAPHIC0);
 
-		Area clipArea = new Area(baseRectangle);
-		boolean subtracted = false;
-
-		if (overview != null && !overview.isHidden())
-		{
-			clipArea.subtract(new Area(overview.getBounds()));
-			subtracted = true;
-		}
-
-		if (surfaceSelector != null && !surfaceSelector.isHidden())
-		{
-			clipArea.subtract(new Area(surfaceSelector.getBounds()));
-			subtracted = true;
-		}
-
-		// The sun g2d implementation is much more efficient at applying clips which are subclasses of rectangle2d,
-		// so use that as the clip shape if possible
-		return subtracted ? clipArea : baseRectangle;
+		final Rectangle overviewBounds = overview != null && !overview.isHidden() ? overview.getBounds() : null;
+		final Rectangle selectorBounds = surfaceSelector != null && !surfaceSelector.isHidden() ? surfaceSelector.getBounds() : null;
+		return cache.get(baseRectangle, overviewBounds, selectorBounds);
 	}
 
 	private void drawTooltip(Graphics2D graphics, WorldMapPoint worldPoint)
@@ -340,7 +366,7 @@ public class WorldMapOverlay extends Overlay
 		drawPoint = new Point(drawPoint.getX() + TOOLTIP_OFFSET_WIDTH, drawPoint.getY() + TOOLTIP_OFFSET_HEIGHT);
 
 		final Rectangle bounds = new Rectangle(0, 0, client.getCanvasWidth(), client.getCanvasHeight());
-		final Shape mapArea = getWorldMapClipArea(bounds);
+		final Shape mapArea = getWorldMapClipArea(canvasClipArea, bounds);
 		graphics.setClip(mapArea);
 		graphics.setColor(JagexColors.TOOLTIP_BACKGROUND);
 		graphics.setFont(FontManager.getRunescapeFont());
@@ -388,5 +414,96 @@ public class WorldMapOverlay extends Overlay
 		}
 
 		return new Point(clippedX, clippedY);
+	}
+
+	/**
+	 * Where world points are on the canvas, for the current position and zoom of the world map
+	 */
+	private static class MapProjection
+	{
+		private final float pixelsPerTile;
+		private final int widthInTiles;
+		private final int mapX;
+		private final int yTileMax;
+		private final Rectangle worldMapRect;
+
+		private MapProjection(WorldMap worldMap, Rectangle worldMapRect)
+		{
+			this.worldMapRect = worldMapRect;
+			pixelsPerTile = worldMap.getWorldMapZoom();
+			widthInTiles = (int) Math.ceil(worldMapRect.getWidth() / pixelsPerTile);
+			int heightInTiles = (int) Math.ceil(worldMapRect.getHeight() / pixelsPerTile);
+
+			Point worldMapPosition = worldMap.getWorldMapPosition();
+			mapX = worldMapPosition.getX();
+			yTileMax = worldMapPosition.getY() - heightInTiles / 2;
+		}
+
+		private int getX(WorldPoint worldPoint)
+		{
+			//Offset in tiles from anchor sides
+			int xTileOffset = worldPoint.getX() + widthInTiles / 2 - mapX;
+			int xGraphDiff = ((int) (xTileOffset * pixelsPerTile));
+
+			//Center on tile.
+			xGraphDiff += pixelsPerTile - Math.ceil(pixelsPerTile / 2);
+			return xGraphDiff + worldMapRect.x;
+		}
+
+		private int getY(WorldPoint worldPoint)
+		{
+			int yTileOffset = (yTileMax - worldPoint.getY() - 1) * -1;
+			int yGraphDiff = (int) (yTileOffset * pixelsPerTile);
+
+			yGraphDiff -= pixelsPerTile - Math.ceil(pixelsPerTile / 2);
+			return worldMapRect.height - yGraphDiff + worldMapRect.y;
+		}
+	}
+
+	/**
+	 * A rectangle without the area of the widgets on top of it, which is only computed again when one of them changes
+	 */
+	private static class ClipArea
+	{
+		private Rectangle base;
+		private Rectangle overview;
+		private Rectangle selector;
+		private Shape area;
+
+		private Shape get(Rectangle base, @Nullable Rectangle overview, @Nullable Rectangle selector)
+		{
+			if (area == null
+				|| !base.equals(this.base)
+				|| !Objects.equals(overview, this.overview)
+				|| !Objects.equals(selector, this.selector))
+			{
+				area = compute(base, overview, selector);
+				this.base = new Rectangle(base);
+				this.overview = overview == null ? null : new Rectangle(overview);
+				this.selector = selector == null ? null : new Rectangle(selector);
+			}
+			return area;
+		}
+
+		private static Shape compute(Rectangle base, @Nullable Rectangle overview, @Nullable Rectangle selector)
+		{
+			// The sun g2d implementation is much more efficient at applying clips which are subclasses of rectangle2d,
+			// so use that as the clip shape if possible
+			if (overview == null && selector == null)
+			{
+				return new Rectangle(base);
+			}
+
+			final Area clipArea = new Area(base);
+			if (overview != null)
+			{
+				clipArea.subtract(new Area(overview));
+			}
+			if (selector != null)
+			{
+				clipArea.subtract(new Area(selector));
+			}
+			return clipArea;
+		}
 	}
 }
