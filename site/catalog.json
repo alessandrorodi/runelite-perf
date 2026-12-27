@@ -241,6 +241,44 @@
           }
         }
       ]
+    },
+    {
+      "title": "World map points",
+      "pr": 52,
+      "what": "The world map's overlay drew every point in every frame, also those off screen or without a visible icon. Those are now skipped.",
+      "per": "frame with the world map open",
+      "limits": "Compared with main before the change, not with upstream. Only matters while the world map is open. The points are synthetic, and a quarter of them have a visible icon. Not run in a real client.",
+      "writeup": "docs/experiments/world-map.md",
+      "against": "main",
+      "headline": false,
+      "runs": [
+        {
+          "results": "world-map.json",
+          "benchmarks": {
+            "WorldMapPoints.run[points=1600]": "1,600 points",
+            "WorldMapPoints.run[points=200]": "200 points"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Removing tags from menu text",
+      "pr": 55,
+      "what": "Color tags were stripped from game text with a regular expression. The brackets are now looked for directly.",
+      "per": "menu, for the options and targets of its entries",
+      "limits": "Compared with main before the change, not with upstream. Small in absolute terms: about 16 µs per client tick with 100 entries under the mouse, and 2 µs with an ordinary menu. This is the text part only, not the whole menu entry swapper. Not run in a real client.",
+      "writeup": "docs/experiments/remove-tags.md",
+      "against": "main",
+      "headline": false,
+      "runs": [
+        {
+          "results": "menu-tags.json",
+          "benchmarks": {
+            "MenuTags.run[entries=100]": "100 menu entries",
+            "MenuTags.run[entries=14]": "14 menu entries"
+          }
+        }
+      ]
     }
   ],
   "rejected": [
@@ -345,6 +383,11 @@
       "title": "Plugin hub updates downloaded four at a time (PR 58)",
       "why": "In a separate test with 120 synthetic hub plugins and a simulated server delay of 50 ms, launching with 20 plugin updates takes 2.80 s instead of 3.84 s, and with 5 updates 0.32 s less. Launches without updates show no measurable change. The test covers loading core and hub plugins and starting the hub plugins, not a full startup. Bandwidth was not limited, so large updates on a slow connection gain less.",
       "link": "blob/main/docs/experiments/hub-updates.md"
+    },
+    {
+      "title": "Default profile looked up off the client thread (PR 49)",
+      "why": "In a separate test, login no longer freezes while another open client holds the settings lock: 0.2 ms at most instead of 302 ms, with the lock held for 300 ms. This needs two open clients with synced profiles. The background thread waits for the lock instead, and other background tasks wait with it. Not run in a real client.",
+      "link": "blob/main/docs/experiments/login-profile-lock.md"
     }
   ],
   "frames": {
