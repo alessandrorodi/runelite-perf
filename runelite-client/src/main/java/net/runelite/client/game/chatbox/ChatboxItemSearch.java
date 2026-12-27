@@ -367,7 +367,20 @@ public class ChatboxItemSearch extends ChatboxTextInput
 		if (!scheduled && !searchItems())
 		{
 			scheduled = true;
-			clientThread.invokeLater(this::searchItems);
+			clientThread.invokeLater(() ->
+			{
+				boolean done = true;
+				try
+				{
+					done = searchItems();
+					return done;
+				}
+				finally
+				{
+					// the client thread drops this task after an error, so the next search has to schedule it again
+					scheduled = !done;
+				}
+			});
 		}
 	}
 
@@ -380,7 +393,6 @@ public class ChatboxItemSearch extends ChatboxTextInput
 	{
 		if (!open)
 		{
-			scheduled = false;
 			return true;
 		}
 
@@ -432,7 +444,6 @@ public class ChatboxItemSearch extends ChatboxTextInput
 			readItem();
 		}
 
-		scheduled = false;
 		return true;
 	}
 

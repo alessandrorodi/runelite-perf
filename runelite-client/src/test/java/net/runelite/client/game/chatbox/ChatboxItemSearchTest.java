@@ -57,6 +57,7 @@ import org.mockito.Mock;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.mockito.quality.Strictness;
@@ -277,5 +278,40 @@ public class ChatboxItemSearchTest
 		type("rune 19");
 		finish();
 		assertEquals(expected("rune 19"), shown);
+	}
+
+	@Test
+	public void testSearchWorksAfterAnError()
+	{
+		readNanos = TimeUnit.MICROSECONDS.toNanos(50);
+		search.open();
+		type("oak");
+		Widget container = chatboxPanelManager.getContainerWidget();
+		when(chatboxPanelManager.getContainerWidget()).thenReturn(null);
+		int errors = 0;
+		for (int i = 0; i < 10_000 && !invokes.isEmpty(); i++)
+		{
+			// like ClientThread, drop a task which fails
+			BooleanSupplier r = invokes.poll();
+			try
+			{
+				if (!r.getAsBoolean())
+				{
+					invokes.add(r);
+				}
+			}
+			catch (NullPointerException e)
+			{
+				errors++;
+			}
+		}
+		assertTrue("errors " + errors, errors > 0);
+
+		when(chatboxPanelManager.getContainerWidget()).thenReturn(container);
+		search.close();
+		search.open();
+		type("oak");
+		finish();
+		assertEquals(expected("oak"), shown);
 	}
 }

@@ -40,7 +40,7 @@ Where the cost moves:
 ## Correctness
 
 - All 18 result lists are the same as before in every run.
-- `ChatboxItemSearchTest` compares the shown items with the old algorithm on 2,000 random items with duplicates, notes, unknown items and shared icons. It also covers typing during a running search, changing worlds, and closing and reopening.
+- `ChatboxItemSearchTest` compares the shown items with the old algorithm on 2,000 random items with duplicates, notes, unknown items and shared icons. It also covers typing during a running search, changing worlds, closing and reopening, and searching again after an error.
 - Different from before: the old results stay visible until the new ones are complete, usually the next tick, and a search still waiting when the chatbox closes no longer draws into it. The selection is cleared at once, as before.
 
 ## Limitations
