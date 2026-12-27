@@ -200,10 +200,10 @@ public class ConfigManager
 		ConfigData oldData;
 		synchronized (this)
 		{
-			handler.invalidate();
 			oldData = configProfile;
 			profile = newProfile;
 			configProfile = newData;
+			handler.invalidate(); // must be after the profile is swapped
 		}
 
 		allKeys.addAll(oldData.keySet());
