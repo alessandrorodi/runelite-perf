@@ -54,6 +54,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -219,14 +220,27 @@ public class RuneLite
 			}
 		});
 
-		final OkHttpClient okHttpClient = buildHttpClient(options.has("insecure-skip-tls-verification"));
-		RuneLiteAPI.CLIENT = okHttpClient;
+		// Loading the trusted certificates and seeding the first SecureRandom can take a while, so do it while the
+		// splash screen opens. They have to stay on the same thread as each other: loadTrustManagers temporarily
+		// changes system properties, which are also read when seeding.
+		final boolean insecureSkipTlsVerification = options.has("insecure-skip-tls-verification");
+		final FutureTask<OkHttpClient> httpClientTask = new FutureTask<>(() -> buildHttpClient(insecureSkipTlsVerification));
+		new Thread(httpClientTask, "HTTP client setup").start();
 
 		SplashScreen.init();
 		SplashScreen.stage(0, "Preparing RuneScape", "");
 
 		try
 		{
+			// The main thread soon has to wait for the HTTP client and then for the client config to download, so
+			// use the time to load classes.
+			Thread classPreloader = new Thread(PluginClassPreloader::preload, "Plugin class preloader");
+			classPreloader.setDaemon(true);
+			classPreloader.start();
+
+			final OkHttpClient okHttpClient = httpClientTask.get();
+			RuneLiteAPI.CLIENT = okHttpClient;
+
 			final RuntimeConfigLoader runtimeConfigLoader = new RuntimeConfigLoader(okHttpClient);
 			final ClientLoader clientLoader = new ClientLoader(okHttpClient, runtimeConfigLoader, (String) options.valueOf("jav_config"));
 
@@ -235,12 +249,6 @@ public class RuneLite
 				clientLoader.get();
 				ClassPreloader.preload();
 			}, "Preloader").start();
-
-			// The main thread soon has to wait for the client config to download, so use the time to load
-			// classes. This is separate from the thread above since that one does the download.
-			Thread classPreloader = new Thread(PluginClassPreloader::preload, "Plugin class preloader");
-			classPreloader.setDaemon(true);
-			classPreloader.start();
 
 			final boolean developerMode = options.has("developer-mode") && RuneLiteProperties.getLauncherVersion() == null;
 
