@@ -136,11 +136,7 @@ class NpcRespawnOverlay extends Overlay
 	{
 		if (polygon != null)
 		{
-			graphics.setColor(borderColor);
-			graphics.setStroke(new BasicStroke((float) config.borderWidth()));
-			graphics.draw(polygon);
-			graphics.setColor(fillColor);
-			graphics.fill(polygon);
+			OverlayUtil.renderPolygon(graphics, polygon, borderColor, fillColor, new BasicStroke((float) config.borderWidth()));
 		}
 	}
 }

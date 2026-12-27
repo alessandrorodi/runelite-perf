@@ -226,6 +226,18 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		final int from = origin + y * stride + x1;
 		final int to = from + x2 - x1;
 		final int dstAlpha = 255 - (src >>> 24);
+		if (from + 1 == to)
+		{
+			// most runs at the edges of a shape are a single pixel, which isn't worth a vectorized loop
+			pixels[from] = src + scale(pixels[from], dstAlpha) & mask;
+			return;
+		}
+		if (dstAlpha == 0)
+		{
+			Arrays.fill(pixels, from, to, src & mask);
+			return;
+		}
+
 		// Overlays are mostly drawn on parts of the interface which are still empty, so look for rows
 		// which are a single color. Rows which aren't usually differ within the first few pixels.
 		if (x2 - x1 >= MIN_SOLID_LENGTH && Arrays.equals(pixels, from, to - 1, pixels, from + 1, to))
@@ -278,7 +290,7 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 	/**
 	 * Multiply all four channels of a color by alpha / 255, rounded to nearest
 	 */
-	private static int scale(int color, int alpha)
+	protected static int scale(int color, int alpha)
 	{
 		int rb = (color & 0xff00ff) * alpha + 0x800080;
 		rb = (rb + (rb >>> 8 & 0xff00ff)) >>> 8 & 0xff00ff;

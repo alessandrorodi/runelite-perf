@@ -7,7 +7,7 @@ Changes relative to upstream RuneLite.
 - Added the performance lab in `benchmarks/`.
 - Added project documentation and workflows.
 - Overlay panels, infoboxes and tooltips draw their backgrounds faster.
-- Marked tiles draw faster while the camera is still.
+- Marked tiles draw faster, mostly while the camera is still. NPC hulls draw faster while they keep the same shape.
 - The GPU plugin prepares players, NPCs and animated objects with less CPU time.
 - Fixed repeated errors filling the log once more than eight different ones had occurred.
 - Startup requests the plugin hub manifest and loads core plugin classes in the background.
