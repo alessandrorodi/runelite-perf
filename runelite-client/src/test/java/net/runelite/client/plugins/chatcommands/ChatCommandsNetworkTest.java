@@ -168,7 +168,7 @@ public class ChatCommandsNetworkTest
 		{
 			someoneSays("!qp");
 			requested.await();
-			sharedExecutor.submit(() -> { }).get(5, TimeUnit.SECONDS);
+			sharedExecutor.submit(() -> null).get(5, TimeUnit.SECONDS);
 		}
 		finally
 		{

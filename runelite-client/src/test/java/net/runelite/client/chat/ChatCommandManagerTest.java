@@ -107,7 +107,7 @@ public class ChatCommandManagerTest
 			expected.add("!a " + i);
 			expected.add(task);
 		}
-		sharedExecutor.submit(() -> { }).get();
+		sharedExecutor.submit(() -> null).get();
 
 		assertEquals(expected, ran);
 	}
@@ -125,7 +125,7 @@ public class ChatCommandManagerTest
 			say(message);
 			expected.add(message);
 		}
-		otherExecutor.submit(() -> { }).get();
+		otherExecutor.submit(() -> null).get();
 
 		assertEquals(expected, ran);
 	}
@@ -139,7 +139,7 @@ public class ChatCommandManagerTest
 		try
 		{
 			say("!slow");
-			sharedExecutor.submit(() -> { }).get(5, TimeUnit.SECONDS);
+			sharedExecutor.submit(() -> null).get(5, TimeUnit.SECONDS);
 		}
 		finally
 		{
