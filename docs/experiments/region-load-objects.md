@@ -21,12 +21,12 @@ The number of objects is an assumption. In single runs, the twelfth load took 1.
 
 ## Alternatives
 
-- **One merged id set in the agility plugin.** It looks an id up in six sets. Checking a single bit set first saves 9 ms on the first load, 3 ms on the second and 1.5 ms once warm.
+- **One merged id set in the agility plugin.** It looks an id up in six sets. Checking a single bit set first saves 3 ms on the second load and 1.5 ms once warm. On the first load the medians differ by 9 ms, but that is uncertain: the five pairs range from 14.6 ms faster to 3.6 ms slower.
 - **An index by id for all plugins.** Not built. It could save at most the 4 to 11 ms above, and every plugin would have to declare its ids.
 
 ## Result
 
-Not merged. After the first load, the best simple change saves 1.5 to 3 ms, once per region load. Loading a region is a far longer pause than that.
+Not merged. After the first load, the best simple change saves 1.5 to 3 ms, once per region load. We assume that loading a region takes far longer than that, but did not measure it.
 
 ## Limitations
 
