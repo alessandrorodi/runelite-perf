@@ -221,14 +221,17 @@ class ConfigPanel extends PluginPanel
 		title.setToolTipText("<html>" + name + ":<br>" + pluginConfig.getDescription() + "</html>");
 
 		String iname = pluginConfig.getInternalPluginHubName();
-		JMenuItem uninstallItem = null;
-		if (iname != null)
+		PluginListItem.addLabelPopupMenu(title, () ->
 		{
-			uninstallItem = new JMenuItem("Uninstall");
-			uninstallItem.addActionListener(ev -> externalPluginManager.remove(iname));
-		}
+			JMenuItem uninstallItem = null;
+			if (iname != null)
+			{
+				uninstallItem = new JMenuItem("Uninstall");
+				uninstallItem.addActionListener(ev -> externalPluginManager.remove(iname));
+			}
 
-		PluginListItem.addLabelPopupMenu(title, pluginConfig.createSupportMenuItem(), uninstallItem);
+			return new JMenuItem[]{pluginConfig.createSupportMenuItem(), uninstallItem};
+		});
 
 		if (pluginConfig.getPlugin() != null)
 		{
@@ -355,7 +358,7 @@ class ConfigPanel extends PluginPanel
 			{
 				configEntryName.setToolTipText("<html>" + name + ":<br>" + description + "</html>");
 			}
-			PluginListItem.addLabelPopupMenu(configEntryName, createResetMenuItem(pluginConfig, cid));
+			PluginListItem.addLabelPopupMenu(configEntryName, () -> new JMenuItem[]{createResetMenuItem(pluginConfig, cid)});
 			item.add(configEntryName, BorderLayout.CENTER);
 
 			if (cid.getType() == boolean.class)

@@ -28,6 +28,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -83,13 +84,40 @@ public class PluginListPanelTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			panel = new PluginListPanel(configManager, pluginManager, mock(ExternalPluginManager.class), new EventBus(), () -> null);
-			panel.rebuildPluginList();
 		});
+	}
+
+	@Test
+	public void testBuiltWhenOpened() throws Exception
+	{
+		assertEquals(Collections.emptyList(), rows());
+
+		// changes before the list exists show up once it is built
+		active.add(banana);
+		change(banana, true);
+		assertEquals(Collections.emptyList(), rows());
+
+		open();
+		assertEquals(Arrays.asList("Cherry off", "Apple off", "Banana on"), rows());
+
+		// opening it again keeps the rows
+		List<PluginListItem> items = items();
+		open();
+		assertEquals(items, items());
+	}
+
+	@Test
+	public void testOpenConfigurationPanelBuildsList() throws Exception
+	{
+		// there is no such plugin, so this only looks for it
+		SwingUtilities.invokeAndWait(() -> panel.openConfigurationPanel("Durian"));
+		assertEquals(Arrays.asList("Cherry off", "Apple off", "Banana off"), rows());
 	}
 
 	@Test
 	public void testPluginChanged() throws Exception
 	{
+		open();
 		assertEquals(Arrays.asList("Cherry off", "Apple off", "Banana off"), rows());
 
 		active.add(banana);
@@ -126,6 +154,8 @@ public class PluginListPanelTest
 	@Test
 	public void testCorrectsOtherSwitches() throws Exception
 	{
+		open();
+
 		// a plugin which failed to start leaves its switch on until the next change
 		SwingUtilities.invokeAndWait(() -> items().get(1).setPluginEnabled(true));
 		assertEquals(Arrays.asList("Cherry off", "Apple on", "Banana off"), rows());
@@ -133,6 +163,11 @@ public class PluginListPanelTest
 		active.add(banana);
 		change(banana, true);
 		assertEquals(Arrays.asList("Cherry off", "Apple off", "Banana on"), rows());
+	}
+
+	private void open() throws Exception
+	{
+		SwingUtilities.invokeAndWait(panel::onActivate);
 	}
 
 	private void change(Plugin plugin, boolean loaded) throws Exception
