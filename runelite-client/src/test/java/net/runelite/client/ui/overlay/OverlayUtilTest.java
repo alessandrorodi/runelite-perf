@@ -107,7 +107,7 @@ public class OverlayUtilTest
 	@Test
 	public void testShapesAreSupported()
 	{
-		assumeTrue("11".equals(System.getProperty("java.specification.version")));
+		assumeTrue(Arrays.asList("11", "17").contains(System.getProperty("java.specification.version")));
 		final BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB_PRE);
 		final Graphics2D graphics = graphics(image, new int[0], g -> g.setClip(0, 0, WIDTH, HEIGHT));
 		for (int i = 0; i < 50; ++i)

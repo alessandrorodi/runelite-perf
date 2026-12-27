@@ -8,6 +8,7 @@ Changes relative to upstream RuneLite.
 - Added project documentation and workflows.
 - Overlay panels, infoboxes and tooltips draw their backgrounds faster.
 - Marked tiles draw faster while the camera is still.
+- Highlighted tiles, hulls and clickboxes draw faster, also while the camera moves for tiles.
 - The GPU plugin prepares players, NPCs and animated objects with less CPU time.
 - Fixed repeated errors filling the log once more than eight different ones had occurred.
 
