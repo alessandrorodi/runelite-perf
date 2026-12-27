@@ -30,9 +30,7 @@ import java.awt.Polygon;
 import java.awt.Shape;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import static net.runelite.api.Constants.TILE_FLAG_BRIDGE;
@@ -1070,61 +1068,43 @@ public class Perspective
 
 		final int radius = 5;
 
-		int[][] tris = new int[][]{
-			m.getFaceIndices1(),
-			m.getFaceIndices2(),
-			m.getFaceIndices3()
-		};
+		final int faceCount = m.getFaceCount();
+		final int[] indices1 = m.getFaceIndices1();
+		final int[] indices2 = m.getFaceIndices2();
+		final int[] indices3 = m.getFaceIndices3();
 
 		int vpX1 = client.getViewportXOffset();
 		int vpY1 = client.getViewportYOffset();
 		int vpX2 = vpX1 + client.getViewportWidth();
 		int vpY2 = vpY1 + client.getViewportHeight();
 
-		List<RectangleUnion.Rectangle> rects = new ArrayList<>(m.getFaceCount());
+		int[] rectX1 = new int[faceCount];
+		int[] rectY1 = new int[faceCount];
+		int[] rectX2 = new int[faceCount];
+		int[] rectY2 = new int[faceCount];
+		int rects = 0;
 
-		nextTri:
-		for (int tri = 0; tri < m.getFaceCount(); tri++)
+		for (int tri = 0; tri < faceCount; tri++)
 		{
 			if (faceColors3[tri] == -2)
 			{
 				continue;
 			}
 
-			int
-				minX = Integer.MAX_VALUE,
-				minY = Integer.MAX_VALUE,
-				maxX = Integer.MIN_VALUE,
-				maxY = Integer.MIN_VALUE;
+			final int a = indices1[tri];
+			final int b = indices2[tri];
+			final int c = indices3[tri];
 
-			for (int[] vertex : tris)
+			int minX = Math.min(x2d[a], Math.min(x2d[b], x2d[c]));
+			int minY = Math.min(y2d[a], Math.min(y2d[b], y2d[c]));
+			if (minX == Integer.MIN_VALUE || minY == Integer.MIN_VALUE)
 			{
-				final int idx = vertex[tri];
-				final int xs = x2d[idx];
-				final int ys = y2d[idx];
-
-				if (xs == Integer.MIN_VALUE || ys == Integer.MIN_VALUE)
-				{
-					continue nextTri;
-				}
-
-				if (xs < minX)
-				{
-					minX = xs;
-				}
-				if (xs > maxX)
-				{
-					maxX = xs;
-				}
-				if (ys < minY)
-				{
-					minY = ys;
-				}
-				if (ys > maxY)
-				{
-					maxY = ys;
-				}
+				// at least one vertex isn't visible
+				continue;
 			}
+
+			int maxX = Math.max(x2d[a], Math.max(x2d[b], x2d[c]));
+			int maxY = Math.max(y2d[a], Math.max(y2d[b], y2d[c]));
 
 			minX -= radius;
 			minY -= radius;
@@ -1136,12 +1116,14 @@ public class Perspective
 				continue;
 			}
 
-			RectangleUnion.Rectangle r = new RectangleUnion.Rectangle(minX, minY, maxX, maxY);
-
-			rects.add(r);
+			rectX1[rects] = minX;
+			rectY1[rects] = minY;
+			rectX2[rects] = maxX;
+			rectY2[rects] = maxY;
+			rects++;
 		}
 
-		return RectangleUnion.union(rects);
+		return RectangleUnion.union(rectX1, rectY1, rectX2, rectY2, rects);
 	}
 
 	/**
