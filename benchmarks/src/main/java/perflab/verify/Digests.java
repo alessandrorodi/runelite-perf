@@ -66,6 +66,8 @@ public final class Digests
 		all.put("render-callbacks", EventWorkloads.renderCallbacks(4, 100));
 		all.put("tile-polys", SceneWorkloads.tilePolys(500));
 		all.put("tile-overlay", SceneWorkloads.tileOverlay(100));
+		all.put("tile-markers-still", SceneWorkloads.tileMarkers(100, false));
+		all.put("tile-markers-moving", SceneWorkloads.tileMarkers(100, true));
 		all.put("clickboxes-small", SceneWorkloads.clickboxes(20, 200));
 		all.put("clickboxes-large", SceneWorkloads.clickboxes(4, 3000));
 		all.put("outlines-direct", SceneWorkloads.outlines(20, 600, 2, 0));

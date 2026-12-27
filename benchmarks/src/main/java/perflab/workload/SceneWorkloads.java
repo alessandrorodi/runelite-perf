@@ -29,8 +29,12 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
+import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.Stroke;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.util.Arrays;
 import java.util.Random;
 import net.runelite.api.NPC;
 import net.runelite.api.Perspective;
@@ -124,6 +128,60 @@ public final class SceneWorkloads
 			}
 			g.dispose();
 			return client.canvas();
+		};
+	}
+
+	/**
+	 * Draw tile markers the way OverlayRenderer does: antialiased and clipped to the canvas, onto the premultiplied
+	 * interface layer of the GPU plugin, which is empty again in each frame. The camera is still or turns every frame.
+	 */
+	public static Workload tileMarkers(int tiles, boolean moving)
+	{
+		SimClient client = SimClient.create(1920, 1080, true);
+		LocalPoint[] points = points(client.getTopLevelWorldView(), tiles, 1);
+		BufferedImage image = new BufferedImage(1920, 1080, BufferedImage.TYPE_INT_ARGB_PRE);
+		int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+		Rectangle canvas = new Rectangle(0, 0, 1920, 1080);
+		Color color = new Color(255, 200, 0, 200);
+		Color fill = new Color(0, 0, 0, 50);
+		Stroke stroke = new BasicStroke(2);
+		return step ->
+		{
+			client.orbit(moving ? step * CAMERA_STEP : 0);
+			Polygon[] polygons = new Polygon[points.length];
+			for (int i = 0; i < points.length; i++)
+			{
+				polygons[i] = Perspective.getCanvasTilePoly(client, points[i]);
+			}
+			if (moving || step == 0)
+			{
+				Arrays.fill(pixels, 0);
+			}
+			for (Polygon poly : polygons)
+			{
+				if (poly != null)
+				{
+					// clear only what is drawn, or clearing the canvas would take longer than drawing
+					Rectangle r = poly.getBounds();
+					r.grow(6, 6);
+					r = r.intersection(canvas);
+					for (int y = r.y; y < r.y + r.height; y++)
+					{
+						Arrays.fill(pixels, y * 1920 + r.x, y * 1920 + r.x + r.width, 0);
+					}
+				}
+			}
+			Graphics2D g = Canvas.graphics(image);
+			g.setClip(canvas);
+			for (Polygon poly : polygons)
+			{
+				if (poly != null)
+				{
+					OverlayUtil.renderPolygon(g, poly, color, fill, stroke);
+				}
+			}
+			g.dispose();
+			return image;
 		};
 	}
 
