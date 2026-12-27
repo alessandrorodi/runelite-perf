@@ -57,6 +57,12 @@ public class OverlayUtil
 
 	public static void renderPolygon(Graphics2D graphics, Shape poly, Color color, Color fillColor, Stroke borderStroke)
 	{
+		if (PolygonRasterizer.render(graphics, poly, color, fillColor, borderStroke))
+		{
+			graphics.setColor(fillColor);
+			return;
+		}
+
 		graphics.setColor(color);
 		final Stroke originalStroke = graphics.getStroke();
 		graphics.setStroke(borderStroke);
