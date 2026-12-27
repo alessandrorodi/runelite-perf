@@ -13,12 +13,14 @@ Startup does most of its work on one thread, and that thread waits for things wh
 - It downloads, verifies and parses the plugin hub manifest only after every core plugin has loaded, although the request depends on nothing but the configuration.
 - It waits for the client config to download, and then loads every core plugin class itself.
 - It then hashes every installed hub plugin to see which need a download, hashes each again right before loading it, and opens it, one file at a time.
+- It loads the trusted certificates and seeds the first `SecureRandom` before the splash screen opens. On Windows the seeding lists the network adapters, which can take over a second.
 
 ## Chosen solution
 
 - [#9](https://github.com/alessandrorodi/runelite-perf/pull/9) requests the manifest as soon as the configuration is loaded.
 - [#13](https://github.com/alessandrorodi/runelite-perf/pull/13) loads core plugin classes on a background thread that starts with the client. Classes are never initialized there, so static initializers run where they did before. To find the classes cheaply, it lists only the classpath roots which contain the plugin package.
 - The first check of the hub plugin jars runs on four threads while the core plugins load. It keeps the bytes it hashed, and the plugin is then loaded from those bytes, so each file is opened once. The jars stay in memory in compressed form.
+- The HTTP client is set up on its own thread while the splash screen opens, and background class loading starts before the wait for it. The certificates, the random number generator and its seed sources are unchanged.
 
 ## Measurements
 
@@ -36,10 +38,16 @@ The gains come from a separate fixture: real injector, configuration and plugin 
 | Hub plugin jars | 120 plugins, each jar open takes 10 ms longer | 5210 ms | 3956 ms | 1242 ms (1219 to 1292) |
 | Loading from checked bytes | 120 plugins of 42 classes, files open normally | 3496 ms | 3400 ms | 75 ms (1 to 144) |
 | Loading from checked bytes | the same, each jar open takes 10 ms longer | 6049 ms | 3440 ms | 2626 ms (2505 to 2736) |
+| HTTP client | until the splash screen shows | 568 ms | 301 ms | 261 ms (253 to 289) |
+| HTTP client | until the splash screen shows, seeding takes 1.5 s longer | 2076 ms | 288 ms | 1786 ms (1771 to 1815) |
+| HTTP client | until both are done | 568 ms | 466 ms | 94 ms (87 to 123) |
+| HTTP client | until both are done, seeding takes 1.5 s longer | 2076 ms | 1876 ms | 191 ms (179 to 216) |
 
 The checked bytes rows compare against the background check alone, use larger synthetic plugins and also start them ([raw samples](../../benchmarks/results/startup-hub-memory-fixture.txt)).
 
 The jar rows compare against the manifest change alone ([raw samples](../../benchmarks/results/startup-hub-jars-fixture.txt)). The 10 ms is a simulation of a machine where opening files is slow, for example because a virus scanner checks them. It assumes that several files can be opened at once without slowing each other down, which was not checked on such a machine.
+
+The HTTP client rows run only those first steps, on a virtual display, with 14 pairs ([raw samples](../../benchmarks/results/startup-http-client-fixture.txt)). The splash screen shows much sooner, but startup itself gains little, because the first download still needs the finished client. An independent review also timed core plugin class loading, which now starts before the wait for the HTTP client. On 4 cores the splash screen showed 241 ms sooner and the classes were loaded 189 ms sooner.
 
 An independent review with its own fixture measured a smaller gain for class loading, 254 ms without a wait and 289 ms with one, on 4 cores. Expect 0.25 to 0.3 s. The manifest saving is bounded by how long the manifest takes to arrive.
 
@@ -50,6 +58,7 @@ An independent review with its own fixture measured a smaller gain for class loa
 | Faster classpath scan alone | 55 to 75 ms on Java 11, although the scan itself took about 370 ms less | The classes it no longer loads are loaded later in startup instead |
 | Item variation lookup on arrays | 18 ms (9 to 44) on Java 11 | Too small for the added code |
 | Also do the second check and the opening of hub jars ahead of time | 3.6 s instead of 1.2 s with slow file opens | Review showed that a jar overwritten after its check would load. Java reads classes from the file later, without checking it again |
+| Windows' own random number generator for HTTPS | Not tried | It would skip the slow seeding, but it changes the source of randomness |
 | Class data sharing archive | No gain in 3 runs on Java 11 | Inconclusive, and needs launcher support |
 
 ## Correctness
@@ -65,4 +74,5 @@ An independent review with its own fixture measured a smaller gain for class loa
 - Real manifest latency and real download waits were not measured.
 - On 2 cores the reviewer could not show a gain from class loading.
 - Keeping the jars in memory costs heap equal to their size, 32 MB for the 120 plugins of one real installation.
+- On 2 cores the splash screen shows 171 ms sooner and core plugin classes are loaded 94 ms sooner, but the HTTP client may be ready slightly later (41 ms, inconclusive).
 - The fixture is not part of the lab yet.

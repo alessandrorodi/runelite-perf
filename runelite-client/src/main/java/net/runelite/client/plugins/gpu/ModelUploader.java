@@ -49,6 +49,7 @@ class ModelUploader
 	private final int[][] orderedFaces;
 
 	private final int[] faceOrder;
+	private int minFz, maxFz;
 
 	// staging buffers, copied to the mapped buffers in bulk
 	private final int[] vertexBuffer;
@@ -100,26 +101,7 @@ class ModelUploader
 		final float[] verticesZ = model.getVerticesZ();
 
 		final int faceCount = Math.min(model.getFaceCount(), MAX_FACE_COUNT);
-		final int[] indices1 = model.getFaceIndices1();
-		final int[] indices2 = model.getFaceIndices2();
-		final int[] indices3 = model.getFaceIndices3();
-
-		final int[] faceColors1 = model.getFaceColors1();
-		final int[] faceColors2 = model.getFaceColors2();
-		final int[] faceColors3 = model.getFaceColors3();
 		final byte[] faceRenderPriorities = model.getFaceRenderPriorities();
-
-		final short[] faceTextures = model.getFaceTextures();
-
-		final byte[] transparencies = model.getFaceTransparencies();
-		final byte modelTransparency = model.getTransparency();
-		final byte[] bias = model.getFaceBias();
-		final byte[] textureFaces = model.getTextureFaces();
-
-		final byte overrideAmount = model.getOverrideAmount();
-		final byte overrideHue = model.getOverrideHue();
-		final byte overrideSat = model.getOverrideSaturation();
-		final byte overrideLum = model.getOverrideLuminance();
 
 		float orientSine = 0;
 		float orientCosine = 0;
@@ -184,6 +166,24 @@ class ModelUploader
 			return 0;
 		}
 
+		// Bucketing and emitting are separate methods, so that each hot loop is compiled on its own
+		bucketFaces(model, faceCount, diameter, radius);
+
+		final int visibleFaces = faceRenderPriorities == null || !prioritySort
+			? orderFaces(minFz, maxFz)
+			: orderFacesByPriority(faceRenderPriorities, minFz, maxFz);
+
+		emitFaces(model, visibleFaces, modelCameraX, modelCameraY, modelCameraZ, opaqueBuffer, alphaBuffer);
+		return visibleFaces * 3;
+	}
+
+	private void bucketFaces(Model model, int faceCount, int diameter, int radius)
+	{
+		final int[] indices1 = model.getFaceIndices1();
+		final int[] indices2 = model.getFaceIndices2();
+		final int[] indices3 = model.getFaceIndices3();
+		final int[] faceColors3 = model.getFaceColors3();
+
 		// Bucket the visible faces by distance. Faces are visited in reverse and pushed to the front of
 		// their bucket, which leaves each bucket in ascending face order.
 		Arrays.fill(zsortHead, 0, diameter, (char) -1);
@@ -221,11 +221,34 @@ class ModelUploader
 			}
 		}
 
-		final int[] faceOrder = this.faceOrder;
-		final int visibleFaces = faceRenderPriorities == null || !prioritySort
-			? orderFaces(minFz, maxFz)
-			: orderFacesByPriority(faceRenderPriorities, minFz, maxFz);
+		this.minFz = minFz;
+		this.maxFz = maxFz;
+	}
 
+	private void emitFaces(Model model, int visibleFaces, int modelCameraX, int modelCameraY, int modelCameraZ,
+		IntBuffer opaqueBuffer, IntBuffer alphaBuffer)
+	{
+		final int[] indices1 = model.getFaceIndices1();
+		final int[] indices2 = model.getFaceIndices2();
+		final int[] indices3 = model.getFaceIndices3();
+
+		final int[] faceColors1 = model.getFaceColors1();
+		final int[] faceColors2 = model.getFaceColors2();
+		final int[] faceColors3 = model.getFaceColors3();
+
+		final short[] faceTextures = model.getFaceTextures();
+
+		final byte[] transparencies = model.getFaceTransparencies();
+		final byte modelTransparency = model.getTransparency();
+		final byte[] bias = model.getFaceBias();
+		final byte[] textureFaces = model.getTextureFaces();
+
+		final byte overrideAmount = model.getOverrideAmount();
+		final byte overrideHue = model.getOverrideHue();
+		final byte overrideSat = model.getOverrideSaturation();
+		final byte overrideLum = model.getOverrideLuminance();
+
+		final int[] faceOrder = this.faceOrder;
 		// Emit the faces in draw order
 		int opaqueLen = 0, alphaLen = 0;
 		for (int i = 0; i < visibleFaces; ++i)
@@ -254,25 +277,24 @@ class ModelUploader
 			alphaBias |= bias != null ? (bias[face] & 0xff) << 16 : 0;
 			int texture = faceTextures != null ? faceTextures[face] + 1 : 0;
 
-			if (((alphaBias | color1) & 0xff000000) != 0)
+			// One call for both buffers, because putFace is large once inlined
+			final boolean alpha = ((alphaBias | color1) & 0xff000000) != 0;
+			putFace(alpha ? alphaVertexBuffer : vertexBuffer, alpha ? alphaLen : opaqueLen, model, face,
+				indices1[face], indices2[face], indices3[face],
+				alphaBias | color1, alphaBias | color2, alphaBias | color3, texture,
+				textureFaces != null && textureFaces[face] != -1, modelCameraX, modelCameraY, modelCameraZ);
+			if (alpha)
 			{
-				putFace(alphaVertexBuffer, alphaLen, model, face, indices1[face], indices2[face], indices3[face],
-					alphaBias | color1, alphaBias | color2, alphaBias | color3, texture,
-					textureFaces != null && textureFaces[face] != -1, modelCameraX, modelCameraY, modelCameraZ);
 				alphaLen += FACE_SIZE;
 			}
 			else
 			{
-				putFace(vertexBuffer, opaqueLen, model, face, indices1[face], indices2[face], indices3[face],
-					alphaBias | color1, alphaBias | color2, alphaBias | color3, texture,
-					textureFaces != null && textureFaces[face] != -1, modelCameraX, modelCameraY, modelCameraZ);
 				opaqueLen += FACE_SIZE;
 			}
 		}
 
 		opaqueBuffer.put(vertexBuffer, 0, opaqueLen);
 		alphaBuffer.put(alphaVertexBuffer, 0, alphaLen);
-		return visibleFaces * 3;
 	}
 
 	/**

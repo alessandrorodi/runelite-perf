@@ -1,6 +1,33 @@
 {
-  "combined": null,
+  "combined": {
+    "note": "The frame rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25.",
+    "results": [
+      "2026-12-27-combined-frame.json",
+      "2026-12-27-combined-shapes.json",
+      "2026-12-27-combined-overlays.json",
+      "2026-12-27-combined-upload.json",
+      "2026-12-27-combined-renderer.json",
+      "2026-12-27-combined-startup.json"
+    ]
+  },
   "merged": [
+    {
+      "title": "Interface upload to the GPU",
+      "pr": 23,
+      "what": "Every frame, the GPU plugin allocated a new buffer the size of the window and copied the interface into it. One buffer now stays mapped and is reused in three parts, so the copy goes straight into it.",
+      "per": "test frame that only uploads the interface",
+      "limits": "Measured on one graphics card in a standalone benchmark, not in the client. The change to the GPU plugin compiles, but nobody has run it in a client yet. The saving is copy time on the CPU, and it may differ when the GPU also draws the scene. macOS and older drivers keep the old path.",
+      "writeup": "docs/experiments/interface-buffer.md",
+      "runs": [
+        {
+          "results": "2026-12-27-interface-buffer.json",
+          "benchmarks": {
+            "interface-upload-3840x2160/persistent": "3840 x 2160",
+            "interface-upload-1920x1080/persistent": "1920 x 1080"
+          }
+        }
+      ]
+    },
     {
       "title": "Reading settings",
       "pr": 4,
@@ -107,6 +134,28 @@
           }
         }
       ]
+    },
+    {
+      "title": "Uploading moving models",
+      "pr": 25,
+      "what": "The GPU plugin wrote each vertex of a moving model to the upload buffer value by value. Vertices are now collected in an array and copied in one go. A first version (PR 3) was slower than upstream right after launch, which PR 25 fixed.",
+      "per": "200 models",
+      "limits": "The two sorted cases with 3,000 faces and textures are inconclusive. The models are synthetic, and the lab writes to ordinary memory instead of memory mapped by a graphics driver. In the first four seconds of a fresh JVM, no part was slower than upstream.",
+      "runs": [
+        {
+          "results": "2026-12-27-model-uploader-java11-lab.json",
+          "benchmarks": {
+            "ModelUpload.run[faces=500,mode=temp,models=200,textured=0.2]": "500 faces, unsorted",
+            "ModelUpload.run[faces=500,mode=sorted,models=200,textured=0.2]": "500 faces, sorted by depth",
+            "ModelUpload.run[faces=500,mode=priority,models=200,textured=0.2]": "500 faces, sorted by priority",
+            "ModelUpload.run[faces=3000,mode=temp,models=200,textured=0.2]": "3,000 faces, unsorted",
+            "ModelUpload.run[faces=3000,mode=sorted,models=200,textured=0.2]": "3,000 faces, sorted by depth",
+            "ModelUpload.run[faces=3000,mode=priority,models=200,textured=0.2]": "3,000 faces, sorted by priority"
+          }
+        }
+      ],
+      "writeup": "benchmarks/results/2026-12-27-model-uploader-java17-cold-lab.json",
+      "writeup_label": "First seconds, raw data"
     }
   ],
   "rejected": [
@@ -124,6 +173,23 @@
       "title": "A new scheduler",
       "why": "The current one costs 0.33 µs every 600 ms, so there is nothing worth saving.",
       "link": "blob/main/docs/experiments/event-bus-and-plugins.md"
+    }
+  ],
+  "unmeasured": [
+    {
+      "title": "Plugin hub manifest downloaded during plugin loading (PR 9)",
+      "why": "No measurable change in the lab, which has no network. A separate startup test with 120 hub plugins saved 93 ms with a server delay of 50 ms, and 508 ms with 500 ms.",
+      "link": "blob/main/docs/experiments/startup.md"
+    },
+    {
+      "title": "Plugin classes loaded in the background (PR 13)",
+      "why": "No measurable change in the lab, which starts after the point where this helps. An independent test on 4 cores saved 0.25 to 0.3 s of startup.",
+      "link": "blob/main/docs/experiments/startup.md"
+    },
+    {
+      "title": "Chat commands and hiscore lookups off the shared worker thread (PR 5)",
+      "why": "A slow web request no longer holds up unrelated background tasks. It changes waiting time, which the lab does not measure.",
+      "link": "pull/5"
     }
   ]
 }
