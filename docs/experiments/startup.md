@@ -18,7 +18,7 @@ Startup does most of its work on one thread, and that thread waits for things wh
 
 - [#9](https://github.com/alessandrorodi/runelite-perf/pull/9) requests the manifest as soon as the configuration is loaded.
 - [#13](https://github.com/alessandrorodi/runelite-perf/pull/13) loads core plugin classes on a background thread that starts with the client. Classes are never initialized there, so static initializers run where they did before. To find the classes cheaply, it lists only the classpath roots which contain the plugin package.
-- The first check of the hub plugin jars runs on four threads while the core plugins load. It only decides what to download. Each jar is still hashed again right before it is loaded, one at a time.
+- The first check of the hub plugin jars runs on four threads while the core plugins load. It keeps the bytes it hashed, and the plugin is then loaded from those bytes, so each file is opened once. The jars stay in memory in compressed form.
 
 ## Measurements
 
@@ -34,6 +34,10 @@ The gains come from a separate fixture: real injector, configuration and plugin 
 | Class loading | 500 ms wait for the client config | 2146 ms | 1645 ms | 490 ms (441 to 511) |
 | Hub plugin jars | 120 plugins, files open normally | 1426 ms | 1409 ms | 31 ms (-13 to 90), no measurable change |
 | Hub plugin jars | 120 plugins, each jar open takes 10 ms longer | 5210 ms | 3956 ms | 1242 ms (1219 to 1292) |
+| Loading from checked bytes | 120 plugins of 42 classes, files open normally | 3496 ms | 3400 ms | 75 ms (1 to 144) |
+| Loading from checked bytes | the same, each jar open takes 10 ms longer | 6049 ms | 3440 ms | 2626 ms (2505 to 2736) |
+
+The checked bytes rows compare against the background check alone, use larger synthetic plugins and also start them ([raw samples](../../benchmarks/results/startup-hub-memory-fixture.txt)).
 
 The jar rows compare against the manifest change alone ([raw samples](../../benchmarks/results/startup-hub-jars-fixture.txt)). The 10 ms is a simulation of a machine where opening files is slow, for example because a virus scanner checks them. It assumes that several files can be opened at once without slowing each other down, which was not checked on such a machine.
 
@@ -53,10 +57,12 @@ An independent review with its own fixture measured a smaller gain for class loa
 - All 60 lab outputs are identical to `main` without these changes.
 - The set of loaded plugins and the default settings are identical in the fixture.
 - Signature and hash checks are unchanged, and download errors surface at the same point.
+- Every one of the 19,033 entries of 63 library jars had the same contents and URL as with Java's own class loader.
 - New tests cover single use and errors of the prefetched manifest, plugin discovery, and that background loading never runs a static initializer.
 
 ## Limitations
 
 - Real manifest latency and real download waits were not measured.
 - On 2 cores the reviewer could not show a gain from class loading.
+- Keeping the jars in memory costs heap equal to their size, 32 MB for the 120 plugins of one real installation.
 - The fixture is not part of the lab yet.
