@@ -6,6 +6,7 @@ on:
   # Upstream against everything merged so far
   push:
     branches: [ main ]
+    paths: [ 'runelite-*/**', 'benchmarks/**', '!benchmarks/results/**', '.github/workflows/lab.yml' ]
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
@@ -22,7 +23,8 @@ permissions:
 
 concurrency:
   group: lab-${{ github.ref }}
-  cancel-in-progress: true
+  # On main, let a running comparison finish. Only the newest merge waits behind it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   refs:
@@ -39,14 +41,12 @@ jobs:
         env:
           BASELINE: ${{ github.event.pull_request.base.sha || inputs.baseline || 'origin/master' }}
           CANDIDATE: ${{ github.event.pull_request.head.sha || inputs.candidate || 'origin/main' }}
-          EVENT: ${{ github.event_name }}
         run: |
           baseline=$(git rev-parse --verify "$BASELINE^{commit}")
           candidate=$(git rev-parse --verify "$CANDIDATE^{commit}")
-          # A pull request that leaves RuneLite code alone has nothing to time. On main, identical
-          # code still runs, because it shows how much noise to expect.
+          # Time only when RuneLite code differs.
           client=true
-          if [ "$EVENT" = pull_request ] && git diff --quiet "$baseline" "$candidate" -- runelite-client runelite-api; then client=false; fi
+          if git diff --quiet "$baseline" "$candidate" -- runelite-client runelite-api; then client=false; fi
           { echo "baseline=$baseline"; echo "candidate=$candidate"; echo "client=$client"; } >> "$GITHUB_OUTPUT"
 
   smoke:
@@ -79,7 +79,7 @@ jobs:
     needs: [ refs, smoke ]
     if: needs.refs.outputs.client == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -106,9 +106,17 @@ jobs:
           ./lab compare --slice ${{ matrix.slice }} --repo "$GITHUB_WORKSPACE" --only '${{ matrix.only }}' --out "work/${{ matrix.shard }}" \
             --baseline '${{ needs.refs.outputs.baseline }}' --candidate '${{ needs.refs.outputs.candidate }}'
           cat "work/${{ matrix.shard }}.md" >> "$GITHUB_STEP_SUMMARY"
+      # Upstream against itself on the same machine. Any difference it reports is noise.
+      - name: Measure the noise floor
+        if: github.event_name != 'pull_request'
+        working-directory: benchmarks
+        run: |
+          ./lab aa --slice ${{ matrix.slice }} --repo "$GITHUB_WORKSPACE" --only '${{ matrix.only }}' \
+            --out "work/${{ matrix.shard }}-noise" --baseline '${{ needs.refs.outputs.baseline }}'
+          cat "work/${{ matrix.shard }}-noise.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: lab-${{ matrix.shard }}
           path: |
-            benchmarks/work/${{ matrix.shard }}.json
-            benchmarks/work/${{ matrix.shard }}.md
+            benchmarks/work/${{ matrix.shard }}*.json
+            benchmarks/work/${{ matrix.shard }}*.md

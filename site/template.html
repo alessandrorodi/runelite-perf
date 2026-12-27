@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>runelite-perf results</title>
+<meta name="claude:search" content="Benchmark results for runelite-perf, an unofficial performance fork of RuneLite. Shows measured speedup, 95% interval and time saved for each merged change against upstream, and lists rejected experiments.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&amp;family=Red+Hat+Text:wght@400;600&amp;display=swap">
+<style>
+:root { --bg:#fff; --ink:#191919; --ink2:#666; --grid:#e7e7e7; --axis:#c2c2c2; --data:#257de0; --bad:#c62f2f; color-scheme:light dark; }
+@media (prefers-color-scheme:dark) { :root { --bg:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --data:#338ced; --bad:#ef6a6a; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Red Hat Text",system-ui,sans-serif; }
+header { background:#0b1433; color:#fff; padding:56px 20px 48px; }
+header > *, main { max-width:1080px; margin-left:auto; margin-right:auto; }
+header p { color:#c9d1ec; max-width:none; } header p span { display:block; max-width:72ch; } header a { color:#7fd6da; }
+main { max-width:1120px; padding:8px 20px 80px; }
+.wins { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:28px 32px; padding:0; margin-top:32px; margin-bottom:36px; }
+.wins b { display:block; font:800 60px/1 "Red Hat Display",system-ui,sans-serif; color:#f7e463; letter-spacing:-.03em; }
+.wins strong { display:block; margin-top:8px; font-weight:600; } .wins span { color:#c9d1ec; font-size:14px; }
+h1, h2 { font-family:"Red Hat Display",system-ui,sans-serif; font-weight:800; }
+h1 { font-size:clamp(30px,5vw,46px); line-height:1.08; margin-top:0; margin-bottom:0; letter-spacing:-.02em; text-wrap:balance; }
+h2 { font-size:23px; margin:56px 0 8px; letter-spacing:-.01em; }
+h3 { font-size:18px; margin:36px 0 4px; }
+p, li { max-width:72ch; }
+p { margin:0 0 12px; }
+a { color:var(--data); }
+.source, .limit { color:var(--ink2); font-size:14px; margin:6px 0; }
+table { width:100%; border-collapse:collapse; font-size:14px; margin:12px 0; table-layout:fixed; }
+th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--grid); font-weight:400; vertical-align:middle; }
+thead th { color:var(--ink2); vertical-align:bottom; border-color:var(--axis); }
+th:first-child { width:21%; padding-left:0; }
+.times { width:17%; }
+.axis { position:relative; width:24%; height:30px; }
+.axis span { position:absolute; bottom:4px; transform:translateX(-50%); font-size:12px; font-variant-numeric:tabular-nums; }
+.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.strong { font-weight:600; }
+.plot { position:relative; height:34px; padding:0; }
+.plot i { position:absolute; display:block; }
+.one { left:20%; top:0; bottom:0; border-left:1.5px dashed var(--ink2); }
+.ci { top:50%; height:2px; margin-top:-1px; background:var(--ink2); min-width:2px; }
+.dot { top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:var(--bg); border:2px solid var(--ink2); }
+.faster .ci { background:var(--data); } .faster .dot { background:var(--data); border-color:var(--data); }
+.slower .ci { background:var(--bad); } .slower .dot { background:var(--bad); border-color:var(--bad); }
+.tally { display:flex; flex-wrap:wrap; gap:12px 40px; margin:18px 0; }
+.tally b { display:block; font-size:30px; line-height:1.1; } .tally span { color:var(--ink2); font-size:14px; }
+#tip { position:fixed; max-width:300px; padding:8px 10px; background:var(--ink); color:var(--bg); font-size:13px; border-radius:4px; pointer-events:none; }
+@media (max-width:760px) { .ci-text, .times { display:none; } th:first-child { width:30%; } .axis { width:24%; } th, td { padding:7px 4px; font-size:13px; } .axis span:nth-of-type(even) { display:none; } }
+</style>
+</head>
+<body>
+<header>
+<h1>$title</h1>
+$wins
+<p><span>Each change is timed against unmodified RuneLite on the same machine, in fresh JVMs that alternate between the two versions. A result only counts once both versions produce identical output.</span></p>
+<p><span>These are synthetic, offline measurements of single operations. They do not show in-game FPS. <a href="$repo">runelite-perf</a> is an independent project, not affiliated with or endorsed by RuneLite or Jagex.</span></p>
+</header>
+<main>
+<h2>Everything merged, together</h2>
+<p>Upstream against the current <code>main</code>, over every benchmark in the lab.</p>
+$combined
+<h2>Merged changes</h2>
+<p>The dot is the measured speedup and the line its 95% interval. The dashed line marks no change. Filled dots are clear results.</p>
+$merged
+<h2>Tried and not merged</h2>
+<ul>$rejected</ul>
+<h2>How to check this</h2>
+<p>The lab compares any two RuneLite versions with one command. See <a href="$repo/blob/main/BENCHMARKS.md">the method and its limits</a>.</p>
+</main>
+<div id="tip" role="status" hidden></div>
+<script>
+const tip = document.getElementById('tip');
+for (const cell of document.querySelectorAll('[data-tip]')) {
+  const show = () => {
+    tip.textContent = cell.dataset.tip;
+    tip.hidden = false;
+    const c = cell.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(c.left, innerWidth - t.width - 8)) + 'px';
+    tip.style.top = (c.top > t.height + 8 ? c.top - t.height - 4 : c.bottom + 4) + 'px';
+  };
+  const hide = () => { tip.hidden = true; };
+  cell.addEventListener('pointerenter', show);
+  cell.addEventListener('focus', show);
+  cell.addEventListener('pointerleave', hide);
+  cell.addEventListener('blur', hide);
+}
+</script>
+</body>
+</html>

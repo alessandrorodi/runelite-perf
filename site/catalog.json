@@ -1,0 +1,129 @@
+{
+  "combined": null,
+  "merged": [
+    {
+      "title": "Reading settings",
+      "pr": 4,
+      "what": "All plugins shared one cache of 256 setting values, which also kept a record of every read. Each setting now has its own slot. This also fixed two bugs, one of which could return an outdated value.",
+      "per": "pass over all settings",
+      "limits": "About 13 µs per pass over 165 settings, so roughly 0.2% of a 6.9 ms frame if each is read once. With more than 256 settings in rotation the old cache kept missing and the ratio passes 18x, but how many a real session reads is unknown, so those cases are only in the raw data.",
+      "writeup": "benchmarks/results/config-cache.md",
+      "runs": [
+        {
+          "results": "config-cache-165.json",
+          "benchmarks": {
+            "ConfigReads.run[changing=false,settings=165]": "165 settings",
+            "ConfigReads.run[changing=true,settings=165]": "165 settings, after a change"
+          }
+        }
+      ],
+      "writeup_label": "More cases"
+    },
+    {
+      "title": "Matching NPC names",
+      "pr": 12,
+      "what": "Each name was checked against each highlight pattern by building and compiling a regular expression. Patterns are now matched directly.",
+      "per": "100 NPC names",
+      "limits": "Runs when NPCs spawn or the list changes, not on every frame, so it shortens spikes. The time includes cleaning up each name, which did not change. A second machine measured 6.1x and 8.5x.",
+      "runs": [
+        {
+          "results": "wildcard-matcher.json",
+          "benchmarks": {
+            "NameMatching.run[names=100,patterns=5]": "5 patterns",
+            "NameMatching.run[names=100,patterns=50]": "50 patterns"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Clickbox outlines",
+      "pr": 10,
+      "what": "A clickbox is the outline around one rectangle per model face. Every edge used to walk the whole list of heights. It now visits only the rows it covers.",
+      "per": "10 clickboxes",
+      "limits": "Only costs time while an overlay draws clickboxes. It assumes that the game client's own clickbox call ends up in this code, which the repository cannot show. The models are synthetic. A second machine measured 3.4x, 4.5x and 5.6x.",
+      "runs": [
+        {
+          "results": "clickbox-union.json",
+          "benchmarks": {
+            "Clickboxes.run[count=10,faces=200]": "200 faces",
+            "Clickboxes.run[count=10,faces=1000]": "1,000 faces",
+            "Clickboxes.run[count=10,faces=4000]": "4,000 faces"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Overlay panel backgrounds",
+      "pr": 7,
+      "what": "The box behind every panel, infobox and tooltip went through Java's antialiasing rasterizer, although its edges sit on whole pixels. It is now blended straight into the image.",
+      "per": "4 panels, text included",
+      "limits": "A second machine showed smaller gains: 1.60x with the GPU plugin on and 1.26x with it off. The GPU figure assumes that the client's interface image is premultiplied, which was inferred and not observed.",
+      "runs": [
+        {
+          "results": "overlay-panel-background.json",
+          "benchmarks": {
+            "OverlayPanels.run[changes=0,gpu=true,lines=6,panels=4]": "GPU plugin on, same text",
+            "OverlayPanels.run[changes=1,gpu=true,lines=6,panels=4]": "GPU plugin on, text changes",
+            "OverlayPanels.run[changes=0,gpu=false,lines=6,panels=4]": "GPU plugin off, same text",
+            "OverlayPanels.run[changes=1,gpu=false,lines=6,panels=4]": "GPU plugin off, text changes"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Tile markers",
+      "pr": 11,
+      "what": "Every marked tile was rasterized from scratch in each frame. Its pixel coverage is now kept while its position on screen stays the same.",
+      "per": "40 tiles",
+      "limits": "Only helps while the camera is still. With the camera turning there is no gain, and a loss of about 5% is not excluded. A shorter run of that case measured 0.86x (0.71 to 1.03), also inconclusive. How often the camera is still in real play was not measured.",
+      "runs": [
+        {
+          "results": "overlay-tile-cache.json",
+          "benchmarks": {
+            "TileMarkers.run[moving=false,tiles=40]": "Camera still"
+          }
+        },
+        {
+          "results": "overlay-tile-cache-moving.json",
+          "benchmarks": {
+            "TileMarkers.run[moving=true,tiles=40]": "Camera turning"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Computing highlight hulls",
+      "pr": 17,
+      "what": "The default NPC highlight wraps a model's screen points in a convex hull. The hull is now built from the highest and lowest point of each pixel column instead of walking around every point.",
+      "per": "50 models",
+      "limits": "Only costs time while hull highlights are on screen. The time includes projecting the model, which did not change. It leaves out drawing the hull, which takes longer than computing it. The models are synthetic.",
+      "runs": [
+        {
+          "results": "convex-hull.json",
+          "benchmarks": {
+            "ConvexHulls.run[count=50,faces=200]": "200 faces",
+            "ConvexHulls.run[count=50,faces=1000]": "1,000 faces",
+            "ConvexHulls.run[count=50,faces=3000]": "3,000 faces"
+          }
+        }
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "title": "Sorted arrays in the event bus",
+      "why": "Registration is faster, but it saves less than 0.1 s once per launch, and no gain in sending events was confirmed.",
+      "link": "pull/2"
+    },
+    {
+      "title": "Cached subscriber factories",
+      "why": "Only helps when the same plugin is switched on and off repeatedly. First registration, the startup case, did not improve.",
+      "link": "blob/main/docs/experiments/event-bus-and-plugins.md"
+    },
+    {
+      "title": "A new scheduler",
+      "why": "The current one costs 0.33 µs every 600 ms, so there is nothing worth saving.",
+      "link": "blob/main/docs/experiments/event-bus-and-plugins.md"
+    }
+  ]
+}

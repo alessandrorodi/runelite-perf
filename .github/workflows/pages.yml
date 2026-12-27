@@ -1,0 +1,38 @@
+name: Results page
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'site/**', 'benchmarks/results/**', '.github/workflows/pages.yml' ]
+  pull_request:
+    branches: [ main ]
+    paths: [ 'site/**', 'benchmarks/results/**', '.github/workflows/pages.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 site/build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    # Fails until Pages is enabled in the repository settings. Remove this line afterwards.
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
