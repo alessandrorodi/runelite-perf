@@ -32,10 +32,18 @@ import java.lang.invoke.MethodHandles;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
+import java.security.CodeSource;
+import java.security.cert.Certificate;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.jar.Manifest;
 import lombok.Getter;
 import lombok.Setter;
 import net.runelite.client.util.ReflectUtil;
 
+/**
+ * Loads a plugin from the bytes of its jar which were verified
+ */
 class PluginHubClassLoader extends URLClassLoader implements ReflectUtil.PrivateLookupableClassLoader
 {
 	@Getter
@@ -48,15 +56,71 @@ class PluginHubClassLoader extends URLClassLoader implements ReflectUtil.Private
 	@Setter
 	private MethodHandles.Lookup lookup;
 
-	PluginHubClassLoader(PluginHubManifest.JarData jarData, URL[] urls, Gson gson) throws IOException
+	private final URL url;
+	private final PluginHubJar jar;
+
+	/**
+	 * @param bytes the contents of the jar, which must have been checked
+	 */
+	PluginHubClassLoader(PluginHubManifest.JarData jarData, byte[] bytes, Gson gson) throws IOException
 	{
-		super(urls, PluginHubClassLoader.class.getClassLoader());
+		this(jarData, bytes, jarData.getJarFile().toURI().toURL(), gson);
+	}
+
+	private PluginHubClassLoader(PluginHubManifest.JarData jarData, byte[] bytes, URL url, Gson gson) throws IOException
+	{
+		// the url is only there for getURLs, since every lookup which would use it is overridden
+		super(new URL[]{url}, PluginHubClassLoader.class.getClassLoader());
 		this.jarData = jarData;
+		this.url = url;
+		this.jar = new PluginHubJar(bytes, url);
 		try (InputStream is = getResourceAsStream("runelite_plugin.json"))
 		{
 			this.stub = gson.fromJson(new InputStreamReader(is, StandardCharsets.UTF_8), PluginHubManifest.Stub.class);
 		}
 		ReflectUtil.installLookupHelper(this);
+	}
+
+	@Override
+	protected Class<?> findClass(String name) throws ClassNotFoundException
+	{
+		byte[] bytes;
+		try
+		{
+			bytes = jar.read(name.replace('.', '/') + ".class");
+		}
+		catch (IOException e)
+		{
+			throw new ClassNotFoundException(name, e);
+		}
+		if (bytes == null)
+		{
+			throw new ClassNotFoundException(name);
+		}
+
+		int packageEnd = name.lastIndexOf('.');
+		if (packageEnd != -1)
+		{
+			String packageName = name.substring(0, packageEnd);
+			if (getDefinedPackage(packageName) == null)
+			{
+				definePackage(packageName, jar.getManifest() == null ? new Manifest() : jar.getManifest(), url);
+			}
+		}
+		return defineClass(name, bytes, 0, bytes.length, new CodeSource(url, (Certificate[]) null));
+	}
+
+	@Override
+	public URL findResource(String name)
+	{
+		return jar.getUrl(name);
+	}
+
+	@Override
+	public Enumeration<URL> findResources(String name)
+	{
+		URL resource = findResource(name);
+		return resource == null ? Collections.emptyEnumeration() : Collections.enumeration(Collections.singleton(resource));
 	}
 
 	@Override

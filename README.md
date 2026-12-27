@@ -1,45 +1,44 @@
 # runelite-perf
 
-[![CI](https://github.com/alessandrorodi/runelite-perf/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/alessandrorodi/runelite-perf/actions/workflows/CI.yml)
-[![License: BSD 2-Clause](https://img.shields.io/badge/license-BSD_2--Clause-blue)](LICENSE)
+**A faster RuneLite, with every gain measured.**
 
-Making [RuneLite](https://github.com/runelite/runelite) faster, and proving it. This repository holds a set of optimizations and the lab that measures any two RuneLite versions against each other.
-
-> [!IMPORTANT]
-> **Independent and unofficial.** Not affiliated with, endorsed by or approved by RuneLite or Jagex. There are no playable builds here, only source and measurements. To play, use the [official client](https://runelite.net).
+[RuneLite](https://github.com/runelite/runelite) is the open-source client many people use to play Old School RuneScape. This project finds the slow parts of its code, makes them faster without changing what they do, and publishes the before and after.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmarks-dark.svg">
-  <img src="docs/charts/benchmarks-light.svg" alt="Speedup of 83 benchmarks over upstream RuneLite: 41 are faster, none is slower and 42 are inconclusive. The gains lie between 1.1x and 61x. Five of seven whole test frames are inconclusive, and so are all benchmarks of plugin loading, model outlines, tile shapes, items and events.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/wins-dark.svg">
+  <img src="docs/charts/wins-light.svg" width="100%" alt="Before and after: login with a long loot history 413 to 0.8 ms, splash screen 568 to 301 ms, 50 highlighted clickboxes 18.0 to 6.20 ms, finding NPCs to highlight 2.51 to 0.31 ms, interface at 4K 4.36 to 2.69 ms, 40 marked tiles with a still camera 1.52 to 0.28 ms.">
 </picture>
 
-**[See every result on the results page](https://alessandrorodi.github.io/runelite-perf/)**, with times, intervals and raw data.
+**[See every result](https://alessandrorodi.github.io/runelite-perf/)** · [Run the lab yourself](#run-the-lab) · [What comes next](docs/TOP-50.md)
 
-Each dot is one synthetic benchmark, run on Java 17 against [upstream of 25 December 2026](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9). It covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), so changes merged later are not in it. The ratios above 16x come from stress cases that read 256 or more settings, for the largest one from several threads at once, which a real session may never reach.
+> [!NOTE]
+> These are test results for single parts of the client. **In-game FPS has not been measured yet.**
+> This is an independent, unofficial project, not affiliated with or approved by RuneLite or Jagex. There is nothing to download and play here. To play, use the [official client](https://runelite.net).
 
-[Will I notice?](#will-i-notice) · [What changed](#what-changed) · [What did not work](#what-did-not-work) · [How it is measured](#how-it-is-measured) · [Run the lab](#run-the-lab) · [Contribute](#contribute)
-
-## Will I notice?
-
-Nobody knows yet. An operation that gets 5x faster barely matters if it takes 1% of a frame, so the lab also times whole test frames that combine events, tiles, outlines and panels.
+## How the client works, and what got faster
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/frames-dark.svg">
-  <img src="docs/charts/frames-light.svg" alt="Speedup of whole test frames: idle 1.78x and crowd 1.14x are faster. Many overlays 1.10x, turning camera 1.00x and three crowd runs with extra garbage, 0.96x to 1.03x, are inconclusive.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/diagram-dark.svg">
+  <img src="docs/charts/diagram-light.svg" width="100%" alt="Steps of starting the client: splash screen 568 to 301 ms, core plugins load 1583 to 1357 ms, hub plugins load 1606 to 1509 ms, plugins start 1025 to 934 ms, login with a long loot history 413 to 0.8 ms. Steps of drawing one frame: 200 moving models 4.35 to 3.50 ms, 50 clickboxes 18.0 to 6.20 ms, 40 tile markers with a still camera 1.52 to 0.28 ms, 4 panels 0.34 to 0.19 ms, interface at 4K 4.36 to 2.69 ms. Game logic, plugin events and the GPU have no number here.">
 </picture>
 
-The idle frame drops from 0.08 to 0.05 ms, so its large ratio saves almost nothing. The crowded frame drops from 3.4 to 3.0 ms, but the same crowd with extra memory pressure shows no clear gain. These frames leave out game logic and the GPU, and no in-game frame rate has been measured.
+## What you might notice
 
-Gains are most likely where a client draws many highlights, clickboxes, tile markers or panels, or runs the GPU plugin at a high resolution.
+These are expectations from the tests above. Nobody has measured them in a running client yet.
 
-## What changed
+- **Logging in:** the loot tracker no longer blocks input while it loads a long history. The work moves to the first time you open its panel, and is done there in short steps of about 30 ms at most.
+- **Starting up:** the splash screen appears sooner, and plugins load a little faster.
+- **Busy screens:** less work per frame with many highlights, clickboxes or info panels. Marked tiles gain most while the camera is still.
+- **High resolutions:** less work per frame with the GPU plugin on, most of all at 4K. Not on macOS, and this code has not run in a real client yet.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/operations-dark.svg">
-  <img src="docs/charts/operations-light.svg" alt="Milliseconds before and after: 10 clickboxes 2.79 to 0.62, 100 NPC names 2.51 to 0.31, 40 tile markers with a still camera 1.52 to 0.28, with a turning camera 1.38 to 1.45 (inconclusive), 50 hulls 0.96 to 0.27, 100 overlays 0.50 to 0.27, 4 panels 0.34 to 0.19.">
-</picture>
+With few overlays on screen, expect little difference.
 
-The chart shows `a58514c7`, before highlight shapes ([#28](https://github.com/alessandrorodi/runelite-perf/pull/28)) made tiles faster with a turning camera too. All numbers are against upstream unless noted.
+<details>
+<summary><b>Every change, and when it helps</b></summary>
+
+<br>
+
+**While playing**
 
 | Operation | Speedup | How | When it helps |
 |---|--:|---|---|
@@ -47,6 +46,7 @@ The chart shows `a58514c7`, before highlight shapes ([#28](https://github.com/al
 | Tile markers ([#11](https://github.com/alessandrorodi/runelite-perf/pull/11)) | 5.4x | Keeps the pixels of a tile until it moves on screen | Only while the camera is still |
 | Highlight shapes ([#28](https://github.com/alessandrorodi/runelite-perf/pull/28)) | 1.4x to 2.4x | Computes pixel coverage without Java2D and keeps it for shapes that repeat | Moving tiles gain 1.4x to 1.5x. Shapes that hold for 5 frames gain more: 2.4x for tiles, 1.75x for hulls. Hulls that change on every frame show no clear gain. Measured against `main` with #11, not upstream |
 | Clickbox outlines ([#10](https://github.com/alessandrorodi/runelite-perf/pull/10)) | 3.1x to 5.6x | Each edge visits only the rows it covers | Computing only, while an overlay draws clickboxes. With drawing included it is 2.9x |
+| Model outlines ([#26](https://github.com/alessandrorodi/runelite-perf/pull/26)) | 1.3x to 1.9x | [Finds outline pixels 32 at a time](docs/experiments/model-outlines.md) | With many outlined NPCs or objects, here 50 of 600 faces. Hovering outlines only one at a time |
 | Reading settings ([#4](https://github.com/alessandrorodi/runelite-perf/pull/4)) | 3.2x to 4.3x | One cache slot per setting instead of a shared cache of 256 | About 13 µs per pass over 165 settings, measured on Java 11 |
 | Highlight hulls ([#17](https://github.com/alessandrorodi/runelite-perf/pull/17)) | 2.5x to 4.0x | Builds the hull from the outer points of each pixel column | Computing only. With drawing included it is 1.3x |
 | Overlay panels ([#7](https://github.com/alessandrorodi/runelite-perf/pull/7)) | 1.3x to 1.8x | Blends backgrounds straight into the image | Every panel, infobox and tooltip. More with the GPU plugin on |
@@ -54,37 +54,80 @@ The chart shows `a58514c7`, before highlight shapes ([#28](https://github.com/al
 | Large crowds ([#6](https://github.com/alessandrorodi/runelite-perf/pull/6)) | 2.2x to 3.2x | Uploads actors [on up to 3 worker threads](docs/experiments/actor-upload-threads.md) | From about 100,000 actor faces, on a CPU with spare cores. Off by default with 4 logical processors. Measured against `main` with #25, not upstream, and not run in a real client yet |
 | Interface upload ([#23](https://github.com/alessandrorodi/runelite-perf/pull/23)) | 1.6x to 2.1x | Reuses one mapped buffer instead of allocating one per frame | GPU plugin on, with a driver that supports it. Not on macOS |
 
+All numbers are against upstream RuneLite unless noted.
+
+**Starting up and logging in**
+
+| Change | Before and after | Conditions |
+|---|--:|---|
+| Splash screen opens before the HTTPS setup ends ([#30](https://github.com/alessandrorodi/runelite-perf/pull/30)) | 568 to 301 ms | Startup itself gains only about 90 ms, because the first download still waits for that setup |
+| Core plugin classes load in the background ([#13](https://github.com/alessandrorodi/runelite-perf/pull/13)) | 1583 to 1357 ms | On 4 cores. No clear gain on 2 |
+| Plugin hub list is requested early ([#9](https://github.com/alessandrorodi/runelite-perf/pull/9)) | 1606 to 1509 ms | 120 hub plugins and a server that answers in 50 ms. A slower server saves more |
+| Hub plugins are checked in the background ([#29](https://github.com/alessandrorodi/runelite-perf/pull/29)) | 5210 to 3956 ms | Only when opening files is slow, here 10 ms extra per file. No measurable gain on a normal disk |
+| Plugin list is no longer rebuilt for every plugin ([#38](https://github.com/alessandrorodi/runelite-perf/pull/38)) | 1025 to 934 ms | 250 plugins. Inconclusive with 130 |
+| Overlay layers are sorted once ([#32](https://github.com/alessandrorodi/runelite-perf/pull/32)) | 148 to 29 ms | Adding 300 overlays. Too small to measure with only the core plugins |
+| Loot tracker panel is built when opened ([#36](https://github.com/alessandrorodi/runelite-perf/pull/36), [#41](https://github.com/alessandrorodi/runelite-perf/pull/41)) | 413 to 0.8 ms | 100 saved sources of 10 items each. The first opening then takes about 0.5 s, and blocks input for at most about 30 ms at a time |
+
+These come from separate tests with a mocked game client, so they cannot be added up. Details: [startup](docs/experiments/startup.md), [plugin list](docs/experiments/plugin-list.md), [loot tracker](docs/experiments/loot-tracker-panel.md).
+
+**Not yet run in a real client:** the interface upload ([write-up](docs/experiments/interface-buffer.md)) and the upload of large crowds ([write-up](docs/experiments/actor-upload-threads.md)).
+
 The same work also [fixed a settings cache that could return an outdated value](https://github.com/alessandrorodi/runelite-perf/pull/4), [stopped repeated errors from flooding the log](https://github.com/alessandrorodi/runelite-perf/pull/21) and [kept slow web lookups from holding up other background tasks](https://github.com/alessandrorodi/runelite-perf/pull/5).
 
-### On a real graphics card
+</details>
 
-With the GPU plugin on, the client copies its whole interface to the graphics card every frame. At 4K that is 33 MB.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/interface-upload-dark.svg">
-  <img src="docs/charts/interface-upload-light.svg" alt="Interface upload on an RTX 4090: 4.36 to 2.69 ms at 4K and 1.10 to 0.51 ms at 1080p.">
-</picture>
-
-This comes from a [standalone benchmark](benchmarks/gpu/README.md) on one card that only uploads the interface. The new code has not run in a real client yet, where the GPU also draws the scene. [Write-up](docs/experiments/interface-buffer.md)
-
-### Startup
-
-Work that used to wait its turn now runs in the background while the client starts.
+## All 83 benchmarks
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/startup-dark.svg">
-  <img src="docs/charts/startup-light.svg" alt="Parts of startup: splash screen shown after 0.57 s, now 0.30 s. Core plugin loading 1.58 s, now 1.36 s. Plugin hub loading 1.61 s, now 1.51 s.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmarks-dark.svg">
+  <img src="docs/charts/benchmarks-light.svg" width="100%" alt="83 benchmarks against upstream RuneLite: 41 are faster, none is slower and 42 are inconclusive. The gains lie between 1.1x and 61x. Five of seven whole test frames are inconclusive, and so are all benchmarks of plugin loading, model outlines, tile shapes, items and events.">
 </picture>
 
-The splash screen shows about 0.26 s sooner, but startup itself gains only about 0.09 s from that change, because the first download still waits for the same setup. The three savings overlap and cannot be added up. The plugin hub test assumes a server that answers in 50 ms. With 2 cores, loading classes early showed no clear gain. Installed hub plugins are now also checked in the background, which showed no measurable gain with a normal disk and 1.2 s when opening each file was made 10 ms slower. Sorting each overlay layer once takes 0.12 s off adding 300 overlays, and too little to measure with only the core plugins. The lab's own plugin loading benchmarks start too late to see any of this, which is why they are inconclusive in the first chart. [Write-up](docs/experiments/startup.md)
+The dots beyond 16x are stress cases that a real session may never reach. The run covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), so later changes are not in it.
 
-### After login
+A faster step does not make the whole frame faster by as much. That is why the lab also times whole test frames.
 
-The loot tracker used to build its whole side panel after login, even if nobody opened it, and input waited meanwhile. It is now built when it is opened. In a test with 100 saved sources of 10 items each, loading them blocks input for 0.8 ms instead of 413 ms. The work moves to the first time the panel is opened, which then takes about 0.3 s. [Write-up](docs/experiments/loot-tracker-panel.md)
+> [!WARNING]
+> **These frame numbers are being remeasured.** The lab drew whole frames and tile overlays without the clip area that the client always sets, so some of the faster drawing code never ran. The numbers below are probably too low. New ones will follow once they are measured and reviewed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/frames-dark.svg">
+  <img src="docs/charts/frames-light.svg" width="100%" alt="Speedup of whole test frames, being remeasured because of a lab setup error: idle 1.78x and crowd 1.14x are faster. Many overlays 1.10x, turning camera 1.00x and three crowd runs with extra garbage, 0.96x to 1.03x, are inconclusive.">
+</picture>
+
+In this run, the idle frame drops from 0.08 to 0.05 ms and the crowded one from 3.4 to 3.0 ms.
+
+## How it is measured
+
+```mermaid
+flowchart LR
+    A[RuneLite] --> C{Same<br/>output?}
+    B[Changed<br/>version] --> C
+    C -- no --> D[Rejected]
+    C -- yes --> E[Time both<br/>in turns]
+    E --> F[Faster only if<br/>beyond the noise]
+```
+
+Most numbers come from the lab in this repository. It first checks that both versions produce the same pixels, shapes and text. Then it times them in turns on the same machine. A separate review within the project tries to disprove a speedup before it is merged.
+
+Some numbers come from tests outside the lab, and its output check does not cover them: startup, the loot tracker and the [interface upload](benchmarks/gpu/README.md), which needs a real graphics card.
+
+<details>
+<summary><b>What the checks cover</b></summary>
+
+<br>
+
+- **A verdict needs a margin.** "Faster" means the whole 95% interval lies more than 3% above upstream. "Inconclusive" means the run cannot tell, not that nothing changed.
+- **The noise is checked.** Upstream compared with itself on 27 of the 83 benchmarks came out at most 8.9% apart, and none was called faster or slower. Model upload, overlay rendering and settings have not had this check yet, and they hold 22 of the 41 gains.
+- **The first seconds count.** 35 benchmarks were also timed during the first four seconds of a fresh JVM, in six time windows each. The lab called 154 of the 210 windows faster and none slower. The first half second is noisy: some moving tiles, whole frames and failing overlays looked slower there, without a clear result. The first version of the model upload was clearly slower, which is why it was replaced.
+- **The checks are checked.** `./lab selftest` plants bugs in RuneLite and expects the lab to notice each one. The output check only covers what the workloads exercise.
+- **Everything is synthetic.** Workloads are generated, and nothing starts a game client.
+
+[BENCHMARKS.md](BENCHMARKS.md) has the full method and its limits.
+
+</details>
 
 ## What did not work
-
-Failed experiments are kept, so nobody has to repeat them.
 
 | Idea | Why it was dropped |
 |---|---|
@@ -95,29 +138,9 @@ Failed experiments are kept, so nobody has to repeat them.
 
 More in [docs/experiments](docs/experiments/).
 
-## How it is measured
-
-```mermaid
-flowchart LR
-    A[Upstream] --> C{Identical<br/>output?}
-    B[Candidate] --> C
-    C -- no --> D[Stop]
-    C -- yes --> E[Time both in turns,<br/>in fresh JVMs]
-    E --> F[Speedup with<br/>95% interval]
-```
-
-- **Same output first.** Pixels, shapes and strings are hashed for both versions. If a hash differs, nothing is timed.
-- **Same machine, in turns.** Each round starts one fresh JVM per version and flips the order, so drift favours neither.
-- **A verdict needs a margin.** "Faster" means the whole 95% interval lies more than 3% above upstream. "Inconclusive" means the run cannot tell, not that nothing changed.
-- **The noise is checked.** Upstream compared with itself on 27 of the 83 benchmarks came out at most 8.9% apart, and none was called faster or slower. Model upload, overlay rendering and settings have not had this check yet, and they hold 22 of the 41 gains.
-- **The first seconds count.** 35 benchmarks were also timed during the first four seconds of a fresh JVM, in six time windows each. The lab called 154 of the 210 windows faster and none slower. The first half second is noisy: some moving tiles, whole frames and failing overlays looked slower there, without a clear result. The first version of the model upload was clearly slower, which is why it was replaced.
-- **The checks are checked.** `./lab selftest` plants bugs in RuneLite and expects the lab to notice each one. The output check only covers what the workloads exercise.
-
-All workloads are generated, and nothing starts a game client. [BENCHMARKS.md](BENCHMARKS.md) has the full method and its limits. The raw data is in [`benchmarks/results/`](benchmarks/results/).
-
 ## Run the lab
 
-You need Linux or macOS, Git, Python 3.9 or later and JDK 17. On macOS, set `JAVA_HOME_17_X64` to the JDK's folder.
+The lab compares any two versions of RuneLite. You need Linux or macOS, Git, Python 3.9 or later and JDK 17. On macOS, set `JAVA_HOME_17_X64` to the JDK's folder.
 
 ```sh
 git clone https://github.com/alessandrorodi/runelite-perf
@@ -125,25 +148,14 @@ cd runelite-perf/benchmarks
 ./lab compare --baseline 188cf9ea33a66a2e47582f8c0ff746c28b57e7a9 --candidate ..#main --only 'TileMarkers|Clickboxes'
 ```
 
-The lab depends on nothing else in this repository, so it can compare any two commits, tags or branches of RuneLite or of a fork. It compiles and runs their code, so use only versions you trust. See the [lab's README](benchmarks/README.md) for all options.
-
-## Find your way around
-
-| Path or branch | Contents |
-|---|---|
-| [`benchmarks/`](benchmarks/) | The lab, the GPU benchmark and all results |
-| [`docs/experiments/`](docs/experiments/) | Write-ups, accepted and rejected |
-| [`docs/charts/`](docs/charts/) | The charts above. `python3 docs/charts/build.py` redraws them from the result files |
-| `main` | Upstream plus accepted optimizations, the lab and these documents |
-| `master` | Unmodified upstream RuneLite |
-| `exp/*` | Experiments under evaluation |
-
-[Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Upstream's README](docs/upstream-README.md)
+It compiles and runs the code you point it at, so use only versions you trust. All options are in the [lab's README](benchmarks/README.md).
 
 ## Contribute
 
-The [top 50 list](docs/TOP-50.md) ranks what could be worth doing next, and what is not. Ideas, new workloads and attempts to disprove a number are all welcome. A change is merged when behaviour stays the same, the gain is measured and it is worth its complexity. Start with [CONTRIBUTING.md](CONTRIBUTING.md). For RuneLite features and bugs, go to [upstream](https://github.com/runelite/runelite).
+Ideas, new workloads and attempts to disprove a number are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [top 50 list](docs/TOP-50.md). For RuneLite features and bugs, go to [upstream](https://github.com/runelite/runelite).
 
-## Credit and license
+`main` is RuneLite plus the accepted changes, and `master` is unmodified RuneLite. The graphics on this page are drawn from the result files by [`docs/charts/build.py`](docs/charts/build.py).
+
+[Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Upstream's README](docs/upstream-README.md)
 
 RuneLite is the work of its [contributors](https://github.com/runelite/runelite/graphs/contributors). It is licensed under the [BSD 2-Clause license](LICENSE), as is everything added here.

@@ -156,6 +156,10 @@ public final class SceneWorkloads
 				new Polygon()
 			};
 			Graphics2D g = Canvas.graphics(image);
+			if (step % 4 == 3)
+			{
+				g.setClip(null); // as when a plugin draws on an image of its own
+			}
 			g.setStroke(new BasicStroke(1 + step % 4));
 			// the same shapes twice, because a candidate may remember them
 			for (int i = 0; i < 2 * shapes.length; i++)
@@ -214,7 +218,6 @@ public final class SceneWorkloads
 				}
 			}
 			Graphics2D g = Canvas.graphics(image);
-			g.setClip(canvas);
 			for (Polygon poly : polygons)
 			{
 				if (poly != null)
@@ -303,7 +306,6 @@ public final class SceneWorkloads
 				}
 			}
 			Graphics2D g = Canvas.graphics(image);
-			g.setClip(canvas);
 			for (int i = 0; i < count; i++)
 			{
 				Shape shape;
