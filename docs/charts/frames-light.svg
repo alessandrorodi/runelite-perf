@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 428" width="800" height="428" fill="none" role="img" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"><title>Speedup of whole synthetic frames with 95% intervals</title>
-<text x="0.0" y="26.0" font-size="26" font-weight="600" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="4" paint-order="stroke">Whole test frames gain much less</text>
+<text x="0.0" y="26.0" font-size="26" font-weight="600" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="4" paint-order="stroke">Whole test frames, being remeasured</text>
 <text x="0.0" y="56.0" font-size="18" font-weight="400" text-anchor="start" fill="#59636e" stroke="#ffffff" stroke-width="4" paint-order="stroke">Speedup with its 95% interval. No game logic and no GPU, so this is not FPS.</text>
 <circle cx="6.0" cy="84.0" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="18.0" y="90.0" font-size="18" font-weight="400" text-anchor="start" fill="#59636e" stroke="#ffffff" stroke-width="4" paint-order="stroke">Faster than upstream</text>

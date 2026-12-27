@@ -149,7 +149,7 @@ def benchmarks(theme):
 
 def frames(theme):
     records = combined()
-    chart = Chart(theme, "Whole test frames gain much less",
+    chart = Chart(theme, "Whole test frames, being remeasured",
                   "Speedup with its 95% interval. No game logic and no GPU, so this is not FPS.",
                   "Speedup of whole synthetic frames with 95% intervals")
     chart.verdicts(0, 90)
@@ -222,7 +222,7 @@ def number(ms):
 
 
 WINS = [
-    ("loot", "Login with a long loot history", "Input freeze. Opening the loot panel for the first time now takes 0.3 s."),
+    ("loot", "Login with a long loot history", "Input freeze. The panel now fills in over 0.5 s when first opened."),
     ("splash", "Splash screen", "Time until it shows. Startup as a whole gains less."),
     ("clickboxes", "50 highlighted clickboxes", "Per frame, while all of them move"),
     ("names", "Finding NPCs to highlight", "100 names against 50 patterns, when NPCs spawn"),
