@@ -7,6 +7,8 @@
   ./lab measure --baseline <ref>          record one ref, with no comparison
   ./lab selftest --baseline <ref>         check that `verify` catches every bug in selftest/<slice>
 
+Add --warmup to compare or aa to time the first seconds of a fresh JVM instead of its steady state.
+
 A ref is a commit, tag or branch of --repo (default: upstream RuneLite). Prefix a ref with a
 path or URL and '#' to take it from another repository: ../my-checkout#my-branch
 """
@@ -38,6 +40,10 @@ PROFILES = {
     "standard": dict(rounds=5, wi=5, w=0.5, i=5, r=0.5),
     "full": dict(rounds=10, wi=5, w=1, i=5, r=1),
 }
+# --warmup keeps the profile's rounds, but times a fresh JVM in short steps from its first call.
+WARMUP = dict(wi=0, w=0.1, i=40, r=0.1)
+# Seconds of measured time at which the report cuts the warmup into windows.
+WINDOWS = [0, 0.1, 0.2, 0.5, 1, 2, 4]
 # Classes in perflab.cold time a first call, so they get no warmup and several JVMs per round.
 COLD_FORKS = {"smoke": 1, "standard": 2, "full": 5}
 # Fixed heap and collector, so neither adapts differently between variants.
@@ -213,13 +219,15 @@ def extract_slice(tree, dest, slice_name):
 # ---- running --------------------------------------------------------------------------------
 
 def jmh(variant, args, result):
-    p = PROFILES[args.profile]
-    warm = ["-e", r"\.cold\.", "-f", "1", "-wi", str(p["wi"]), "-w", f"{int(p['w'] * 1000)}ms",
+    p = WARMUP if args.warmup else PROFILES[args.profile]
+    # FrameLatency reports percentiles over a whole run, which has no steps to cut into windows.
+    skip = r"\.cold\.|FrameLatency" if args.warmup else r"\.cold\."
+    warm = ["-e", skip, "-f", "1", "-wi", str(p["wi"]), "-w", f"{int(p['w'] * 1000)}ms",
             "-i", str(p["i"]), "-r", f"{int(p['r'] * 1000)}ms"]
     cold = ["-e", r"\.bench\.", "-f", str(COLD_FORKS[args.profile]), "-wi", "0", "-i", "1"]
     listed = out(variant.java(args, "org.openjdk.jmh.Main", "-l", args.only or ".*"), env=clean_env()).splitlines()
     entries = []
-    for name, options in (("bench", warm), ("cold", cold)):
+    for name, options in (("bench", warm),) if args.warmup else (("bench", warm), ("cold", cold)):
         if any(f".{name}." in line for line in listed):
             entries += run_jmh(variant, args, options, result.replace(".json", f"-{name}.json"))
     if not entries:
@@ -229,7 +237,9 @@ def jmh(variant, args, result):
 
 def run_jmh(variant, args, options, result):
     cmd = variant.java(args, "org.openjdk.jmh.Main", args.only or ".*", *options,
-                       "-prof", "gc", "-foe", "true", "-rf", "json", "-rff", result)
+                       "-foe", "true", "-rf", "json", "-rff", result)
+    if not args.warmup:
+        cmd += ["-prof", "gc"]
     for param in args.param or []:
         cmd += ["-p", param]
     with open(result + ".log", "w") as log:
@@ -266,6 +276,18 @@ def summarize(side):
     values = [x for f in side["forks"] for x in f]
     side.update(mean=statistics.fmean(values), median=statistics.median(values), min=min(values), max=max(values),
                 alloc_bytes=statistics.fmean(side["alloc"]) if side["alloc"] else None)
+
+
+def compare_windows(rec):
+    """Compare the refs separately in each window of the warmup."""
+    rec["windows"] = []
+    for start, end in zip(WINDOWS, WINDOWS[1:]):
+        steps = slice(round(start / WARMUP["r"]), round(end / WARMUP["r"]))
+        part = {side: dict(forks=[f[steps] for f in rec[side]["forks"]], alloc=[]) for side in ("baseline", "candidate")}
+        compare_record(part)
+        for side in ("baseline", "candidate"):
+            part[side] = statistics.fmean(x for f in part[side]["forks"] for x in f)
+        rec["windows"].append(dict(part, start=start, end=end))
 
 
 def compare_record(rec):
@@ -324,6 +346,17 @@ def report(data):
             b = r["baseline"]
             lines.append(f"| {k} | {b['mean']:.4g} {r['unit']} | {b['median']:.4g} | {b['min']:.4g} | {b['max']:.4g} "
                          f"| {size(b['alloc_bytes'])} |")
+    elif data["warmup"]:
+        lines += ["Each JVM is timed from its first call. Speedup is baseline time divided by candidate time within a window, "
+                  "so above 1 means the candidate is faster. Intervals are 95% t intervals over paired JVMs. The client calls "
+                  "this code far less often than the benchmark does, so its warmup lasts longer than these seconds.", "",
+                  "| Benchmark | Seconds | Baseline | Candidate | Speedup | 95% interval | Verdict |",
+                  "|---|---|--:|--:|--:|--:|---|"]
+        for k, r in sorted(data["results"].items()):
+            for w in r["windows"]:
+                ci = f"{w['ci95'][0]:.3f} to {w['ci95'][1]:.3f}" if w["ci95"] else "n/a"
+                lines.append(f"| {k} | {w['start']:g} to {w['end']:g} | {w['baseline']:.4g} {r['unit']} "
+                             f"| {w['candidate']:.4g} {r['unit']} | {w['speedup']:.3f}x | {ci} | {w['verdict']} |")
     else:
         lines += ["Speedup is baseline time divided by candidate time, so above 1 means the candidate is faster. "
                   "Intervals are 95% t intervals over paired JVMs.", "",
@@ -386,8 +419,10 @@ def bench(args, kind):
             summarize(rec[label])
         if kind != "measure":
             compare_record(rec)
+            if args.warmup:
+                compare_windows(rec)
 
-    data = dict(kind=kind, date=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+    data = dict(kind=kind, warmup=args.warmup, date=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                 profile=args.profile, rounds=rounds, slice=args.slice, harness=harness_hash(args.slice),
                 machine=machine(args),
                 variants={k: dict(repo=stable(v.repo), ref=v.ref, sha=v.sha) for k, v in variants.items()},
@@ -400,7 +435,8 @@ def bench(args, kind):
     with open(args.out + ".md", "w") as fh:
         fh.write(text)
     print(text)
-    slower = [k for k, r in store.items() if r.get("verdict") == "slower"]
+    slower = [k for k, r in store.items()
+              if "slower" in [r.get("verdict")] + [w["verdict"] for w in r.get("windows", [])]]
     if args.fail_on_regression and slower:
         sys.exit("slower: " + ", ".join(slower))
 
@@ -456,12 +492,14 @@ def selftest(args):
         sys.exit(1)
 
 
-def find_java():
-    # RuneLite targets Java 11, so prefer it when it is installed.
-    home = os.environ.get("LAB_JAVA_HOME") or next(
-        (h for h in ("/usr/lib/jvm/java-11-openjdk-amd64", os.environ.get("JAVA_HOME_11_X64")) if h and os.path.isdir(h)),
-        os.environ.get("JAVA_HOME"))
-    return os.path.join(home, "bin", "java") if home else "java"
+def find_java(version):
+    """Path of the java command for a major version. Anything but a number is already a path."""
+    if not version.isdigit():
+        return version
+    for home in (f"/usr/lib/jvm/java-{version}-openjdk-amd64", os.environ.get(f"JAVA_HOME_{version}_X64")):
+        if home and os.path.isdir(home):
+            return os.path.join(home, "bin", "java")
+    sys.exit(f"no JDK {version} found. Install it, set JAVA_HOME_{version}_X64, or pass --java with a path or another version.")
 
 
 def main():
@@ -475,12 +513,17 @@ def main():
     p.add_argument("--rounds", type=int)
     p.add_argument("--only", help="regex of benchmarks to run")
     p.add_argument("--param", action="append", help="override a workload size, for example npcs=500")
-    p.add_argument("--java", default=find_java())
+    # RuneLite's launcher installs Java 17 on nearly every platform.
+    p.add_argument("--java", default=os.environ.get("LAB_JAVA", "17"), help="major version or path of the java command")
+    p.add_argument("--warmup", action="store_true", help="compare the first seconds of a fresh JVM, window by window")
     p.add_argument("--out", default=os.path.join(WORK, "result"), help="result path without extension")
     p.add_argument("--fail-on-regression", action="store_true")
     args = p.parse_args()
     if args.command in ("compare", "verify") and not args.candidate:
         p.error("--candidate is required")
+    if args.warmup and args.command not in ("compare", "aa"):
+        p.error("--warmup works with compare and aa")
+    args.java = find_java(args.java)
     if args.command == "verify":
         verify(args)
     elif args.command == "selftest":

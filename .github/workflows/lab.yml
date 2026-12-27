@@ -63,7 +63,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 11
+          # 17 runs the benchmarks, as in the launcher. 11 builds them, as upstream does.
+          java-version: |
+            17
+            11
       - name: Check that outputs match and every benchmark runs
         working-directory: benchmarks
         run: |
@@ -79,7 +82,7 @@ jobs:
     needs: [ refs, smoke ]
     if: needs.refs.outputs.client == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -99,7 +102,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 11
+          # 17 runs the benchmarks, as in the launcher. 11 builds them, as upstream does.
+          java-version: |
+            17
+            11
       - name: Compare
         working-directory: benchmarks
         run: |
@@ -114,6 +120,14 @@ jobs:
           ./lab aa --slice ${{ matrix.slice }} --repo "$GITHUB_WORKSPACE" --only '${{ matrix.only }}' \
             --out "work/${{ matrix.shard }}-noise" --baseline '${{ needs.refs.outputs.baseline }}'
           cat "work/${{ matrix.shard }}-noise.md" >> "$GITHUB_STEP_SUMMARY"
+      # What a player gets right after launch, before the JVM has compiled the hot code
+      - name: Compare the warmup
+        if: github.event_name != 'pull_request' && matrix.shard != 'startup'
+        working-directory: benchmarks
+        run: |
+          ./lab compare --warmup --slice ${{ matrix.slice }} --repo "$GITHUB_WORKSPACE" --only '${{ matrix.only }}' \
+            --out "work/${{ matrix.shard }}-warmup" --baseline '${{ needs.refs.outputs.baseline }}' --candidate '${{ needs.refs.outputs.candidate }}'
+          cat "work/${{ matrix.shard }}-warmup.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: lab-${{ matrix.shard }}
