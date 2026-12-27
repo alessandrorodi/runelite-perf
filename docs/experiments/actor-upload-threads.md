@@ -1,8 +1,8 @@
 # Upload actors on worker threads
 
-**Status:** in progress. Not yet reproduced by the shared lab. Builds on [staging model vertices](model-uploader-staging.md).
+**Status:** in progress. Reproduced in the shared lab, awaiting review. Builds on [staging model vertices](model-uploader-staging.md).
 **Baseline:** runelite/runelite `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
-**Result files:** [JMH](../../benchmarks/results/2026-12-27-actor-upload-threads.json), [frame times](../../benchmarks/results/2026-12-27-actor-upload-frame-times.txt)
+**Result files:** [lab](../../benchmarks/results/2026-12-27-actor-upload-lab.md), [JMH](../../benchmarks/results/2026-12-27-actor-upload-threads.json), [frame times](../../benchmarks/results/2026-12-27-actor-upload-frame-times.txt)
 
 ## Bottleneck
 
@@ -28,6 +28,21 @@ The protection is a copy, not an assumption about the client. `ModelUploadQueue.
 What remains is what direct uploads already rely on: the client does not change a model while the callback is running.
 
 ## Measurements
+
+**In the shared lab** (`./lab compare --only ActorUpload`, 5 JVMs per variant, 1,000 faces per actor, 3 upload threads,
+4 cores), against upstream, so including the gain of staging:
+
+| Actors | Free cores | All cores busy |
+|---|---|---|
+| 30, below the threshold, so staging only | 2.51x (2.16 to 2.91) | 2.38x (1.87 to 3.04) |
+| 150 | 4.65x (4.19 to 5.15) | 2.34x (1.98 to 2.77) |
+| 450 | 6.75x (6.23 to 7.31), 19.5 to 2.9 ms | 2.03x (1.87 to 2.21), 19.4 to 9.5 ms |
+
+The actors share 8 models that are animated again before each upload, so this also checks the copying. That makes the
+workload kinder to the CPU cache than the one below, where every actor has its own arrays. These are wall times. The
+extra CPU time is in the tables below. Here, "busy" threads only spin and do not compete for memory.
+
+**Earlier, outside the lab:**
 
 4-core cloud VM, OpenJDK 11.0.33.1. All configurations are interleaved in one JVM, and the output is compared with upstream after each block. The threshold was added after these runs, so they show the queue at every size.
 

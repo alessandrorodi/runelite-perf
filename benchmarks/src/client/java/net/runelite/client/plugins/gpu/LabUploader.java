@@ -24,6 +24,9 @@
  */
 package net.runelite.client.plugins.gpu;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.nio.IntBuffer;
 import net.runelite.api.Model;
 import net.runelite.api.Projection;
@@ -46,5 +49,71 @@ public final class LabUploader
 	{
 		uploader.uploadSortedModel(thread, projection, model, orientation, x, y, z, camera[0], camera[1], camera[2],
 			opaque, alpha, prioritySort);
+	}
+
+	/** Uploads a frame of opaque actors the way the ref's GpuPlugin.drawTemp does. */
+	public interface Actors
+	{
+		void add(Model model, int orientation, int x, int y, int z, int[] camera, IntBuffer out) throws Throwable;
+
+		/** Called once all actors of a frame are added. The buffer is complete afterwards. */
+		void finish() throws Throwable;
+	}
+
+	/**
+	 * @param threads upload threads to use if the ref has a ModelUploadQueue. Other refs upload directly.
+	 */
+	public Actors actors(int threads) throws Throwable
+	{
+		Class<?> type;
+		try
+		{
+			type = Class.forName("net.runelite.client.plugins.gpu.ModelUploadQueue");
+		}
+		catch (ClassNotFoundException e)
+		{
+			return new Actors()
+			{
+				@Override
+				public void add(Model model, int orientation, int x, int y, int z, int[] camera, IntBuffer out)
+				{
+					temp(model, orientation, x, y, z, camera, out);
+				}
+
+				@Override
+				public void finish()
+				{
+				}
+			};
+		}
+
+		MethodHandles.Lookup lookup = MethodHandles.lookup();
+		Object queue = lookup.findConstructor(type, MethodType.methodType(void.class, int.class))
+			.asType(MethodType.methodType(Object.class, int.class)).invoke(threads);
+		MethodHandle accept = lookup.findVirtual(type, "accept", MethodType.methodType(boolean.class, Model.class)).bindTo(queue);
+		MethodHandle add = lookup.findVirtual(type, "add", MethodType.methodType(void.class, Model.class, int.class,
+			int.class, int.class, int.class, int.class, int.class, int.class, IntBuffer.class)).bindTo(queue);
+		MethodHandle finish = lookup.findVirtual(type, "finish", MethodType.methodType(void.class)).bindTo(queue);
+		return new Actors()
+		{
+			@Override
+			public void add(Model model, int orientation, int x, int y, int z, int[] camera, IntBuffer out) throws Throwable
+			{
+				if ((boolean) accept.invokeExact(model))
+				{
+					add.invokeExact(model, orientation, x, y, z, camera[0], camera[1], camera[2], out);
+				}
+				else
+				{
+					temp(model, orientation, x, y, z, camera, out);
+				}
+			}
+
+			@Override
+			public void finish() throws Throwable
+			{
+				finish.invokeExact();
+			}
+		};
 	}
 }
