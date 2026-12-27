@@ -256,7 +256,7 @@ START = [  # step, what was timed, measurement
     ("Java starts", "", None),
     ("Splash screen shows", "", "splash"),
     ("Settings load", "", None),
-    ("Core plugins load", "", "core"),
+    ("Core plugins load", "4 cores", "core"),
     ("Hub plugins load", "120 plugins", "hub"),
     ("Plugins start", "250 plugins", "start"),
     ("Login screen", "", None),
@@ -266,7 +266,7 @@ FRAME = [
     ("Game logic", "", None),
     ("Plugins handle events", "", None),
     ("Moving models are prepared", "200 models", "models"),
-    ("NPC highlights are drawn", "50 clickboxes", "clickboxes"),
+    ("Clickboxes are drawn", "50, all moving", "clickboxes"),
     ("Tile markers are drawn", "40, camera still", "tiles"),
     ("Info panels are drawn", "4 panels", "panels"),
     ("Interface goes to the GPU", "4K, RTX 4090", "interface"),
@@ -276,7 +276,7 @@ FRAME = [
 
 def diagram(theme):
     values = measured()
-    chart = Chart(theme, "Where the time is saved", "Blue steps are faster than in RuneLite. Grey steps are unchanged.",
+    chart = Chart(theme, "Where the time is saved", "Blue steps are faster than in RuneLite. Grey steps have no number here.",
                   "Diagram of the steps of starting the client and of drawing one frame, with the time before and after for each improved step")
     width, height, gap, top = 385, 70, 24, 128
     for x, title, steps in ((0, "Starting the client", START), (WIDTH - width, "Drawing one frame", FRAME)):

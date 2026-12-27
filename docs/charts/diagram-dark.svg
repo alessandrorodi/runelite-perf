@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" width="800" height="900" fill="none" role="img" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"><title>Diagram of the steps of starting the client and of drawing one frame, with the time before and after for each improved step</title>
 <text x="0.0" y="26.0" font-size="26" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Where the time is saved</text>
-<text x="0.0" y="56.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Blue steps are faster than in RuneLite. Grey steps are unchanged.</text>
+<text x="0.0" y="56.0" font-size="18" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Blue steps are faster than in RuneLite. Grey steps have no number here.</text>
 <text x="0.0" y="110.0" font-size="22" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Starting the client</text>
 <rect x="1" y="128" width="383" height="70" rx="10" fill="#0d1117" stroke="#484f58" stroke-width="1.5"/>
 <text x="16.0" y="170.0" font-size="20" font-weight="400" text-anchor="start" fill="#9198a1">Java starts</text>
@@ -15,7 +15,7 @@
 <rect x="1" y="410" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M192.5 389v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="16.0" y="438.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">Core plugins load</text>
-<text x="16.0" y="465.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1"></text>
+<text x="16.0" y="465.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1">4 cores</text>
 <text x="369.0" y="465.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">1583 → 1357 ms</text>
 <rect x="1" y="504" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M192.5 483v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -48,8 +48,8 @@
 <text x="784.0" y="371.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">4.35 → 3.50 ms</text>
 <rect x="416" y="410" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M607.5 389v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="431.0" y="438.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">NPC highlights are drawn</text>
-<text x="431.0" y="465.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1">50 clickboxes</text>
+<text x="431.0" y="438.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">Clickboxes are drawn</text>
+<text x="431.0" y="465.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1">50, all moving</text>
 <text x="784.0" y="465.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">18.0 → 6.20 ms</text>
 <rect x="416" y="504" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M607.5 483v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

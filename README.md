@@ -19,15 +19,17 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/diagram-dark.svg">
-  <img src="docs/charts/diagram-light.svg" width="100%" alt="Steps of starting the client: splash screen 568 to 301 ms, core plugins load 1583 to 1357 ms, hub plugins load 1606 to 1509 ms, plugins start 1025 to 934 ms, login with a long loot history 413 to 0.8 ms. Steps of drawing one frame: 200 moving models 4.35 to 3.50 ms, 50 clickboxes 18.0 to 6.20 ms, 40 tile markers with a still camera 1.52 to 0.28 ms, 4 panels 0.34 to 0.19 ms, interface at 4K 4.36 to 2.69 ms. Game logic, plugin events and the GPU are unchanged.">
+  <img src="docs/charts/diagram-light.svg" width="100%" alt="Steps of starting the client: splash screen 568 to 301 ms, core plugins load 1583 to 1357 ms, hub plugins load 1606 to 1509 ms, plugins start 1025 to 934 ms, login with a long loot history 413 to 0.8 ms. Steps of drawing one frame: 200 moving models 4.35 to 3.50 ms, 50 clickboxes 18.0 to 6.20 ms, 40 tile markers with a still camera 1.52 to 0.28 ms, 4 panels 0.34 to 0.19 ms, interface at 4K 4.36 to 2.69 ms. Game logic, plugin events and the GPU have no number here.">
 </picture>
 
 ## What you might notice
 
-- **Logging in:** the loot tracker no longer blocks input while it loads a long history.
+These are expectations from the tests above. Nobody has measured them in a running client yet.
+
+- **Logging in:** the loot tracker no longer blocks input while it loads a long history. The wait, about 0.3 s, moves to the first time you open its panel.
 - **Starting up:** the splash screen appears sooner, and plugins load a little faster.
-- **Busy screens:** less work per frame with many highlighted NPCs, marked tiles or info panels.
-- **High resolutions:** less work per frame with the GPU plugin on, most of all at 4K.
+- **Busy screens:** less work per frame with many highlights, clickboxes or info panels. Marked tiles gain most while the camera is still.
+- **High resolutions:** less work per frame with the GPU plugin on, most of all at 4K. Not on macOS, and this code has not run in a real client yet.
 
 With few overlays on screen, expect little difference.
 
@@ -44,6 +46,7 @@ With few overlays on screen, expect little difference.
 | Tile markers ([#11](https://github.com/alessandrorodi/runelite-perf/pull/11)) | 5.4x | Keeps the pixels of a tile until it moves on screen | Only while the camera is still |
 | Highlight shapes ([#28](https://github.com/alessandrorodi/runelite-perf/pull/28)) | 1.4x to 2.4x | Computes pixel coverage without Java2D and keeps it for shapes that repeat | Moving tiles gain 1.4x to 1.5x. Shapes that hold for 5 frames gain more: 2.4x for tiles, 1.75x for hulls. Hulls that change on every frame show no clear gain. Measured against `main` with #11, not upstream |
 | Clickbox outlines ([#10](https://github.com/alessandrorodi/runelite-perf/pull/10)) | 3.1x to 5.6x | Each edge visits only the rows it covers | Computing only, while an overlay draws clickboxes. With drawing included it is 2.9x |
+| Model outlines ([#26](https://github.com/alessandrorodi/runelite-perf/pull/26)) | 1.3x to 1.9x | [Finds outline pixels 32 at a time](docs/experiments/model-outlines.md) | With many outlined NPCs or objects, here 50 of 600 faces. Hovering outlines only one at a time |
 | Reading settings ([#4](https://github.com/alessandrorodi/runelite-perf/pull/4)) | 3.2x to 4.3x | One cache slot per setting instead of a shared cache of 256 | About 13 µs per pass over 165 settings, measured on Java 11 |
 | Highlight hulls ([#17](https://github.com/alessandrorodi/runelite-perf/pull/17)) | 2.5x to 4.0x | Builds the hull from the outer points of each pixel column | Computing only. With drawing included it is 1.3x |
 | Overlay panels ([#7](https://github.com/alessandrorodi/runelite-perf/pull/7)) | 1.3x to 1.8x | Blends backgrounds straight into the image | Every panel, infobox and tooltip. More with the GPU plugin on |
@@ -102,7 +105,9 @@ flowchart LR
     E --> F[Faster only if<br/>beyond the noise]
 ```
 
-The lab first checks that both versions produce the same pixels, shapes and text. Then it times them in turns on the same machine. An independent review tries to disprove each optimization before it is merged.
+Most numbers come from the lab in this repository. It first checks that both versions produce the same pixels, shapes and text. Then it times them in turns on the same machine. A separate review within the project tries to disprove a speedup before it is merged.
+
+Some numbers come from tests outside the lab, and its output check does not cover them: startup, the loot tracker and the [interface upload](benchmarks/gpu/README.md), which needs a real graphics card.
 
 <details>
 <summary><b>What the checks cover</b></summary>
