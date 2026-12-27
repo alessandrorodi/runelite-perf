@@ -41,6 +41,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
@@ -97,10 +98,12 @@ public class ImageCapture
 	@Subscribe
 	private void onClientShutdown(ClientShutdown event)
 	{
-		// screenshots are saved in order, so this finishes after the ones which were already taken
-		event.waitFor(executor.submit(() ->
+		final Runnable nothing = () ->
 		{
-		}));
+		};
+		// Tasks run in order. For a screenshot which was already taken, the first one creates the image, and only then
+		// queues the one which saves it. So this takes two passes.
+		event.waitFor(CompletableFuture.runAsync(nothing, executor).thenRunAsync(nothing, executor));
 	}
 
 	/**

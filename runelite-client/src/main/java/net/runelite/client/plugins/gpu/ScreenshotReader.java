@@ -103,15 +103,18 @@ class ScreenshotReader
 		update();
 		for (Readback readback : pending)
 		{
-			// runs it here if it is still waiting for the executor
-			readback.task.run();
-			try
+			if (readback.task != null)
 			{
-				readback.task.get();
-			}
-			catch (Exception ex)
-			{
-				log.warn("error creating screenshot", ex);
+				// runs it here if it is still waiting for the executor
+				readback.task.run();
+				try
+				{
+					readback.task.get();
+				}
+				catch (Exception ex)
+				{
+					log.warn("error creating screenshot", ex);
+				}
 			}
 			free(readback);
 		}
@@ -154,7 +157,7 @@ class ScreenshotReader
 			{
 				readback.consumer.accept(toImage(pixels, readback.width, readback.height));
 			}
-			catch (RuntimeException ex)
+			catch (Throwable ex) // also when there is not enough memory
 			{
 				log.error("error creating screenshot", ex);
 			}
