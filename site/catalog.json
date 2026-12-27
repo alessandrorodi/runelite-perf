@@ -1,6 +1,6 @@
 {
   "combined": {
-    "note": "The frame rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25.",
+    "note": "The frame rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25. That version was slower right after launch, so its warmup is left out below; the entry of PR 25 has the current one.",
     "results": [
       "2026-12-27-combined-frame.json",
       "2026-12-27-combined-shapes.json",
@@ -8,6 +8,12 @@
       "2026-12-27-combined-upload.json",
       "2026-12-27-combined-renderer.json",
       "2026-12-27-combined-startup.json"
+    ],
+    "warmup": [
+      "2026-12-27-combined-shapes-warmup.json",
+      "2026-12-27-combined-overlays-warmup.json",
+      "2026-12-27-combined-renderer-warmup.json",
+      "2026-12-27-combined-frame-warmup.json"
     ]
   },
   "merged": [
@@ -27,6 +33,26 @@
           }
         }
       ]
+    },
+    {
+      "title": "Uploading crowds on several cores",
+      "pr": 6,
+      "what": "The client thread prepared the models of all players and NPCs alone. In crowded scenes, spare cores now share that work.",
+      "per": "frame's worth of actor uploads",
+      "limits": "Reviewers agreed on a smaller claim than these ratios: 2x to 3x less time than main without this change. The ratios here are against upstream and include the faster model upload below. Only starts in scenes with at least 100,000 actor faces, and nobody has counted how many a real scene has. It uses about 20% more CPU time in total and gains nothing when every core is busy. By default, a machine with 4 logical processors gets no upload workers at all: this run set three workers by hand and predates the current limit on them. Actors are synthetic.",
+      "writeup": "docs/experiments/actor-upload-threads.md",
+      "runs": [
+        {
+          "results": "2026-12-27-actor-upload-lab.json",
+          "benchmarks": {
+            "ActorUpload.run[actors=150,busy=0,faces=1000,threads=3]": "150 actors, idle cores",
+            "ActorUpload.run[actors=150,busy=3,faces=1000,threads=3]": "150 actors, 3 busy cores",
+            "ActorUpload.run[actors=450,busy=0,faces=1000,threads=3]": "450 actors, idle cores",
+            "ActorUpload.run[actors=450,busy=3,faces=1000,threads=3]": "450 actors, 3 busy cores"
+          }
+        }
+      ],
+      "headline": false
     },
     {
       "title": "Reading settings",
@@ -156,6 +182,33 @@
       ],
       "writeup": "benchmarks/results/2026-12-27-model-uploader-java17-cold-lab.json",
       "writeup_label": "First seconds, raw data"
+    },
+    {
+      "title": "Drawing highlight shapes",
+      "pr": 28,
+      "against": "main",
+      "what": "Tile and hull highlights were drawn by Java's general-purpose rasterizer. Their fill and outline are now drawn directly into the image.",
+      "per": "50 highlights or 40 tile markers",
+      "limits": "Compared with main before the change, not with upstream, so these ratios come on top of the tile marker and hull entries. Hulls that change on every frame and tiles that stay still gain nothing measurable. Holding a pose for 5 frames is an assumption about how NPCs animate. On Java 21, clipped shapes can differ from Java's own drawing in rare cases.",
+      "writeup": "docs/experiments/shape-rasterizer.md",
+      "runs": [
+        {
+          "results": "shape-highlights.json",
+          "benchmarks": {
+            "Highlights.run[count=50,faces=1000,kind=tile,still=1]": "Tiles, always moving",
+            "Highlights.run[count=50,faces=1000,kind=tile,still=5]": "Tiles, moving every 5 frames",
+            "Highlights.run[count=50,faces=1000,kind=hull,still=1]": "Hulls, always moving",
+            "Highlights.run[count=50,faces=1000,kind=hull,still=5]": "Hulls, moving every 5 frames"
+          }
+        },
+        {
+          "results": "shape-tiles.json",
+          "benchmarks": {
+            "TileMarkers.run[moving=true,tiles=40]": "Tile markers, camera turning",
+            "TileMarkers.run[moving=false,tiles=40]": "Tile markers, camera still"
+          }
+        }
+      ]
     }
   ],
   "rejected": [
@@ -185,6 +238,16 @@
       "title": "Plugin classes loaded in the background (PR 13)",
       "why": "No measurable change in the lab, which starts after the point where this helps. An independent test on 4 cores saved 0.25 to 0.3 s of startup.",
       "link": "blob/main/docs/experiments/startup.md"
+    },
+    {
+      "title": "HTTP client set up while the splash screen opens (PR 30)",
+      "why": "The lab does not cover this step. In a separate startup test the splash screen appeared 261 ms sooner, but opening it and setting up HTTPS together took only 94 ms less. On systems where the random number generator is slow to start, the gain is larger.",
+      "link": "blob/main/benchmarks/results/startup-http-client-fixture.txt"
+    },
+    {
+      "title": "Plugin hub jars checked in the background (PR 29)",
+      "why": "No measurable change when files open quickly. In a separate startup test with 120 plugins it saved 1.24 s, but only when each file was made to take 10 ms longer to open.",
+      "link": "blob/main/benchmarks/results/startup-hub-jars-fixture.txt"
     },
     {
       "title": "Chat commands and hiscore lookups off the shared worker thread (PR 5)",
