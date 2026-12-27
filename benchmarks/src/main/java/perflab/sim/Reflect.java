@@ -74,6 +74,21 @@ public final class Reflect
 		}
 	}
 
+	@SuppressWarnings("unchecked")
+	public static <T> T get(Object target, String field)
+	{
+		try
+		{
+			Field f = target.getClass().getDeclaredField(field);
+			f.setAccessible(true);
+			return (T) f.get(target);
+		}
+		catch (ReflectiveOperationException e)
+		{
+			throw new IllegalStateException(e);
+		}
+	}
+
 	public static MethodHandle method(Class<?> type, String name, Class<?>... params)
 	{
 		try

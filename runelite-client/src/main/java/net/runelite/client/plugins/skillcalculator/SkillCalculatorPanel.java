@@ -29,6 +29,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import javax.swing.ImageIcon;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
@@ -43,24 +44,44 @@ import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 @Singleton
 class SkillCalculatorPanel extends PluginPanel
 {
-	private final SkillCalculator uiCalculator;
+	private final Provider<SkillCalculator> uiCalculatorProvider;
+	private final Provider<UICalculatorInputArea> uiInputProvider;
 	private final SkillIconManager iconManager;
-	private final MaterialTabGroup tabGroup;
+	private final MaterialTabGroup tabGroup = new MaterialTabGroup();
+
+	// null until the panel is first opened
+	private SkillCalculator uiCalculator;
 
 	private MaterialTab currentTab;
 	private boolean shouldForceReload;
 
 	@Inject
-	SkillCalculatorPanel(SkillCalculator skillCalculator, SkillIconManager iconManager, UICalculatorInputArea uiInput)
+	SkillCalculatorPanel(Provider<SkillCalculator> uiCalculatorProvider, SkillIconManager iconManager, Provider<UICalculatorInputArea> uiInputProvider)
 	{
 		super();
 		getScrollPane().setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
 
 		this.iconManager = iconManager;
-		uiCalculator = skillCalculator;
+		this.uiCalculatorProvider = uiCalculatorProvider;
+		this.uiInputProvider = uiInputProvider;
 
 		setBorder(new EmptyBorder(10, 10, 10, 10));
 		setLayout(new GridBagLayout());
+	}
+
+	@Override
+	public void onActivate()
+	{
+		if (uiCalculator == null)
+		{
+			build();
+		}
+	}
+
+	private void build()
+	{
+		uiCalculator = uiCalculatorProvider.get();
+		final UICalculatorInputArea uiInput = uiInputProvider.get();
 
 		GridBagConstraints c = new GridBagConstraints();
 		c.fill = GridBagConstraints.HORIZONTAL;
@@ -68,7 +89,6 @@ class SkillCalculatorPanel extends PluginPanel
 		c.gridx = 0;
 		c.gridy = 0;
 
-		tabGroup = new MaterialTabGroup();
 		tabGroup.setLayout(new GridLayout(0, 6, 7, 7));
 
 		addCalculatorButtons();

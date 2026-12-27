@@ -294,6 +294,33 @@ public final class InterfaceWorkloads
 	}
 
 	/**
+	 * Remove the tags from the options and targets of a menu, as the menu entry swapper does in each
+	 * client tick. Options have no tags, and targets have one or more.
+	 */
+	public static Workload menuTags(int entries)
+	{
+		String[] options = {"Walk here", "Attack", "Talk-to", "Examine", "Take", "Follow", "Trade with", "Use"};
+		String[] targets = new String[512];
+		for (int i = 0; i < targets.length; i++)
+		{
+			targets[i] = i % 8 == 0 ? "" : i % 3 == 0
+				? "<col=ffffff><img=2>Player " + i + "<col=ff00>  (level-" + i % 126 + ")"
+				: "<col=ffff00>Goblin " + i;
+		}
+		return step ->
+		{
+			String[] text = new String[entries * 2];
+			for (int i = 0; i < entries; i++)
+			{
+				int id = step * 7 + i;
+				text[i * 2] = Text.removeTags(options[id % options.length]);
+				text[i * 2 + 1] = Text.removeTags(targets[id % targets.length]);
+			}
+			return text;
+		};
+	}
+
+	/**
 	 * The other text helpers, over names with markup, escapes and unusual characters.
 	 */
 	public static Workload textFunctions()
