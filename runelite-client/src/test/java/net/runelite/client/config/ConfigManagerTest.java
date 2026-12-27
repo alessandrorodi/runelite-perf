@@ -30,6 +30,8 @@ import com.google.inject.testing.fieldbinder.Bind;
 import com.google.inject.testing.fieldbinder.BoundFieldModule;
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.annotation.Nullable;
@@ -39,15 +41,22 @@ import net.runelite.api.Client;
 import net.runelite.client.RuneLite;
 import net.runelite.client.account.SessionManager;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import org.junit.Assert;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.MockitoJUnitRunner;
 
@@ -238,6 +247,40 @@ public class ConfigManagerTest
 		}
 
 		Assert.assertEquals("new", conf.slow());
+	}
+
+	/**
+	 * The profile lock can be held by another client, so it must not be taken on the thread which posts the event.
+	 */
+	@Test
+	public void testDefaultProfileIsSwitchedOnExecutor()
+	{
+		ConfigProfile active = new ConfigProfile(1);
+		active.setActive(true);
+		ConfigProfile other = new ConfigProfile(2);
+		other.setDefaultForRsProfiles(Collections.singletonList("rsprofile.other"));
+		ConfigProfile def = new ConfigProfile(3);
+		def.setDefaultForRsProfiles(Collections.singletonList("rsprofile.test"));
+		ProfileManager.Lock lock = mock(ProfileManager.Lock.class);
+		when(lock.getProfiles()).thenReturn(Arrays.asList(active, other, def));
+		when(profileManager.lock()).thenReturn(lock);
+		clearInvocations(profileManager, executor);
+
+		EventBus bus = new EventBus();
+		bus.register(manager);
+		bus.post(new RuneScapeProfileChanged(null, "rsprofile.test"));
+
+		ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
+		verify(executor).submit(task.capture());
+		verify(profileManager, never()).lock();
+		assertTrue(active.isActive());
+
+		task.getValue().run();
+		assertFalse(active.isActive());
+		assertFalse(other.isActive());
+		assertTrue(def.isActive());
+		verify(lock).dirty();
+		verify(lock).close();
 	}
 
 	@Test

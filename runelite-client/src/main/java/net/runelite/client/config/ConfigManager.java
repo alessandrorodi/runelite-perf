@@ -1622,6 +1622,12 @@ public class ConfigManager
 	@Subscribe
 	private void onRuneScapeProfileChanged(RuneScapeProfileChanged ev)
 	{
+		// This runs on the client thread, and the lock may be held by another client which is syncing its config
+		executor.submit(() -> switchToDefaultProfile(ev.getNewProfile()));
+	}
+
+	private void switchToDefaultProfile(String rsProfileKey)
+	{
 		try (ProfileManager.Lock lock = profileManager.lock())
 		{
 			for (final ConfigProfile profile : lock.getProfiles())
