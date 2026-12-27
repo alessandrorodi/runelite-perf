@@ -36,12 +36,12 @@ def duration(seconds):
     return f"{seconds * factor:.3g} {unit}"
 
 
-def load(path):
+def load(path, kind="compare"):
     with open(os.path.join(RESULTS, path)) as fh:
         data = json.load(fh)
     if "renderer" in data:
         return load_gpu(data)
-    assert data["kind"] == "compare", f"{path} is not a comparison"
+    assert data["kind"] == kind, f"{path} is not of kind {kind}"
     return data
 
 
@@ -154,7 +154,20 @@ def combined(entry):
     sha = files[0][1]["variants"]["candidate"]["sha"]
     return (f'<p>Upstream against <a href="{REPO}/commit/{sha}"><code>{sha[:9]}</code></a>, ordered by time saved per call. {esc(entry["note"])}</p>'
             + f'<div class="tally">{tally}</div>' + table([row(records[k], label_of(k)) for k in order])
-            + source(files[0][1], files[0][0]) + warmup(entry.get("warmup", []), shas))
+            + source(files[0][1], files[0][0]) + noise(entry.get("noise", [])) + warmup(entry.get("warmup", []), shas))
+
+
+def noise(paths):
+    """How far apart two runs of the same version come out."""
+    if not paths:
+        return ""
+    results = [r for p in paths for r in load(p, "aa")["results"].values()]
+    wrong = sum(r["verdict"] in ("faster", "slower") for r in results)
+    most = max(max(r["speedup"], 1 / r["speedup"]) for r in results) - 1
+    links = ", ".join(f'<a href="{REPO}/blob/main/benchmarks/results/{esc(p)}">{i}</a>' for i, p in enumerate(paths, 1))
+    return (f"<h3>How much of this is noise</h3><p>Upstream was also compared with itself on {len(results)} of these workloads. "
+            f"The two sides differed by at most {100 * most:.1f}%, and {wrong or 'none'} of them was called faster or slower.</p>"
+            f'<p class="source">Raw data: {links}</p>')
 
 
 def warmup(paths, shas):

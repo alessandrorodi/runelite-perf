@@ -7,13 +7,21 @@
       "2026-12-27-combined-overlays.json",
       "2026-12-27-combined-upload.json",
       "2026-12-27-combined-renderer.json",
-      "2026-12-27-combined-startup.json"
+      "2026-12-27-combined-startup.json",
+      "2026-12-27-combined-scene.json",
+      "2026-12-27-combined-text.json",
+      "2026-12-27-combined-events.json"
     ],
     "warmup": [
       "2026-12-27-combined-shapes-warmup.json",
       "2026-12-27-combined-overlays-warmup.json",
       "2026-12-27-combined-renderer-warmup.json",
       "2026-12-27-combined-frame-warmup.json"
+    ],
+    "noise": [
+      "2026-12-27-noise-frame.json",
+      "2026-12-27-noise-overlays.json",
+      "2026-12-27-noise-shapes.json"
     ]
   },
   "merged": [
@@ -229,6 +237,11 @@
     }
   ],
   "unmeasured": [
+    {
+      "title": "Loot tracker panel built when it is opened (PR 36)",
+      "why": "The lab does not cover this panel. In a separate test with 100 saved sources of 10 items, loading the loot blocked input for 0.8 ms instead of 413 ms. The work moves to the first time the panel is opened, which then takes 234 to 313 ms.",
+      "link": "blob/main/docs/experiments/loot-tracker-panel.md"
+    },
     {
       "title": "Plugin hub manifest downloaded during plugin loading (PR 9)",
       "why": "No measurable change in the lab, which has no network. A separate startup test with 120 hub plugins saved 93 ms with a server delay of 50 ms, and 508 ms with 500 ms.",
