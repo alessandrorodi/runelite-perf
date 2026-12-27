@@ -25,6 +25,9 @@
 package net.runelite.client.util;
 
 import static net.runelite.client.util.WildcardMatcher.matches;
+import java.util.Random;
+import java.util.regex.Pattern;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
@@ -40,5 +43,43 @@ public class WildcardMatcherTest
 		assertTrue(matches("rune*", "Runeite Ore"));
 		assertTrue(matches("Abyssal whip", "Abyssal whip"));
 		assertTrue(matches("string $ with special character", "string $ with special character"));
+	}
+
+	@Test
+	public void testMatchesLikeRegex()
+	{
+		// a small alphabet makes repeated and overlapping matches common
+		final String alphabet = "aaAbB**.$\\\n\u00e9\u00c9\u0130\u212a";
+		Random random = new Random(1);
+		int matched = 0;
+		for (int i = 0; i < 200_000; i++)
+		{
+			String pattern = randomString(random, alphabet, 7);
+			String text = randomString(random, alphabet, 9);
+			boolean expected = Pattern.compile(toRegex(pattern)).matcher(text).matches();
+			assertEquals(pattern + " on " + text, expected, matches(pattern, text));
+			matched += expected ? 1 : 0;
+		}
+		assertTrue(matched > 1000);
+	}
+
+	private static String toRegex(String pattern)
+	{
+		StringBuilder regex = new StringBuilder("(?i)");
+		for (String part : pattern.split("(?<=\\*)|(?=\\*)"))
+		{
+			regex.append(part.equals("*") ? ".*" : Pattern.quote(part));
+		}
+		return regex.toString();
+	}
+
+	private static String randomString(Random random, String alphabet, int maxLength)
+	{
+		StringBuilder sb = new StringBuilder();
+		for (int i = random.nextInt(maxLength + 1); i > 0; i--)
+		{
+			sb.append(alphabet.charAt(random.nextInt(alphabet.length())));
+		}
+		return sb.toString();
 	}
 }
