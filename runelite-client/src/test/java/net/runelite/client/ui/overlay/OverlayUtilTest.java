@@ -34,13 +34,21 @@ import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
+import net.runelite.api.geometry.RectangleUnion;
+import net.runelite.api.model.Jarvis;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 import org.junit.Test;
 
 /**
@@ -77,6 +85,90 @@ public class OverlayUtilTest
 		}
 	}
 
+	/**
+	 * Hulls, clickboxes and other shapes which are different in each frame
+	 */
+	@Test
+	public void testRandomShapes()
+	{
+		for (int i = 0; i < ITERATIONS; ++i)
+		{
+			final Shape shape = randomShape(random.nextInt(5));
+			final Stroke stroke = random.nextInt(3) == 0 ? new BasicStroke(random.nextInt(40) / 8f) : new BasicStroke(2);
+			final int tx = random.nextInt(20) - 10;
+			final int ty = random.nextInt(20) - 10;
+			assertSame(IMAGE_TYPES[i % 2], shape, randomColor(), randomColor(), stroke, g -> g.translate(tx, ty));
+		}
+	}
+
+	/**
+	 * The other tests would also pass if every shape was left to Java2D
+	 */
+	@Test
+	public void testShapesAreSupported()
+	{
+		assumeTrue("11".equals(System.getProperty("java.specification.version")));
+		final BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB_PRE);
+		final Graphics2D graphics = graphics(image, new int[0], g -> g.setClip(0, 0, WIDTH, HEIGHT));
+		for (int i = 0; i < 50; ++i)
+		{
+			assertTrue(ShapeRasterizer.render(graphics, randomShape(i % 2), Color.CYAN, Color.BLUE, new BasicStroke(2)));
+		}
+		graphics.dispose();
+	}
+
+	private Shape randomShape(int kind)
+	{
+		switch (kind)
+		{
+			case 0: // hull
+			{
+				final int[] xs = new int[200];
+				final int[] ys = new int[xs.length];
+				final int width = 1 + random.nextInt(40);
+				final int height = 1 + random.nextInt(40);
+				for (int i = 0; i < xs.length; ++i)
+				{
+					xs[i] = (int) (100 + Math.max(-2, Math.min(2, random.nextGaussian())) * width);
+					ys[i] = (int) (80 + Math.max(-2, Math.min(2, random.nextGaussian())) * height * .8);
+				}
+				return Jarvis.convexHull(xs, ys);
+			}
+			case 1: // clickbox
+			{
+				final List<RectangleUnion.Rectangle> rectangles = new ArrayList<>();
+				for (int i = 1 + random.nextInt(12); i > 0; --i)
+				{
+					final int x = 20 + random.nextInt(100);
+					final int y = 20 + random.nextInt(80);
+					rectangles.add(new RectangleUnion.Rectangle(x, y, x + 5 + random.nextInt(40), y + 5 + random.nextInt(30)));
+				}
+				return RectangleUnion.union(rectangles);
+			}
+			case 2: // several parts, some of which overlap
+			{
+				final Path2D.Float path = new Path2D.Float(random.nextInt(2));
+				for (int i = 0; i < 3; ++i)
+				{
+					path.append(randomTile(), false);
+				}
+				return path;
+			}
+			case 3: // not on whole pixels, and not closed
+			{
+				final Path2D.Double path = new Path2D.Double(random.nextInt(2));
+				path.moveTo(20 + random.nextDouble() * 150, 20 + random.nextDouble() * 110);
+				for (int i = 0; i < 5; ++i)
+				{
+					path.lineTo(20 + random.nextDouble() * 150, 20 + random.nextDouble() * 110);
+				}
+				return path;
+			}
+			default: // more edges per row than usual
+				return randomPolygon(10 + random.nextInt(60), 150);
+		}
+	}
+
 	@Test
 	public void testUnusualGraphics()
 	{
@@ -108,6 +200,15 @@ public class OverlayUtilTest
 			assertSame(type, new Polygon(new int[]{0, 9000, 40}, new int[]{0, 40, 7000}, 3), color, fill, stroke, g ->
 			{
 			});
+			assertSame(type, new Path2D.Double(), color, fill, stroke, g ->
+			{
+			});
+			assertSame(type, new Line2D.Float(10, 20, 50, 30), color, fill, stroke, g ->
+			{
+			});
+			assertSame(type, new Ellipse2D.Float(10, 20, 50, 30), color, fill, stroke, g ->
+			{
+			});
 			assertSame(type, new Rectangle(10, 20, 50, 30), color, fill, stroke, g ->
 			{
 			});
@@ -127,7 +228,7 @@ public class OverlayUtilTest
 		expectedGraphics.fill(shape);
 		expectedGraphics.setStroke(originalStroke);
 
-		// A polygon is drawn differently from the fourth time on
+		// The coverage of a shape is kept from the second time on, or from the fourth time if it is taken from Java2D
 		for (int i = 0; i < 5; ++i)
 		{
 			final BufferedImage actual = new BufferedImage(WIDTH, HEIGHT, type);
