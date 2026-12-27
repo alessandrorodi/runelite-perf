@@ -34,7 +34,9 @@ import java.awt.Shape;
 import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 import net.runelite.api.NPC;
 import net.runelite.api.Perspective;
@@ -142,6 +144,7 @@ public final class SceneWorkloads
 		BufferedImage image = new BufferedImage(1920, 1080, BufferedImage.TYPE_INT_ARGB_PRE);
 		int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
 		Rectangle canvas = new Rectangle(0, 0, 1920, 1080);
+		List<Rectangle> drawn = new ArrayList<>();
 		Color color = new Color(255, 200, 0, 200);
 		Color fill = new Color(0, 0, 0, 50);
 		Stroke stroke = new BasicStroke(2);
@@ -153,21 +156,24 @@ public final class SceneWorkloads
 			{
 				polygons[i] = Perspective.getCanvasTilePoly(client, points[i]);
 			}
-			if (moving || step == 0)
+			// clear only what was drawn, or clearing the canvas would take longer than drawing
+			for (Rectangle r : drawn)
 			{
-				Arrays.fill(pixels, 0);
+				for (int y = r.y; y < r.y + r.height; y++)
+				{
+					Arrays.fill(pixels, y * 1920 + r.x, y * 1920 + r.x + r.width, 0);
+				}
 			}
+			drawn.clear();
 			for (Polygon poly : polygons)
 			{
 				if (poly != null)
 				{
-					// clear only what is drawn, or clearing the canvas would take longer than drawing
 					Rectangle r = poly.getBounds();
 					r.grow(6, 6);
-					r = r.intersection(canvas);
-					for (int y = r.y; y < r.y + r.height; y++)
+					if (r.intersects(canvas))
 					{
-						Arrays.fill(pixels, y * 1920 + r.x, y * 1920 + r.x + r.width, 0);
+						drawn.add(r.intersection(canvas));
 					}
 				}
 			}
