@@ -1,0 +1,48 @@
+300 x 1500 faces, 0 busy render threads, 280 frames each, output checked
+upstream       wall p50   16982 p95   24891 p99   30136 us  cpu   17964 us
+staging only   wall p50   13100 p95   18034 p99   19523 us  cpu   13679 us
+1 workers      wall p50    8755 p95   11179 p99   12966 us  cpu   17643 us
+2 workers      wall p50    6211 p95    7994 p99    9845 us  cpu   17679 us
+3 workers      wall p50    4328 p95    6236 p99    6782 us  cpu   16429 us
+4 workers      wall p50    4598 p95    6911 p99    8396 us  cpu   16071 us
+8 workers      wall p50    4882 p95    7321 p99    8127 us  cpu   15893 us
+30 x 1000 faces, 0 busy render threads, 4000 frames each, output checked
+upstream       wall p50    1009 p95    1642 p99    1814 us  cpu    1075 us
+staging only   wall p50     625 p95     880 p99    1020 us  cpu     655 us
+1 workers      wall p50     581 p95     839 p99     993 us  cpu     998 us
+2 workers      wall p50     484 p95     697 p99     872 us  cpu    1083 us
+3 workers      wall p50     564 p95     759 p99    1034 us  cpu    1253 us
+4 workers      wall p50     579 p95     797 p99    1125 us  cpu    1313 us
+8 workers      wall p50     579 p95     764 p99    1001 us  cpu    1293 us
+300 x 1500 faces, 3 busy render threads, 120 frames each, output checked
+upstream       wall p50   16966 p95   27842 p99   29053 us
+staging only   wall p50   12744 p95   17851 p99   18256 us
+1 workers      wall p50   15108 p95   21952 p99   22552 us
+2 workers      wall p50   11871 p95   19885 p99   21838 us
+3 workers      wall p50   11505 p95   16185 p99   17545 us
+4 workers      wall p50   11452 p95   16060 p99   16813 us
+8 workers      wall p50   11667 p95   16111 p99   20196 us
+30 x 1000 faces, 3 busy render threads, 1200 frames each, output checked
+upstream       wall p50    1022 p95    1794 p99    1948 us
+staging only   wall p50     633 p95    1037 p99    1204 us
+1 workers      wall p50     726 p95    1145 p99    1347 us
+2 workers      wall p50     702 p95    1068 p99    1768 us
+3 workers      wall p50     719 p95    1186 p99    4556 us
+4 workers      wall p50     749 p95    1194 p99    3179 us
+8 workers      wall p50     776 p95    1161 p99    2332 us
+60 x 1000 faces, 0 busy render threads, 720 frames each, output checked
+upstream       wall p50    2057 p95    3569 p99    3901 us  cpu    2375 us
+staging only   wall p50    1276 p95    2071 p99    2353 us  cpu    1472 us
+3 workers      wall p50     868 p95    1116 p99    1344 us  cpu    2292 us
+120 x 1000 faces, 0 busy render threads, 400 frames each, output checked
+upstream       wall p50    4212 p95    7165 p99    8065 us  cpu    4725 us
+staging only   wall p50    2652 p95    4067 p99    4625 us  cpu    2850 us
+3 workers      wall p50    1294 p95    1923 p99    3093 us  cpu    4150 us
+60 x 1000 faces, 3 busy render threads, 400 frames each, output checked
+upstream       wall p50    2033 p95    3109 p99    4091 us
+staging only   wall p50    1279 p95    1893 p99    2082 us
+3 workers      wall p50    1406 p95    2784 p99    4976 us
+120 x 1000 faces, 3 busy render threads, 200 frames each, output checked
+upstream       wall p50    4151 p95    6809 p99    7623 us
+staging only   wall p50    2659 p95    3833 p99    3925 us
+3 workers      wall p50    2952 p95    4357 p99    6871 us
