@@ -1,0 +1,17 @@
+First opening of the loot tracker panel, 100 sources of 10 items, in a window on a virtual display.
+Durations of single Swing events in milliseconds, a fresh JVM per line, OpenJDK 17, 4-core cloud VM, mocked item manager.
+
+at once: longest 248.5 second 96.8 third 0.1 total 345.7 events over 16 ms: 2 boxes 100
+in steps: longest 28.3 second 19.9 third 14.4 total 434.0 events over 16 ms: 2 boxes 100
+at once: longest 231.5 second 84.7 third 0.2 total 316.7 events over 16 ms: 2 boxes 100
+in steps: longest 30.4 second 20.1 third 19.8 total 506.8 events over 16 ms: 3 boxes 100
+at once: longest 243.1 second 71.0 third 0.2 total 314.5 events over 16 ms: 2 boxes 100
+in steps: longest 30.1 second 22.1 third 15.7 total 500.4 events over 16 ms: 2 boxes 100
+at once: longest 226.5 second 64.8 third 0.2 total 291.6 events over 16 ms: 2 boxes 100
+in steps: longest 32.0 second 19.0 third 14.6 total 417.2 events over 16 ms: 2 boxes 100
+at once: longest 219.9 second 71.6 third 0.1 total 291.9 events over 16 ms: 2 boxes 100
+in steps: longest 30.7 second 19.9 third 14.6 total 478.0 events over 16 ms: 2 boxes 100
+at once: longest 237.1 second 84.9 third 0.2 total 322.4 events over 16 ms: 2 boxes 100
+in steps: longest 28.8 second 20.3 third 17.3 total 436.6 events over 16 ms: 3 boxes 100
+at once: longest 224.2 second 71.6 third 0.1 total 296.2 events over 16 ms: 2 boxes 100
+in steps: longest 29.5 second 22.2 third 20.3 total 458.3 events over 16 ms: 3 boxes 100

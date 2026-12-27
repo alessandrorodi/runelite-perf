@@ -19,12 +19,12 @@ While the panel is closed, changes to it are collected and applied in order when
 
 ## Measurements
 
-The real panel in a real window with 300 synthetic worlds. Five fresh Java 17 JVMs per build in alternating order. Longest event on the UI thread, median and range, in ms:
+The real panel in a real window with 300 synthetic worlds. Five fresh Java 17 JVMs per build in alternating order. Longest event on the UI thread, median and range, in ms. The first two values after the change come from three later runs of the final version, whose opening times were the same as in the table:
 
 | | Before | After |
 |---|---|---|
-| World list arrives, panel closed | 71.9 (65.3 to 80.3) | 0.3 |
-| Refreshes, panel closed | 60, 43, 40, 39 | 0.1 |
+| World list arrives, panel closed | 71.9 (65.3 to 80.3) | 2.7 (2.7 to 2.8) |
+| Refreshes, panel closed | 60, 43, 40, 39 | 0.3 to 1.1 |
 | First opening | 42.0 (40.1 to 43.4) | 76.9 (70.9 to 80.2) |
 | Opening after a refresh | 22.9 (22.2 to 27.3) | 58.2 (54.0 to 73.8) |
 | Opening again | 10.5 (9.9 to 10.7) | 13.5 (12.7 to 14.2) |

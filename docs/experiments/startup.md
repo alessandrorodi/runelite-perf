@@ -21,7 +21,8 @@ Startup does most of its work on one thread, and that thread waits for things wh
 - [#13](https://github.com/alessandrorodi/runelite-perf/pull/13) loads core plugin classes on a background thread that starts with the client. Classes are never initialized there, so static initializers run where they did before. To find the classes cheaply, it lists only the classpath roots which contain the plugin package.
 - Every added overlay rebuilds the overlay layers. The rebuild sorted each layer once per overlay in it, because it looped over the keys of a multimap with duplicates. It now sorts each layer once.
 - The HTTP client is set up on its own thread while the splash screen opens, and background class loading starts before the wait for it. The certificates, the random number generator and its seed sources are unchanged.
-- The first check of the hub plugin jars runs on four threads while the core plugins load. It only decides what to download. Each jar is still hashed again right before it is loaded, one at a time.
+- The first check of the hub plugin jars runs on four threads while the core plugins load. It keeps the bytes it hashed, and plugins are loaded from the bytes that were verified, so each file is opened once. The jars stay in memory in compressed form.
+- Four threads open the hub plugins and then load their classes, following field, constructor and method types, without initializing them. Only the verified bytes are used.
 
 ## Measurements
 
@@ -43,12 +44,20 @@ The gains come from a separate fixture: real injector, configuration and plugin 
 | HTTP client | until both are done, seeding takes 1.5 s longer | 2076 ms | 1876 ms | 191 ms (179 to 216) |
 | Hub plugin jars | 120 plugins, files open normally | 1426 ms | 1409 ms | 31 ms (-13 to 90), no measurable change |
 | Hub plugin jars | 120 plugins, each jar open takes 10 ms longer | 5210 ms | 3956 ms | 1242 ms (1219 to 1292) |
+| Loading from verified bytes | 120 plugins of 42 classes, files open normally | 3496 ms | 3400 ms | 75 ms (1 to 144) |
+| Loading from verified bytes | the same, each jar open takes 10 ms longer | 6049 ms | 3440 ms | 2626 ms (2505 to 2736) |
+| Hub plugin classes | 120 plugins of 42 classes, 4 cores | 3321 ms | 2928 ms | 480 ms (347 to 546) |
+| Hub plugin classes | the same on 2 cores | 4471 ms | 4212 ms | 179 ms (98 to 310) |
 
 The overlay rows are 10 pairs, compared against `main` ([raw samples](../../benchmarks/results/startup-overlay-layers-fixture.txt)). With only the core plugins the gain is too small to measure. It grows quickly with the number of overlays that hub plugins add.
 
 The HTTP client rows run only those first steps, on a virtual display, with 14 pairs ([raw samples](../../benchmarks/results/startup-http-client-fixture.txt)). The splash screen shows much sooner, but startup itself gains little, because the first download still needs the finished client. An independent review also timed core plugin class loading, which now starts before the wait for the HTTP client. On 4 cores the splash screen showed 241 ms sooner and the classes were loaded 189 ms sooner.
 
 The jar rows compare against the manifest change alone ([raw samples](../../benchmarks/results/startup-hub-jars-fixture.txt)). The 10 ms is a simulation of a machine where opening files is slow, for example because a virus scanner checks them. It assumes that several files can be opened at once without slowing each other down, which was not checked on such a machine.
+
+The verified bytes rows compare against the background check alone, use larger synthetic plugins and also start them ([raw samples](../../benchmarks/results/startup-hub-memory-fixture.txt)). At normal speed, an independent review measured 222 ms (123 to 379) on 4 cores and nothing conclusive on 2.
+
+The class rows compare against loading from verified bytes ([raw samples](../../benchmarks/results/startup-hub-classes-fixture.txt)). The class count per plugin is a guess, and the saving grows with it. An independent review with a 768 MB heap measured 484 ms (290 to 541) on 4 cores and 246 ms (50 to 423) on 2.
 
 An independent review with its own fixture measured a smaller gain for class loading, 254 ms without a wait and 289 ms with one, on 4 cores. Expect 0.25 to 0.3 s. The manifest saving is bounded by how long the manifest takes to arrive.
 
@@ -60,14 +69,16 @@ An independent review with its own fixture measured a smaller gain for class loa
 | Item variation lookup on arrays | 18 ms (9 to 44) on Java 11 | Too small for the added code |
 | Class data sharing archive | On Java 17, 298 ms (273 to 306) off creating the core plugins and 157 ms (126 to 192) off starting them | Not something this repository can turn on. It needs a JVM flag from the launcher and a 49 MB archive rebuilt for each version. A dynamic archive does not cover hub plugins, which have their own class loaders |
 | Pack class files into a jar for development builds | No measurable change in starting core plugins, 20 ms (-1 to 70). With 1 ms added to each class file open, starting them takes 193 ms longer (163 to 212) and creating them 994 ms longer | Slow class file opens only affect development builds. Released clients load classes from jars ([raw samples](../../benchmarks/results/startup-class-files-and-cds-fixture.txt), 12 pairs) |
+| Load the classes which core plugins need to start in the background | 90 ms (9 to 115) if every class were already loaded, 12 ms (-29 to 95) for client classes alone | Starting core plugins is not dominated by class loading, and a list of classes would have to be maintained |
 | Windows' own random number generator for HTTPS | Not tried | It would skip the slow seeding, but it changes the source of randomness |
-| Also do the second check and the opening of hub jars ahead of time | 3.6 s instead of 1.2 s with slow file opens | Review showed that a jar overwritten after its check would load. Java reads classes from the file later, without checking it again |
+| Also do the second check and the opening of hub jars ahead of time | 3.6 s instead of 1.2 s with slow file opens | Replaced by loading plugins from the bytes that were verified |
 
 ## Correctness
 
 - All 60 lab outputs are identical to `main` without these changes.
 - The set of loaded plugins and the default settings are identical in the fixture.
 - Signature and hash checks are unchanged, and download errors surface at the same point.
+- Every one of the 19,033 entries of 63 library jars had the same contents and URL as with Java's own class loader.
 - New tests cover single use and errors of the prefetched manifest, plugin discovery, and that background loading never runs a static initializer.
 
 ## Limitations
@@ -75,4 +86,6 @@ An independent review with its own fixture measured a smaller gain for class loa
 - Real manifest latency and real download waits were not measured.
 - On 2 cores the reviewer could not show a gain from class loading.
 - On 2 cores the splash screen shows 171 ms sooner and core plugin classes are loaded 94 ms sooner, but the HTTP client may be ready slightly later (41 ms, inconclusive).
+- Keeping the jars in memory costs heap equal to their size, 32 MB for the 120 plugins of one real installation.
+- A hub plugin which casts a resource connection to `JarURLConnection`, or relies on a `Class-Path` in its manifest, would break. `new URL(resource, "/a.txt")` throws `MalformedURLException`. No real hub plugin was tried.
 - The fixture is not part of the lab yet.

@@ -26,7 +26,7 @@
 
 These are expectations from the tests above. Nobody has measured them in a running client yet.
 
-- **Logging in:** the loot tracker no longer blocks input while it loads a long history. The wait, about 0.3 s, moves to the first time you open its panel.
+- **Logging in:** the loot tracker no longer blocks input while it loads a long history. The work moves to the first time you open its panel, and is done there in short steps of about 30 ms at most.
 - **Starting up:** the splash screen appears sooner, and plugins load a little faster.
 - **Busy screens:** less work per frame with many highlights, clickboxes or info panels. Marked tiles gain most while the camera is still.
 - **High resolutions:** less work per frame with the GPU plugin on, most of all at 4K. Not on macOS, and this code has not run in a real client yet.
@@ -66,7 +66,7 @@ All numbers are against upstream RuneLite unless noted.
 | Hub plugins are checked in the background ([#29](https://github.com/alessandrorodi/runelite-perf/pull/29)) | 5210 to 3956 ms | Only when opening files is slow, here 10 ms extra per file. No measurable gain on a normal disk |
 | Plugin list is no longer rebuilt for every plugin ([#38](https://github.com/alessandrorodi/runelite-perf/pull/38)) | 1025 to 934 ms | 250 plugins. Inconclusive with 130 |
 | Overlay layers are sorted once ([#32](https://github.com/alessandrorodi/runelite-perf/pull/32)) | 148 to 29 ms | Adding 300 overlays. Too small to measure with only the core plugins |
-| Loot tracker panel is built when opened ([#36](https://github.com/alessandrorodi/runelite-perf/pull/36)) | 413 to 0.8 ms | 100 saved sources of 10 items each. The first opening then takes about 0.3 s |
+| Loot tracker panel is built when opened ([#36](https://github.com/alessandrorodi/runelite-perf/pull/36), [#41](https://github.com/alessandrorodi/runelite-perf/pull/41)) | 413 to 0.8 ms | 100 saved sources of 10 items each. The first opening then takes about 0.5 s, and blocks input for at most about 30 ms at a time |
 
 These come from separate tests with a mocked game client, so they cannot be added up. Details: [startup](docs/experiments/startup.md), [plugin list](docs/experiments/plugin-list.md), [loot tracker](docs/experiments/loot-tracker-panel.md).
 
@@ -85,14 +85,17 @@ The same work also [fixed a settings cache that could return an outdated value](
 
 The dots beyond 16x are stress cases that a real session may never reach. The run covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), so later changes are not in it.
 
-A single step can get much faster while the whole frame barely changes. That is why the lab also times whole test frames:
+A faster step does not make the whole frame faster by as much. That is why the lab also times whole test frames.
+
+> [!WARNING]
+> **These frame numbers are being remeasured.** The lab drew whole frames and tile overlays without the clip area that the client always sets, so some of the faster drawing code never ran. The numbers below are probably too low. New ones will follow once they are measured and reviewed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/frames-dark.svg">
-  <img src="docs/charts/frames-light.svg" width="100%" alt="Speedup of whole test frames: idle 1.78x and crowd 1.14x are faster. Many overlays 1.10x, turning camera 1.00x and three crowd runs with extra garbage, 0.96x to 1.03x, are inconclusive.">
+  <img src="docs/charts/frames-light.svg" width="100%" alt="Speedup of whole test frames, being remeasured because of a lab setup error: idle 1.78x and crowd 1.14x are faster. Many overlays 1.10x, turning camera 1.00x and three crowd runs with extra garbage, 0.96x to 1.03x, are inconclusive.">
 </picture>
 
-The idle frame only drops from 0.08 to 0.05 ms, and the crowded one from 3.4 to 3.0 ms.
+In this run, the idle frame drops from 0.08 to 0.05 ms and the crowded one from 3.4 to 3.0 ms.
 
 ## How it is measured
 

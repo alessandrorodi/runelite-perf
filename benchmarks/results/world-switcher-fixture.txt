@@ -100,3 +100,34 @@ world 5 closed: refresh 4                                          longest    0.
 world 5 opening after a refresh                                    longest   55.1 second   22.1 total   77.3
 world 5 close                                                      longest    9.6 second    0.4 total   10.1
 world 5 opening again                                              longest   13.8 second    9.4 total   23.3
+# Final version (world2), 3 fresh JVMs, reads what the rows show when the list arrives:
+world2 1 closed: first list                                         longest    2.8 second    0.0 total    2.8
+world2 1 closed: refresh 1                                          longest    0.9 second    0.0 total    1.0
+world2 1 closed: refresh 2                                          longest    0.5 second    0.0 total    0.5
+world2 1 closed: refresh 3                                          longest    0.4 second    0.0 total    0.4
+world2 1 first opening                                              longest   76.3 second   53.1 total  130.8
+world2 1 close                                                      longest   14.5 second    1.5 total   16.7
+world2 1 closed: refresh 4                                          longest    0.3 second    0.1 total    0.4
+world2 1 opening after a refresh                                    longest   58.1 second   24.5 total   82.7
+world2 1 close                                                      longest   10.9 second    0.6 total   11.6
+world2 1 opening again                                              longest   16.3 second   15.8 total   32.2
+world2 2 closed: first list                                         longest    2.7 second    0.1 total    2.7
+world2 2 closed: refresh 1                                          longest    1.1 second    0.0 total    1.2
+world2 2 closed: refresh 2                                          longest    0.6 second    0.0 total    0.7
+world2 2 closed: refresh 3                                          longest    0.5 second    0.0 total    0.5
+world2 2 first opening                                              longest   76.3 second   49.6 total  127.3
+world2 2 close                                                      longest   12.3 second    1.4 total   14.3
+world2 2 closed: refresh 4                                          longest    0.4 second    0.0 total    0.5
+world2 2 opening after a refresh                                    longest   60.7 second   23.6 total   84.4
+world2 2 close                                                      longest   10.4 second    0.4 total   10.9
+world2 2 opening again                                              longest   14.9 second   10.5 total   25.4
+world2 3 closed: first list                                         longest    2.7 second    0.1 total    2.8
+world2 3 closed: refresh 1                                          longest    0.7 second    0.0 total    0.8
+world2 3 closed: refresh 2                                          longest    0.5 second    0.0 total    0.6
+world2 3 closed: refresh 3                                          longest    0.4 second    0.0 total    0.4
+world2 3 first opening                                              longest   73.0 second   47.6 total  122.2
+world2 3 close                                                      longest   15.9 second    1.6 total   18.0
+world2 3 closed: refresh 4                                          longest    0.5 second    0.0 total    0.5
+world2 3 opening after a refresh                                    longest   60.1 second   23.3 total   83.5
+world2 3 close                                                      longest    9.4 second    0.6 total   10.1
+world2 3 opening again                                              longest   15.3 second    9.9 total   25.2

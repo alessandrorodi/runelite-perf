@@ -1,6 +1,6 @@
 {
   "combined": {
-    "note": "The frame rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25. That version was slower right after launch, so its warmup is left out below; the entry of PR 25 has the current one.",
+    "note": "Whole frames and tile overlays have their own table below. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25. That version was slower right after launch, so its warmup is left out below; the entry of PR 25 has the current one. TilePolys with 100 tiles was run again with twice as many JVMs on a newer version, and came out unchanged (1.01x).",
     "results": [
       "2026-12-27-combined-frame.json",
       "2026-12-27-combined-shapes.json",
@@ -19,10 +19,11 @@
       "2026-12-27-combined-frame-warmup.json"
     ],
     "noise": [
-      "2026-12-27-noise-frame.json",
       "2026-12-27-noise-overlays.json",
       "2026-12-27-noise-shapes.json"
-    ]
+    ],
+    "left_out": "Frame|TileOverlay",
+    "warmup_rerun": "These workloads were run again on a newer version with 20 JVMs per side instead of 5. Tile highlights and moving tile markers were then faster than upstream in every window. Overlays that throw errors showed no clear difference in the first 0.1 seconds, and were faster after that."
   },
   "merged": [
     {
@@ -217,6 +218,26 @@
           }
         }
       ]
+    },
+    {
+      "title": "NPC outlines",
+      "pr": 26,
+      "against": "main",
+      "what": "The pixels around the edge of a model were checked one at a time. They are now combined 32 at a time.",
+      "per": "50 outlined NPCs",
+      "limits": "Measured against main at the time, where the outline code was the same as upstream's. A single outline saves only 10 to 22 µs, and models with many faces gain less. A see-through outline of a model that fills a 4K screen gains nothing at widths 4 and 10.",
+      "writeup": "docs/experiments/model-outlines.md",
+      "runs": [
+        {
+          "results": "model-outlines.json",
+          "benchmarks": {
+            "ModelOutlines.run[faces=600,feather=0,npcs=50,width=2]": "600 faces, width 2",
+            "ModelOutlines.run[faces=600,feather=0,npcs=50,width=4]": "600 faces, width 4",
+            "ModelOutlines.run[faces=600,feather=4,npcs=50,width=2]": "600 faces, width 2, feathered",
+            "ModelOutlines.run[faces=600,feather=4,npcs=50,width=4]": "600 faces, width 4, feathered"
+          }
+        }
+      ]
     }
   ],
   "rejected": [
@@ -243,6 +264,11 @@
       "link": "blob/main/docs/experiments/loot-tracker-panel.md"
     },
     {
+      "title": "Loot tracker panel built in short steps (PR 41)",
+      "why": "In a separate test with 100 saved sources of 10 items, the longest freeze when the panel is first opened is 30 ms instead of 232 ms. The last box appears later, after 458 ms instead of 315 ms.",
+      "link": "blob/main/benchmarks/results/loot-tracker-panel-open-fixture.txt"
+    },
+    {
       "title": "Plugin hub manifest downloaded during plugin loading (PR 9)",
       "why": "No measurable change in the lab, which has no network. A separate startup test with 120 hub plugins saved 93 ms with a server delay of 50 ms, and 508 ms with 500 ms.",
       "link": "blob/main/docs/experiments/startup.md"
@@ -251,6 +277,16 @@
       "title": "Plugin classes loaded in the background (PR 13)",
       "why": "No measurable change in the lab, which starts after the point where this helps. An independent test on 4 cores saved 0.25 to 0.3 s of startup.",
       "link": "blob/main/docs/experiments/startup.md"
+    },
+    {
+      "title": "Classes of plugin hub plugins loaded in the background (PR 31)",
+      "why": "In a separate startup test with 120 synthetic hub plugins, this saves about 0.48 s on 4 cores and 0.18 to 0.25 s on 2 cores. The test does not cover a full startup.",
+      "link": "blob/main/benchmarks/results/startup-hub-classes-fixture.txt"
+    },
+    {
+      "title": "Plugin hub plugins loaded from the bytes that were verified (PR 33)",
+      "why": "In the same kind of test, this saves 0.08 to 0.2 s on 4 cores at normal file speed. On 2 cores the result was inconclusive. It keeps the jars in memory, about 32 MB for 120 plugins.",
+      "link": "blob/main/benchmarks/results/startup-hub-memory-fixture.txt"
     },
     {
       "title": "HTTP client set up while the splash screen opens (PR 30)",
@@ -276,6 +312,23 @@
       "title": "Chat commands and hiscore lookups off the shared worker thread (PR 5)",
       "why": "A slow web request no longer holds up unrelated background tasks. It changes waiting time, which the lab does not measure.",
       "link": "pull/5"
+    },
+    {
+      "title": "Screenshots saved on their own thread (PR 39)",
+      "why": "In a separate test, another background task waited 0.24 ms instead of 191 ms at 1080p, and 0.20 ms instead of 761 ms at 4K. Saving a screenshot takes as long as before.",
+      "link": "blob/main/docs/experiments/screenshots.md"
     }
-  ]
+  ],
+  "frames": {
+    "note": "These rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. The gain costs memory: new objects per frame grow from 37 to 89 KB in the crowd scene, from 50 to 383 KB with a turning camera, and from 286 to 1,081 KB with many overlays. That gives the garbage collector more work. Correction: until 27 December 2026 this page showed lower numbers for them. The lab drew these workloads without the clip that the client always sets, and without one the merged code leaves shapes to Java's own rasterizer. So the new shape drawing was not timed. The lab now sets the clip for both versions. The version is also newer than in the table above, so not all of the difference comes from the correction.",
+    "results": [
+      "2026-12-27-frames.json",
+      "2026-12-27-frames-latency.json",
+      "2026-12-27-frames-tileoverlay.json"
+    ],
+    "warmup": [
+      "2026-12-27-frames-warmup.json",
+      "2026-12-27-frames-crowd-warmup.json"
+    ]
+  }
 }
