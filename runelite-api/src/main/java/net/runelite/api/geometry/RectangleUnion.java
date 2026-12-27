@@ -25,18 +25,19 @@
 package net.runelite.api.geometry;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RectangleUnion
 {
+	// largest y range to look up rows in a table for, instead of searching for them
+	private static final int MAX_ROW_TABLE = 4096;
+
 	private RectangleUnion()
 	{
 	}
@@ -51,365 +52,352 @@ public class RectangleUnion
 
 	/**
 	 * Returns a polygon representing the union of all of the passed rectangles.
-	 * the passed List will be modified
 	 */
 	@Nullable
-	public static Shapes<SimplePolygon> union(List<Rectangle> lefts)
+	public static Shapes<SimplePolygon> union(List<Rectangle> rectangles)
+	{
+		int count = rectangles.size();
+		int[] x1 = new int[count];
+		int[] y1 = new int[count];
+		int[] x2 = new int[count];
+		int[] y2 = new int[count];
+		for (int i = 0; i < count; i++)
+		{
+			Rectangle r = rectangles.get(i);
+			x1[i] = r.x1;
+			y1[i] = r.y1;
+			x2[i] = r.x2;
+			y2[i] = r.y2;
+		}
+		return union(x1, y1, x2, y2, count);
+	}
+
+	/**
+	 * Returns a polygon representing the union of the first {@code count} rectangles.
+	 * Rectangles without any height are ignored. The passed arrays will be modified.
+	 */
+	@Nullable
+	public static Shapes<SimplePolygon> union(int[] x1, int[] y1, int[] x2, int[] y2, int count)
 	{
 		// https://stackoverflow.com/a/35362615/2977136
-		if (lefts.size() == 0)
+		if (count == 0)
 		{
 			return null;
 		}
 
-		boolean trace = log.isTraceEnabled();
+		// Split the scan line into rows at every distinct y coordinate, so each rectangle covers whole rows
+		int[] rowY = toRows(y1, y2, count);
 
-		// Sort all of the rectangles so they are ordered by their left edge
-		lefts.sort(Comparator.comparingInt(Rectangle::getX1));
+		// Order the rectangles by their left edge, and again by their right edge. The order of rectangles
+		// sharing an edge decides which vertices are emitted, so both sorts have to be stable.
+		int[] scratch = new int[count];
+		int[] lefts = new int[count];
+		for (int i = 0; i < count; i++)
+		{
+			lefts[i] = i;
+		}
+		sort(x1, lefts, scratch);
+		int[] rights = lefts.clone();
+		sort(x2, rights, scratch);
+		int[] rank = scratch;
+		for (int i = 0; i < count; i++)
+		{
+			rank[rights[i]] = i;
+		}
 
-		// Again, but for the right edge
-		// this should be relatively fast if the rectangles are similar sizes because timsort deals with partially
-		// presorted data well
-		List<Rectangle> rights = new ArrayList<>(lefts);
-		rights.sort(Comparator.comparingInt(Rectangle::getX2));
-
-		// ranges of our scan line with how many rectangles it is occluding
-		Segments segments = new Segments();
-		Shapes<SimplePolygon> out = new Shapes<>(new ArrayList<>());
-		ChangingState cs = new ChangingState(out);
+		// For each row of the scan line, the last position in rights of any rectangle which has covered it
+		int[] coveredUntil = new int[rowY.length];
+		Arrays.fill(coveredUntil, -1);
+		Contours contours = new Contours(rowY);
 
 		// Walk a beam left to right, colliding with any vertical edges of rectangles
-		for (int l = 0, r = 0; ; )
+		for (int l = 0, r = 0; r < count; )
 		{
-			Rectangle lr = null, rr = null;
-			if (l < lefts.size())
+			int right = rights[r];
+			if (right == -1)
 			{
-				lr = lefts.get(l);
-			}
-			if (r < rights.size())
-			{
-				rr = rights.get(r);
-			}
-			if (lr == null && rr == null)
-			{
-				break;
+				r++;
+				continue;
 			}
 
-			// get the next edge, preferring + edges
-			Rectangle rect;
-			boolean remove = lr == null || (rr != null && rr.x2 < lr.x1);
-			if (remove)
+			// get the next edge, preferring left edges
+			int first = -1;
+			if (l < count && x1[lefts[l]] <= x2[right])
 			{
-				cs.delta = -1;
-				cs.x = rr.x2;
-				r++;
-				rect = rr;
+				int rect = lefts[l++];
+				int until = rank[rect];
+				int row = y1[rect];
+				int end = y2[rect];
+				while (row < end && coveredUntil[row] > until)
+				{
+					row++;
+				}
+				if (row >= end)
+				{
+					// Other rectangles cover all of this one until after it ends, so it has no visible edges
+					rights[until] = -1;
+					continue;
+				}
+
+				for (; row < end; row++)
+				{
+					int previous = coveredUntil[row];
+					if (previous < until)
+					{
+						coveredUntil[row] = until;
+					}
+					if (previous < r)
+					{
+						// this row wasn't covered
+						if (first == -1)
+						{
+							first = row;
+						}
+					}
+					else if (first != -1)
+					{
+						contours.edge(x1[rect], first, row);
+						first = -1;
+					}
+				}
+				if (first != -1)
+				{
+					contours.edge(x1[rect], first, end);
+				}
 			}
 			else
 			{
-				cs.delta = 1;
-				cs.x = lr.x1;
-				l++;
-				rect = lr;
-			}
-			if (trace)
-			{
-				log.trace("{}{}", remove ? "-" : "+", rect);
-			}
-
-			int y1 = rect.y1;
-			int y2 = rect.y2;
-
-			// Find or create the y1 edge
-			Segment n = segments.findLE(y1);
-			if (n == null)
-			{
-				n = segments.insertAfter(null, y1);
-			}
-			if (n.y != y1)
-			{
-				n = segments.insertAfter(n, y1);
-				n.value = n.previous.value;
-			}
-
-			for (; ; )
-			{
-				// create the y2 edge if the next edge is past
-				if (n.next == null || n.next.y > y2)
+				int end = y2[right];
+				for (int row = y1[right]; row < end; row++)
 				{
-					segments.insertAfter(n, y2);
-				}
-				cs.touch(n);
-				n = n.next;
-				if (n.y == y2)
-				{
-					cs.finish(n);
-
-					if (trace)
+					if (coveredUntil[row] == r)
 					{
-						for (Segment s = segments.first; s != null; s = s.next)
+						// this row is no longer covered
+						if (first == -1)
 						{
-							String chunk = "";
-							if (s.chunk != null)
-							{
-								chunk = (s.left ? ">" : "[") + System.identityHashCode(s.chunk) + (s.left ? "]" : "<");
-							}
-							log.trace("{} = {} {}", s.y, s.value, chunk);
+							first = row;
 						}
-						log.trace("");
 					}
-					break;
+					else if (first != -1)
+					{
+						contours.edge(x2[right], first, row);
+						first = -1;
+					}
 				}
+				if (first != -1)
+				{
+					contours.edge(x2[right], first, end);
+				}
+				r++;
 			}
 		}
 
-		assert segments.allZero();
-
-		return out;
+		return contours.out;
 	}
 
-	@RequiredArgsConstructor
-	private static class ChangingState
+	/**
+	 * Replace y coordinates with their position in the returned array of sorted distinct coordinates
+	 */
+	private static int[] toRows(int[] y1, int[] y2, int count)
 	{
-		final Shapes<SimplePolygon> out;
-
-		int x;
-		int delta;
-
-		Segment first;
-
-		void touch(Segment s)
+		int min = Integer.MAX_VALUE;
+		int max = Integer.MIN_VALUE;
+		for (int i = 0; i < count; i++)
 		{
-			int oldValue = s.value;
-			s.value += delta;
-			if (oldValue <= 0 ^ s.value <= 0)
-			{
-				if (first == null)
-				{
-					first = s;
-				}
-			}
-			else
-			{
-				finish(s);
-			}
+			min = Math.min(min, Math.min(y1[i], y2[i]));
+			max = Math.max(max, Math.max(y1[i], y2[i]));
 		}
 
-		void finish(Segment s)
+		if ((long) max - min >= MAX_ROW_TABLE)
 		{
-			if (first == null)
+			int[] sorted = IntStream.concat(Arrays.stream(y1, 0, count), Arrays.stream(y2, 0, count))
+				.sorted()
+				.distinct()
+				.toArray();
+			for (int i = 0; i < count; i++)
 			{
-				return;
+				y1[i] = Arrays.binarySearch(sorted, y1[i]);
+				y2[i] = Arrays.binarySearch(sorted, y2[i]);
 			}
+			return sorted;
+		}
 
-			if (first.chunk != null && s.chunk != null)
+		int[] rowOf = new int[max - min + 1];
+		for (int i = 0; i < count; i++)
+		{
+			rowOf[y1[i] - min] = 1;
+			rowOf[y2[i] - min] = 1;
+		}
+		int rows = 0;
+		int[] rowY = new int[rowOf.length];
+		for (int i = 0; i < rowOf.length; i++)
+		{
+			if (rowOf[i] != 0)
 			{
-				push(first);
-				push(s);
+				rowOf[i] = rows;
+				rowY[rows++] = min + i;
+			}
+		}
+		for (int i = 0; i < count; i++)
+		{
+			y1[i] = rowOf[y1[i] - min];
+			y2[i] = rowOf[y2[i] - min];
+		}
+		return rowY;
+	}
 
-				if (first.chunk == s.chunk)
+	/**
+	 * Stable radix sort of the indices in {@code order} by their key
+	 */
+	private static void sort(int[] keys, int[] order, int[] scratch)
+	{
+		int min = Integer.MAX_VALUE;
+		int max = Integer.MIN_VALUE;
+		for (int i : order)
+		{
+			min = Math.min(min, keys[i]);
+			max = Math.max(max, keys[i]);
+		}
+
+		// treated as unsigned, since it can overflow
+		int range = max - min;
+		int[] offsets = new int[257];
+		for (int shift = 0; shift < Integer.SIZE && range >>> shift != 0; shift += 8)
+		{
+			Arrays.fill(offsets, 0);
+			for (int i : order)
+			{
+				offsets[(keys[i] - min >>> shift & 0xff) + 1]++;
+			}
+			for (int i = 1; i < offsets.length; i++)
+			{
+				offsets[i] += offsets[i - 1];
+			}
+			for (int i : order)
+			{
+				scratch[offsets[keys[i] - min >>> shift & 0xff]++] = i;
+			}
+			System.arraycopy(scratch, 0, order, 0, order.length);
+		}
+	}
+
+	/**
+	 * Joins vertical edges into closed polygons
+	 */
+	private static class Contours
+	{
+		final Shapes<SimplePolygon> out = new Shapes<>(new ArrayList<>());
+
+		final int[] rowY;
+		// the unfinished polygon with an end at the top of each row, and which end that is
+		final Chunk[] chunks;
+		final boolean[] left;
+
+		Contours(int[] rowY)
+		{
+			this.rowY = rowY;
+			this.chunks = new Chunk[rowY.length];
+			this.left = new boolean[rowY.length];
+		}
+
+		/**
+		 * Add a vertical edge between the tops of two rows
+		 */
+		void edge(int x, int a, int b)
+		{
+			Chunk ca = chunks[a];
+			Chunk cb = chunks[b];
+			if (ca != null && cb != null)
+			{
+				push(x, a);
+				push(x, b);
+				chunks[a] = null;
+				chunks[b] = null;
+
+				if (ca == cb)
 				{
-					Chunk c = first.chunk;
-					first.chunk = null;
-					s.chunk = null;
-					c.left = null;
-					c.right = null;
-					out.getShapes().add(c);
+					out.getShapes().add(ca);
 				}
 				else
 				{
-					Chunk leftChunk, rightChunk;
-					if (!s.left)
-					{
-						leftChunk = s.chunk;
-						rightChunk = first.chunk;
-					}
-					else
-					{
-						leftChunk = first.chunk;
-						rightChunk = s.chunk;
-					}
-
-					log.trace("Joining {} onto {}", System.identityHashCode(rightChunk), System.identityHashCode(leftChunk));
-					if (first.left == s.left)
-					{
-						log.trace("reverse");
-						if (first.left)
-						{
-							leftChunk.reverse();
-						}
-						else
-						{
-							rightChunk.reverse();
-						}
-					}
-					log.trace("{} {}", first.y, s.y);
-					rightChunk.appendTo(leftChunk);
-
-					first.chunk = null;
-					s.chunk = null;
-					leftChunk.right.chunk = null;
-					rightChunk.left.chunk = null;
-					leftChunk.right = rightChunk.right;
-					leftChunk.left.chunk = leftChunk;
-					leftChunk.right.chunk = leftChunk;
+					join(a, ca, b, cb);
 				}
 			}
-			else if (first.chunk == null && s.chunk == null)
+			else if (ca == null && cb == null)
 			{
-				first.chunk = new Chunk();
-				first.chunk.right = first;
-				first.left = false;
-				s.chunk = first.chunk;
-				first.chunk.left = s;
-				s.left = true;
-
-				push(first);
-				push(s);
+				Chunk c = new Chunk();
+				attach(c, a, false);
+				attach(c, b, true);
+				push(x, a);
+				push(x, b);
 			}
-			else if (first.chunk == null)
+			else if (ca == null)
 			{
-				push(s);
-				move(first, s);
-				push(first);
+				push(x, b);
+				chunks[b] = null;
+				attach(cb, a, left[b]);
+				push(x, a);
 			}
 			else
 			{
-				push(first);
-				move(s, first);
-				push(s);
+				push(x, a);
+				chunks[a] = null;
+				attach(ca, b, left[a]);
+				push(x, b);
 			}
-
-			first = null;
 		}
 
-		private void move(Segment dst, Segment src)
+		private void join(int a, Chunk ca, int b, Chunk cb)
 		{
-			dst.chunk = src.chunk;
-			dst.left = src.left;
-			src.chunk = null;
-			if (dst.left)
+			Chunk leftChunk = left[b] ? ca : cb;
+			Chunk rightChunk = left[b] ? cb : ca;
+			if (left[a] == left[b])
 			{
-				assert dst.chunk.left == src;
-				dst.chunk.left = dst;
+				(left[a] ? leftChunk : rightChunk).reverse();
+			}
+			rightChunk.appendTo(leftChunk);
+			attach(leftChunk, leftChunk.leftRow, true);
+			attach(leftChunk, rightChunk.rightRow, false);
+		}
+
+		private void attach(Chunk chunk, int row, boolean isLeft)
+		{
+			chunks[row] = chunk;
+			left[row] = isLeft;
+			if (isLeft)
+			{
+				chunk.leftRow = row;
 			}
 			else
 			{
-				assert dst.chunk.right == src;
-				dst.chunk.right = dst;
+				chunk.rightRow = row;
 			}
 		}
 
-		private void push(Segment s)
+		private void push(int x, int row)
 		{
-			if (s.left)
+			if (left[row])
 			{
-				s.chunk.pushLeft(x, s.y);
-				assert s.chunk.left == s;
+				chunks[row].pushLeft(x, rowY[row]);
 			}
 			else
 			{
-				s.chunk.pushRight(x, s.y);
-				assert s.chunk.right == s;
+				chunks[row].pushRight(x, rowY[row]);
 			}
-		}
-	}
-
-	@NoArgsConstructor
-	private static class Segment
-	{
-		Segment next, previous;
-
-		Chunk chunk;
-		boolean left;
-		int y;
-		int value;
-	}
-
-	@NoArgsConstructor
-	private static class Segments
-	{
-		Segment first;
-
-		Segment findLE(int y)
-		{
-			Segment s = first;
-			if (s == null || s.y > y)
-			{
-				return null;
-			}
-			for (; ; )
-			{
-				if (s.y == y)
-				{
-					return s;
-				}
-
-				Segment n = s.next;
-				if (n == null || n.y > y)
-				{
-					return s;
-				}
-
-				s = n;
-			}
-		}
-
-		Segment insertAfter(Segment before, int y)
-		{
-			Segment n = new Segment();
-			n.y = y;
-			if (before != null)
-			{
-				if (before.next != null)
-				{
-					n.next = before.next;
-					n.next.previous = n;
-				}
-				n.value = before.value;
-				before.next = n;
-				n.previous = before;
-			}
-			else
-			{
-				if (first != null)
-				{
-					n.next = first;
-					first.previous = n;
-				}
-				first = n;
-			}
-			return n;
-		}
-
-		boolean allZero()
-		{
-			for (Segment s = first; s != null; s = s.next)
-			{
-				if (s.value != 0 || s.chunk != null)
-				{
-					return false;
-				}
-			}
-			return true;
 		}
 	}
 
 	private static class Chunk extends SimplePolygon
 	{
-		Segment left, right;
+		int leftRow, rightRow;
 
 		@Override
 		public void reverse()
 		{
 			super.reverse();
-			assert right.left == false;
-			assert left.left == true;
-			Segment tr = left;
-			left = right;
-			right = tr;
-			right.left = false;
-			left.left = true;
+			int row = leftRow;
+			leftRow = rightRow;
+			rightRow = row;
 		}
 	}
 }
