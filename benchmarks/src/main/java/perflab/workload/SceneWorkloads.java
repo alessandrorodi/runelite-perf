@@ -42,6 +42,7 @@ import net.runelite.api.Perspective;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldArea;
+import net.runelite.api.model.Jarvis;
 import net.runelite.client.ui.overlay.OverlayUtil;
 import net.runelite.client.ui.overlay.outline.ModelOutlineRenderer;
 import perflab.sim.Reflect;
@@ -210,6 +211,99 @@ public final class SceneWorkloads
 			}
 			return shapes;
 		};
+	}
+
+	/**
+	 * Project {@code count} models and wrap each in its convex hull, as the client does for the
+	 * default highlight of NPCs and objects.
+	 */
+	public static Workload hulls(int count, int faces, boolean gpu)
+	{
+		SimClient client = SimClient.create(1920, 1080, gpu);
+		WorldView wv = client.getTopLevelWorldView();
+		LocalPoint[] points = points(wv, count, 5);
+		SimModel model = SimModel.create(faces, 1);
+		return step ->
+		{
+			client.view(step, CAMERA_STEP);
+			model.animate(step);
+			Shape[] shapes = new Shape[count];
+			for (int i = 0; i < count; i++)
+			{
+				shapes[i] = hull(client, wv, model, points[i], i * 131 & 2047);
+			}
+			return shapes;
+		};
+	}
+
+	/**
+	 * Highlight {@code count} NPCs, which move with the camera every {@code still} frames: compute a shape for each and draw it
+	 * the way OverlayRenderer does, antialiased and clipped to the canvas, onto the premultiplied
+	 * interface layer of the GPU plugin.
+	 */
+	public static Workload highlights(int count, int faces, String kind, int still)
+	{
+		SimClient client = SimClient.create(1920, 1080, true);
+		WorldView wv = client.getTopLevelWorldView();
+		LocalPoint[] points = points(wv, count, 5);
+		SimModel model = SimModel.create(faces, 1);
+		BufferedImage image = new BufferedImage(1920, 1080, BufferedImage.TYPE_INT_ARGB_PRE);
+		int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+		Rectangle canvas = new Rectangle(0, 0, 1920, 1080);
+		Rectangle[] drawn = new Rectangle[count];
+		Color color = Color.CYAN;
+		Color fill = new Color(0, 255, 255, 20);
+		Stroke stroke = new BasicStroke(2);
+		return step ->
+		{
+			client.view(step / still, CAMERA_STEP);
+			model.animate(step / still);
+			// clear only what was drawn, or that would take longer than drawing
+			for (Rectangle r : drawn)
+			{
+				for (int y = r == null ? 0 : r.y; r != null && y < r.y + r.height; y++)
+				{
+					Arrays.fill(pixels, y * 1920 + r.x, y * 1920 + r.x + r.width, 0);
+				}
+			}
+			Graphics2D g = Canvas.graphics(image);
+			g.setClip(canvas);
+			for (int i = 0; i < count; i++)
+			{
+				Shape shape;
+				switch (kind)
+				{
+					case "tile":
+						shape = Perspective.getCanvasTilePoly(client, points[i]);
+						break;
+					case "clickbox":
+						shape = Perspective.getClickbox(client, wv, model, i * 131 & 2047, points[i].getX(), points[i].getY(), -20);
+						break;
+					default:
+						shape = hull(client, wv, model, points[i], i * 131 & 2047);
+				}
+				drawn[i] = null;
+				if (shape != null)
+				{
+					Rectangle bounds = shape.getBounds();
+					bounds.grow(12, 12);
+					drawn[i] = bounds.intersects(canvas) ? bounds.intersection(canvas) : null;
+					OverlayUtil.renderPolygon(g, shape, color, fill, stroke);
+				}
+			}
+			g.dispose();
+			return image;
+		};
+	}
+
+	private static Shape hull(SimClient client, WorldView wv, SimModel model, LocalPoint at, int orientation)
+	{
+		int vertices = model.getVerticesCount();
+		int[] x = new int[vertices];
+		int[] y = new int[vertices];
+		Perspective.modelToCanvas(client, wv, vertices, at.getX(), at.getY(), -20, orientation,
+			model.getVerticesX(), model.getVerticesZ(), model.getVerticesY(), x, y);
+		return Jarvis.convexHull(x, y);
 	}
 
 	/**
