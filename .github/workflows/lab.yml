@@ -3,6 +3,9 @@ name: Performance lab
 on:
   pull_request:
     branches: [ main ]
+  # Upstream against everything merged so far
+  push:
+    branches: [ main ]
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
@@ -36,12 +39,14 @@ jobs:
         env:
           BASELINE: ${{ github.event.pull_request.base.sha || inputs.baseline || 'origin/master' }}
           CANDIDATE: ${{ github.event.pull_request.head.sha || inputs.candidate || 'origin/main' }}
+          EVENT: ${{ github.event_name }}
         run: |
           baseline=$(git rev-parse --verify "$BASELINE^{commit}")
           candidate=$(git rev-parse --verify "$CANDIDATE^{commit}")
-          # Time only when RuneLite code differs. Identical code would just measure noise.
+          # A pull request that leaves RuneLite code alone has nothing to time. On main, identical
+          # code still runs, because it shows how much noise to expect.
           client=true
-          if git diff --quiet "$baseline" "$candidate" -- runelite-client runelite-api; then client=false; fi
+          if [ "$EVENT" = pull_request ] && git diff --quiet "$baseline" "$candidate" -- runelite-client runelite-api; then client=false; fi
           { echo "baseline=$baseline"; echo "candidate=$candidate"; echo "client=$client"; } >> "$GITHUB_OUTPUT"
 
   smoke:
