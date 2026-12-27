@@ -144,11 +144,16 @@ def label_of(key):
     return words + (f" ({params})" if params else "")
 
 
+def left_out(entry, key):
+    """Whether a workload of a run was measured wrongly, and is shown from a newer run instead."""
+    return "left_out" in entry and re.match(entry["left_out"], key) is not None
+
+
 def combined(entry):
     files = [(p, load(p)) for p in entry["results"]]
     shas = {(d["variants"]["baseline"]["sha"], d["variants"]["candidate"]["sha"]) for _, d in files}
     assert len(shas) == 1, "a combined run must compare the same two versions throughout"
-    records = {k: r for _, d in files for k, r in d["results"].items()}
+    records = {k: r for _, d in files for k, r in d["results"].items() if not left_out(entry, k)}
     # Clear results first, then by time saved, because the largest ratios belong to operations that hardly cost anything.
     order = sorted(records, key=lambda k: (
         records[k]["verdict"] not in ("faster", "slower"),
@@ -158,14 +163,11 @@ def combined(entry):
                     (("faster", "faster"), ("slower", "slower"), ("same", "unchanged"), ("inconclusive", "no clear difference")))
     sha = files[0][1]["variants"]["candidate"]["sha"]
     small = [label_of(k) for k in order if records[k]["verdict"] != "slower" and (records[k]["ci95"] or [1, 1])[1] < 1]
-    # Workloads with a known measurement error stay visible, but say so in every row.
-    suspect = {k for k in records if re.match(entry["suspect"]["benchmarks"], k)} if "suspect" in entry else set()
-    warning = f'<p class="limit"><b>{len(suspect)} rows are out of date:</b> {esc(entry["suspect"]["why"])}</p>' if suspect else ""
     leaning = f" Not counted as slower, but with an interval entirely below 1: {esc('; '.join(small))}." if small else ""
     return (f'<p>Upstream against <a href="{REPO}/commit/{sha}"><code>{sha[:9]}</code></a>, ordered by time saved per call. {esc(entry["note"])}</p>'
-            + warning + f'<div class="tally">{tally}</div>'
-            + f'<p>Faster or slower means that the whole interval is more than 3% away from no change.{leaning}</p>' + table([row(records[k], label_of(k) + (" [being remeasured]" if k in suspect else "")) for k in order])
-            + source(files[0][1], files[0][0]) + noise(entry.get("noise", []), records) + warmup(entry.get("warmup", []), shas, entry.get("suspect")))
+            + f'<div class="tally">{tally}</div>'
+            + f'<p>Faster or slower means that the whole interval is more than 3% away from no change.{leaning}</p>' + table([row(records[k], label_of(k)) for k in order])
+            + source(files[0][1], files[0][0]) + noise(entry.get("noise", []), records) + warmup(entry.get("warmup", []), shas, entry))
 
 
 def noise(paths, records):
@@ -176,32 +178,36 @@ def noise(paths, records):
     results = list(checked.values())
     gains = [k for k, r in records.items() if r["verdict"] == "faster"]
     unchecked = sum(k not in checked for k in gains)
+    rest = f"{unchecked} of the {len(gains)} gains above are in workloads that have not had this check yet." if unchecked else "Every gain above is in one of them."
     wrong = sum(r["verdict"] in ("faster", "slower") for r in results)
     most = max(max(r["speedup"], 1 / r["speedup"]) for r in results) - 1
     links = ", ".join(f'<a href="{REPO}/blob/main/benchmarks/results/{esc(p)}">{i}</a>' for i, p in enumerate(paths, 1))
     return (f"<h3>How much of this is noise</h3><p>Upstream was also compared with itself on {len(results)} of these workloads. "
             f"The two sides differed by at most {100 * most:.1f}%, and {wrong or 'none'} of them was called faster or slower. "
-            f"{unchecked} of the {len(gains)} gains above are in workloads that have not had this check yet.</p>"
+            f"{rest}</p>"
             f'<p class="source">Raw data: {links}</p>')
 
 
-def warmup(paths, shas, suspect=None):
+def warmup(paths, shas, entry):
     """Where the merged code is slower than upstream before the JVM has compiled it."""
     if not paths:
         return ""
     files = [(p, load(p)) for p in paths]
     assert {(d["variants"]["baseline"]["sha"], d["variants"]["candidate"]["sha"]) for _, d in files} == shas, \
         "the warmup must compare the same two versions as the combined run"
-    records = {k: r for _, d in files for k, r in d["results"].items()}
+    records = {k: r for _, d in files for k, r in d["results"].items() if not left_out(entry, k)}
     # The verdict "slower" needs an interval that lies more than 3% below 1. Show weaker signs of a slowdown too.
     windows = [(k, r["unit"], w) for k, r in sorted(records.items()) for w in r["windows"]]
     doubtful = [(k, u, w) for k, u, w in windows if w["ci95"][1] < 1 or w["speedup"] < 0.85]
     below = sum(w["ci95"][1] < 1 for _, _, w in doubtful)
     rows = [row(dict(w, unit=u, baseline={"mean": w["baseline"]}, candidate={"mean": w["candidate"]}),
-                f'{label_of(k)}, {w["start"]:g} to {w["end"]:g} s' + (" [being remeasured]" if suspect and re.match(suspect["benchmarks"], k) else "")) for k, u, w in doubtful]
+                f'{label_of(k)}, {w["start"]:g} to {w["end"]:g} s') for k, u, w in doubtful]
     text = (f"The first four seconds of a fresh JVM were compared for {len(records)} workloads, each cut into six windows. "
-            f"In {below} of the {len(windows)} windows the whole interval lies below 1, so upstream may be faster there. By chance alone, about five would look like that. "
-            f"Another {len(doubtful) - below} came out more than 15% slower, but with too much noise for a verdict. All of them are listed here.")
+            f"In {below} of the {len(windows)} windows the whole interval lies below 1, so upstream may be faster there. By chance alone, about {len(windows) / 40:.0f} would look like that. "
+            f"Another {len(doubtful) - below} came out more than 15% slower, but with too much noise for a verdict. All of them are listed here.") if doubtful else (
+        f"The first four seconds of a fresh JVM were compared for {len(records)} workloads, each cut into six windows. "
+        f"{sum(w['verdict'] == 'faster' for _, _, w in windows)} of the {len(windows)} windows are faster than upstream, and none leans slower.")
+    text = esc(text) + (f" {esc(entry['warmup_rerun'])}" if "warmup_rerun" in entry else "")
     return f"<h3>Right after launch</h3><p>{text}</p>" + (table(rows) if rows else "") + source(files[0][1], files[0][0])
 
 
@@ -210,6 +216,8 @@ def main():
         catalog = json.load(fh)
     merged = "".join(change(e) for e in catalog["merged"]) or "<p>No optimization has been merged yet.</p>"
     whole = combined(catalog["combined"]) if catalog.get("combined") else "<p>Not measured yet.</p>"
+    if catalog.get("frames"):
+        whole += f"<h3>Whole frames</h3>{combined(catalog['frames'])}"
     rejected = "".join(f'<li><b>{esc(r["title"])}.</b> {esc(r["why"])} <a href="{REPO}/{esc(r["link"])}">Details</a></li>'
                        for r in catalog["rejected"])
     unmeasured = "".join(f'<li><b>{esc(r["title"])}.</b> {esc(r["why"])} <a href="{REPO}/{esc(r["link"])}">Details</a></li>'
