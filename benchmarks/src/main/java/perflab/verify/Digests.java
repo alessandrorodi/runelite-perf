@@ -153,7 +153,8 @@ public final class Digests
 		if (value instanceof BufferedImage)
 		{
 			BufferedImage image = (BufferedImage) value;
-			int[] pixels = image.getRaster().getDataBuffer() instanceof DataBufferInt
+			// opaque images have an unused byte in each pixel, which Java2D fills inconsistently
+			int[] pixels = image.getType() != BufferedImage.TYPE_INT_RGB && image.getRaster().getDataBuffer() instanceof DataBufferInt
 				? ((DataBufferInt) image.getRaster().getDataBuffer()).getData()
 				: image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
 			ByteBuffer bytes = ByteBuffer.allocate(pixels.length * 4 + 8);
