@@ -27,7 +27,6 @@ THEMES = {
 WIDTH = 800
 
 GROUPS = [  # label, prefixes of the benchmark names
-    ("Whole test frames", "Frame"),
     ("Reading settings", "ConfigReads"),
     ("Matching NPC names", "NameMatching"),
     ("Clickbox outlines", "Clickboxes"),
@@ -39,7 +38,7 @@ GROUPS = [  # label, prefixes of the benchmark names
     ("Overlay panels", "OverlayPanels"),
     ("Plugin loading", "Startup"),
     ("Model outlines", "ModelOutlines"),
-    ("Tile shapes and paths", ("TileOverlay", "TilePolys", "Pathing")),
+    ("Tile shapes and paths", ("TilePolys", "Pathing")),
     ("Items, icons and numbers", ("ItemLookups", "IconOutline", "Quantities")),
     ("Events and callbacks", ("Event", "SchedulerTick", "ClientThreadDrain", "RenderCallbacks")),
 ]
@@ -107,15 +106,15 @@ def log_scale(low, high, left, right):
     return lambda v: left + (right - left) * math.log(v / low) / math.log(high / low)
 
 
-def combined():
-    """The same upstream-against-main run as on the results page."""
+def records_of(name):
+    """The same upstream-against-main runs as on the results page: "combined" or "frames"."""
     with open(os.path.join(HERE, "..", "..", "site", "catalog.json")) as fh:
-        files = json.load(fh)["combined"]["results"]
-    return {k: r for path in files for k, r in page.load(path)["results"].items()}
+        entry = json.load(fh)[name]
+    return {k: r for path in entry["results"] for k, r in page.load(path)["results"].items() if not page.left_out(entry, k)}
 
 
 def benchmarks(theme):
-    records = combined()
+    records = records_of("combined")
     count = {v: sum(r["verdict"] == v for r in records.values()) for v in ("faster", "slower", "same", "inconclusive")}
     assert not count["slower"] and not count["same"], "the legend has no mark for these verdicts"
     summary = f'{len(records)} benchmarks: {count["faster"]} faster, 0 slower, {count["inconclusive"]} inconclusive'
@@ -148,14 +147,14 @@ def benchmarks(theme):
 
 
 def frames(theme):
-    records = combined()
-    chart = Chart(theme, "Whole test frames, being remeasured",
+    records = records_of("frames")
+    chart = Chart(theme, "Whole test frames",
                   "Speedup with its 95% interval. No game logic and no GPU, so this is not FPS.",
                   "Speedup of whole synthetic frames with 95% intervals")
     chart.verdicts(0, 90)
-    at = log_scale(0.8, 2.2, 245, 715)
+    at = log_scale(0.9, 2.9, 245, 715)
     top, step = 112, 40
-    chart.speedup_axis([0.8, 1, 1.25, 1.5, 2], at, top, top + step * len(FRAMES))
+    chart.speedup_axis([1, 1.25, 1.5, 2, 2.5], at, top, top + step * len(FRAMES))
     for i, (label, key) in enumerate(FRAMES):
         r, y = records[key], top + step * (i + 0.5)
         clear = r["verdict"] == "faster"
@@ -192,7 +191,7 @@ def loot_login():
 
 def measured():
     """Every before and after in milliseconds that the graphics show."""
-    records = combined()
+    records = records_of("combined")
 
     def pair(record):
         to_ms = page.SECONDS[record["unit"]] * 1000

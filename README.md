@@ -76,26 +76,32 @@ The same work also [fixed a settings cache that could return an outdated value](
 
 </details>
 
-## All 83 benchmarks
+## All benchmarks
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmarks-dark.svg">
-  <img src="docs/charts/benchmarks-light.svg" width="100%" alt="83 benchmarks against upstream RuneLite: 41 are faster, none is slower and 42 are inconclusive. The gains lie between 1.1x and 61x. Five of seven whole test frames are inconclusive, and so are all benchmarks of plugin loading, model outlines, tile shapes, items and events.">
+  <img src="docs/charts/benchmarks-light.svg" width="100%" alt="74 benchmarks against upstream RuneLite: 39 are faster, none is slower and 35 are inconclusive. The gains lie between 1.2x and 61x. All benchmarks of plugin loading, model outlines, tile shapes, items and events are inconclusive.">
 </picture>
 
 The dots beyond 16x are stress cases that a real session may never reach. The run covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), so later changes are not in it.
 
-A faster step does not make the whole frame faster by as much. That is why the lab also times whole test frames.
-
-> [!WARNING]
-> **These frame numbers are being remeasured.** The lab drew whole frames and tile overlays without the clip area that the client always sets, so some of the faster drawing code never ran. The numbers below are probably too low. New ones will follow once they are measured and reviewed.
+A faster step does not make the whole frame faster by as much. That is why the lab also times whole test frames, here with `main` at [`7fcdc468`](https://github.com/alessandrorodi/runelite-perf/commit/7fcdc4682b227cbee1db8e3754e88eaefba6a211):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/frames-dark.svg">
-  <img src="docs/charts/frames-light.svg" width="100%" alt="Speedup of whole test frames, being remeasured because of a lab setup error: idle 1.78x and crowd 1.14x are faster. Many overlays 1.10x, turning camera 1.00x and three crowd runs with extra garbage, 0.96x to 1.03x, are inconclusive.">
+  <img src="docs/charts/frames-light.svg" width="100%" alt="Speedup of whole test frames, all faster than upstream: idle 2.44x, crowd 1.43x, many overlays 1.33x, turning camera 1.42x, and three crowd runs with extra garbage 1.45x to 1.51x.">
 </picture>
 
-In this run, the idle frame drops from 0.08 to 0.05 ms and the crowded one from 3.4 to 3.0 ms.
+The gain costs memory. Each frame creates more short-lived objects, which gives the garbage collector more work:
+
+| Test frame | Time per frame | New objects per frame |
+|---|--:|--:|
+| Idle | 0.07 to 0.03 ms | 8 to 10 KB |
+| Crowd | 2.9 to 2.1 ms | 37 to 89 KB |
+| Turning camera | 4.6 to 3.2 ms | 50 to 383 KB |
+| Many overlays | 8.5 to 6.4 ms | 286 to 1,081 KB |
+
+A second run of the crowd frames with extra garbage, done for the review, came out slightly lower, at 1.38x to 1.44x. These numbers replace lower ones from before 27 December 2026, when the lab drew frames without the clip area that the client always sets.
 
 ## How it is measured
 
@@ -118,8 +124,8 @@ Some numbers come from tests outside the lab, and its output check does not cove
 <br>
 
 - **A verdict needs a margin.** "Faster" means the whole 95% interval lies more than 3% above upstream. "Inconclusive" means the run cannot tell, not that nothing changed.
-- **The noise is checked.** Upstream compared with itself on 27 of the 83 benchmarks came out at most 8.9% apart, and none was called faster or slower. Model upload, overlay rendering and settings have not had this check yet, and they hold 22 of the 41 gains.
-- **The first seconds count.** 35 benchmarks were also timed during the first four seconds of a fresh JVM, in six time windows each. The lab called 154 of the 210 windows faster and none slower. The first half second is noisy: some moving tiles, whole frames and failing overlays looked slower there, without a clear result. The first version of the model upload was clearly slower, which is why it was replaced.
+- **The noise is checked.** Upstream compared with itself on 20 of the 74 benchmarks above came out at most 8.9% apart, and none was called faster or slower. Model upload, overlay rendering and settings have not had this check yet, and they hold 22 of the 39 gains. The whole test frames were checked only before their correction.
+- **The first seconds count.** 31 of these benchmarks were also timed during the first four seconds of a fresh JVM, in six time windows each. The lab called 148 of the 186 windows faster and none slower. Moving tiles, tile highlights and failing overlays had looked slower at first, without a clear result, so they were timed again on a newer version with 20 JVMs per side instead of 5. The crowd, turning camera and many overlays frames were timed the same way. All were faster in every window, except failing overlays, which showed no clear difference in the first 0.1 seconds. The first version of the model upload was clearly slower, which is why it was replaced.
 - **The checks are checked.** `./lab selftest` plants bugs in RuneLite and expects the lab to notice each one. The output check only covers what the workloads exercise.
 - **Everything is synthetic.** Workloads are generated, and nothing starts a game client.
 
