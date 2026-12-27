@@ -30,6 +30,7 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -104,6 +105,40 @@ public final class InterfaceWorkloads
 		return step ->
 		{
 			draw(image, all);
+			return image;
+		};
+	}
+
+	/**
+	 * Render information panels the way OverlayRenderer does: antialiased, once per frame, onto the
+	 * premultiplied interface layer the GPU plugin clears each frame, or onto an opaque software-rendered scene.
+	 */
+	public static Workload overlayPanels(int panels, int lines, boolean gpu)
+	{
+		BufferedImage image = new BufferedImage(1920, 1080, gpu ? BufferedImage.TYPE_INT_ARGB_PRE : BufferedImage.TYPE_INT_RGB);
+		int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+		if (!gpu)
+		{
+			Random random = new Random(1);
+			for (int i = 0; i < pixels.length; i++)
+			{
+				pixels[i] = random.nextInt() & 0xffffff;
+			}
+		}
+		int[] background = pixels.clone();
+		List<PanelComponent> all = panels(panels, lines);
+		draw(image, all); // the first render only measures the children
+		int rows = Math.min(1080, (10 + (panels + 9) / 10 * 200)) * 1920;
+		return step ->
+		{
+			System.arraycopy(background, 0, pixels, 0, rows);
+			Graphics2D g = Canvas.graphics(image);
+			g.setFont(FONT);
+			for (PanelComponent panel : all)
+			{
+				panel.render(g);
+			}
+			g.dispose();
 			return image;
 		};
 	}

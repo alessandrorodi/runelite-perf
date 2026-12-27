@@ -73,6 +73,8 @@ public final class Digests
 		all.put("outlines-wide", SceneWorkloads.outlines(5, 600, 20, 0));
 		all.put("pathing", SceneWorkloads.pathing(200));
 		all.put("static-panels", InterfaceWorkloads.staticPanels(20, 8));
+		all.put("overlay-panels-gpu", InterfaceWorkloads.overlayPanels(4, 6, true));
+		all.put("overlay-panels-software", InterfaceWorkloads.overlayPanels(4, 6, false));
 		all.put("name-matching", InterfaceWorkloads.nameMatching(100, 20));
 		all.put("quantities", InterfaceWorkloads.quantities(2000));
 		all.put("item-lookups", InterfaceWorkloads.itemLookups(20000));
