@@ -1,6 +1,6 @@
 # Persistently mapped interface buffer
 
-**Status:** in progress, awaiting review
+**Status:** accepted
 **Baseline:** `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
 **Result files:** [final class](../../benchmarks/results/2026-12-27-interface-buffer.json), [prototype and four threads](../../benchmarks/results/2026-12-27-gpu-offscreen.json)
 
@@ -55,7 +55,8 @@ plugin's own `InterfaceBuffer` class.
 The fallback costs the same as upstream: both intervals include 1.
 
 The file also holds a `gpu_ms` column for the uploads. It includes time the GPU spends waiting for the
-copy on the CPU, so it is not a saving in GPU work.
+copy on the CPU, so it is not a saving in GPU work. `outputs_identical` is false in both files because of the
+rejected scene variants. Every interface upload matched.
 
 ## Correctness
 
