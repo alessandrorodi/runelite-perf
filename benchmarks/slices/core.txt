@@ -1,0 +1,31 @@
+# Classes under test, compiled from each ref with everything they transitively need.
+# This slice builds from Maven Central alone.
+net.runelite.api.Perspective
+net.runelite.api.Client
+net.runelite.api.NPC
+net.runelite.api.Player
+net.runelite.api.MainBufferProvider
+net.runelite.api.coords.WorldArea
+net.runelite.api.coords.WorldPoint
+net.runelite.api.coords.LocalPoint
+net.runelite.api.events.BeforeRender
+net.runelite.api.events.ClientTick
+net.runelite.api.events.GameTick
+net.runelite.client.callback.ClientThread
+net.runelite.client.callback.RenderCallbackManager
+net.runelite.client.eventbus.EventBus
+net.runelite.client.game.ItemVariationMapping
+net.runelite.client.task.Scheduler
+net.runelite.client.ui.overlay.OverlayUtil
+net.runelite.client.ui.overlay.components.LineComponent
+net.runelite.client.ui.overlay.components.PanelComponent
+net.runelite.client.ui.overlay.outline.ModelOutlineRenderer
+net.runelite.client.util.ColorUtil
+net.runelite.client.util.ImageUtil
+net.runelite.client.util.QuantityFormatter
+net.runelite.client.util.Text
+net.runelite.client.util.WildcardMatcher
+
+# Non-Java files the classes above load at runtime.
+resource item_variations.json
+resource net/runelite/client/ui/runescape.ttf

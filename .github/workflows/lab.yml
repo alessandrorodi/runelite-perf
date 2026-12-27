@@ -1,0 +1,97 @@
+name: Performance lab
+
+on:
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Ref to compare against
+        default: origin/master
+      candidate:
+        description: Ref to test
+        default: origin/main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refs:
+    runs-on: ubuntu-24.04
+    outputs:
+      baseline: ${{ steps.pick.outputs.baseline }}
+      candidate: ${{ steps.pick.outputs.candidate }}
+      client: ${{ steps.pick.outputs.client }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          BASELINE: ${{ github.event.pull_request.base.sha || inputs.baseline || 'origin/master' }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha || inputs.candidate || 'origin/main' }}
+        run: |
+          baseline=$(git rev-parse --verify "$BASELINE^{commit}")
+          candidate=$(git rev-parse --verify "$CANDIDATE^{commit}")
+          # Time only when RuneLite code differs. Identical code would just measure noise.
+          client=true
+          if git diff --quiet "$baseline" "$candidate" -- runelite-client runelite-api; then client=false; fi
+          { echo "baseline=$baseline"; echo "candidate=$candidate"; echo "client=$client"; } >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: refs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 11
+      - name: Check that outputs match and every benchmark runs
+        working-directory: benchmarks
+        run: |
+          ./lab compare --profile smoke --repo "$GITHUB_WORKSPACE" \
+            --baseline '${{ needs.refs.outputs.baseline }}' --candidate '${{ needs.refs.outputs.candidate }}'
+
+  compare:
+    needs: [ refs, smoke ]
+    if: needs.refs.outputs.client == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each shard times both refs on its own machine, so its ratios stand alone.
+        include:
+          - { shard: events, only: 'bench\.(Event|Scheduler|ClientThread|RenderCallbacks)' }
+          - { shard: scene, only: 'bench\.(Tile|Clickboxes|ModelOutlines|Pathing)' }
+          - { shard: interface, only: 'bench\.(StaticPanels|NameMatching|Quantities|ItemLookups|IconOutline)' }
+          - { shard: frame, only: 'bench\.Frame' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 11
+      - name: Compare
+        working-directory: benchmarks
+        run: |
+          ./lab compare --repo "$GITHUB_WORKSPACE" --only '${{ matrix.only }}' --out "work/${{ matrix.shard }}" \
+            --baseline '${{ needs.refs.outputs.baseline }}' --candidate '${{ needs.refs.outputs.candidate }}'
+          cat "work/${{ matrix.shard }}.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-${{ matrix.shard }}
+          path: |
+            benchmarks/work/${{ matrix.shard }}.json
+            benchmarks/work/${{ matrix.shard }}.md
