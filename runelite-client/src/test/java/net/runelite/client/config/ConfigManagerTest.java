@@ -24,11 +24,13 @@
  */
 package net.runelite.client.config;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import com.google.inject.Guice;
 import com.google.inject.testing.fieldbinder.Bind;
 import com.google.inject.testing.fieldbinder.BoundFieldModule;
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -163,6 +165,79 @@ public class ConfigManagerTest
 		manager.unsetConfiguration(descriptor.getGroup().value(), "nullDefaultKey");
 		manager.setDefaultConfiguration(conf, false);
 		Assert.assertNull(conf.nullDefaultKey());
+	}
+
+	@Test
+	public void testCachedValuesFollowChanges()
+	{
+		CacheTestConfig conf = manager.getConfig(CacheTestConfig.class);
+		CacheTestConfig other = manager.getConfig(CacheTestConfig.class);
+		Assert.assertNotSame(conf, other);
+
+		Assert.assertEquals(42, conf.number());
+		manager.setConfiguration("cachetest", "number", "7");
+		Assert.assertEquals(7, conf.number());
+		Assert.assertEquals(7, other.number());
+		manager.unsetConfiguration("cachetest", "number");
+		Assert.assertEquals(42, conf.number());
+		Assert.assertEquals(42, other.number());
+
+		Assert.assertNull(conf.noDefault());
+		manager.setConfiguration("cachetest", "noDefault", "set");
+		Assert.assertEquals("set", conf.noDefault());
+
+		// unparsable values fall back to the default
+		manager.setConfiguration("cachetest", "number", "not a number");
+		Assert.assertEquals(42, conf.number());
+		Assert.assertEquals(42, conf.number());
+
+		// a default which depends on a different key
+		Assert.assertEquals(43, conf.derived());
+		manager.setConfiguration("cachetest", "number", "10");
+		Assert.assertEquals(11, conf.derived());
+	}
+
+	@Test
+	public void testProxyObjectMethods()
+	{
+		CacheTestConfig conf = manager.getConfig(CacheTestConfig.class);
+		CacheTestConfig other = manager.getConfig(CacheTestConfig.class);
+		Assert.assertEquals("CacheTestConfig", conf.toString());
+		Assert.assertEquals(System.identityHashCode(conf), conf.hashCode());
+		Assert.assertEquals(conf, conf);
+		Assert.assertNotEquals(conf, other);
+	}
+
+	/**
+	 * A value which was computed before a change must not be cached after it.
+	 */
+	@Test(timeout = 10_000)
+	public void testChangeDuringRead() throws Exception
+	{
+		CacheTestConfig conf = manager.getConfig(CacheTestConfig.class);
+		CountDownLatch reading = new CountDownLatch(1);
+		CountDownLatch changed = new CountDownLatch(1);
+		CacheTestConfig.ON_SLOW_DEFAULT[0] = () ->
+		{
+			reading.countDown();
+			Uninterruptibles.awaitUninterruptibly(changed);
+		};
+
+		try
+		{
+			Thread reader = new Thread(conf::slow);
+			reader.start();
+			reading.await();
+			manager.setConfiguration("cachetest", "slow", "new");
+			changed.countDown();
+			reader.join();
+		}
+		finally
+		{
+			CacheTestConfig.ON_SLOW_DEFAULT[0] = null;
+		}
+
+		Assert.assertEquals("new", conf.slow());
 	}
 
 	@Test

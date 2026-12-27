@@ -39,18 +39,27 @@ class ConfigInvocationHandler implements InvocationHandler
 	private static final Object NULL = new Object();
 
 	private final ConfigManager manager;
-	private final Cache<Method, Object> cache = CacheBuilder.newBuilder()
-		.maximumSize(256)
-		.build();
+	private volatile Cache<Method, Object> cache = newCache();
 
 	ConfigInvocationHandler(ConfigManager manager)
 	{
 		this.manager = manager;
 	}
 
+	private static Cache<Method, Object> newCache()
+	{
+		return CacheBuilder.newBuilder()
+			.maximumSize(256)
+			.build();
+	}
+
 	@Override
 	public Object invoke(Object proxy, Method method, Object[] args) throws Throwable
 	{
+		// This must be read before the configuration is. If the configuration changes while the value is
+		// being computed, the value is then stored in a cache which has already been replaced.
+		final Cache<Method, Object> cache = this.cache;
+
 		// Use cached configuration value if available
 		if (args == null)
 		{
@@ -187,6 +196,6 @@ class ConfigInvocationHandler implements InvocationHandler
 	void invalidate()
 	{
 		log.trace("cache invalidate");
-		cache.invalidateAll();
+		cache = newCache();
 	}
 }
