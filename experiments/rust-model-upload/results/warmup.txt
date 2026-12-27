@@ -1,0 +1,11 @@
+# 200 models of 500 faces, 20% textured, priority sort, -Xmx768m -Xss2m -XX:CompileThreshold=1500, cold JVM
+JDK 17 upstream priority 500/0.2 7, mean ms per 200 models in each half second: 6.1 4.8 6.1 5.6 5.8 5.4 4.2 4.5 4.7 4.9 5.4 4.8 4.8 4.6
+JDK 17 staged priority 500/0.2 7, mean ms per 200 models in each half second: 5.5 7.3 25.1 22.8 3.6 3.6 3.8 3.2 3.3 3.4 3.4 3.0 2.9 3.2
+JDK 11 staged priority 500/0.2 7, mean ms per 200 models in each half second: 7.4 4.2 3.0 2.9 2.9 3.1 2.9 3.1 3.1 3.0 3.0 3.0 3.0 2.9
+JDK 17 upstream priority 500/0.2 7, mean ms per 200 models in each half second: 5.7 4.1 4.3 4.5 4.4 4.1 4.8 4.2 4.6 4.1 4.0 4.0 4.1 4.0
+JDK 17 staged priority 500/0.2 7, mean ms per 200 models in each half second: 5.3 6.1 9.0 2.7 3.1 3.0 3.1 2.9 3.4 3.4 2.9 2.9 2.8 2.9
+JDK 11 staged priority 500/0.2 7, mean ms per 200 models in each half second: 5.6 5.0 3.0 3.8 3.1 3.0 2.9 2.9 3.0 3.0 3.1 3.3 3.3 3.0
+JDK 17 upstream priority 500/0.2 7, mean ms per 200 models in each half second: 5.8 4.2 4.0 4.1 4.0 4.0 4.0 4.0 4.0 4.1 4.1 4.3 4.1 4.0
+JDK 17 staged priority 500/0.2 7, mean ms per 200 models in each half second: 5.5 6.0 16.1 4.5 4.6 4.5 4.6 3.5 3.0 3.9 4.9 4.7 3.5 4.0
+JDK 11 staged priority 500/0.2 7, mean ms per 200 models in each half second: 8.1 21.5 3.0 2.9 3.1 3.3 3.1 3.2 3.2 3.4 4.5 4.5 4.4 3.4
+JDK 17 pin priority 500/0.2 7, mean ms per 200 models in each half second: 3.0 3.1 2.9 2.9 2.8 2.9 2.8 2.8 2.9 2.9 3.1 2.8 2.8 2.8
