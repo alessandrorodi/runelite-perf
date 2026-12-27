@@ -17,6 +17,7 @@ Startup does most of its work on one thread, and that thread waits for things wh
 
 - [#9](https://github.com/alessandrorodi/runelite-perf/pull/9) requests the manifest as soon as the configuration is loaded.
 - [#13](https://github.com/alessandrorodi/runelite-perf/pull/13) loads core plugin classes on a background thread that starts with the client. Classes are never initialized there, so static initializers run where they did before. To find the classes cheaply, it lists only the classpath roots which contain the plugin package.
+- Every added overlay rebuilds the overlay layers. The rebuild sorted each layer once per overlay in it, because it looped over the keys of a multimap with duplicates. It now sorts each layer once.
 
 ## Measurements
 
@@ -30,6 +31,10 @@ The gains come from a separate fixture: real injector, configuration and plugin 
 | Manifest | 120 hub plugins, server delay 500 ms | 2045 ms | 1534 ms | 508 ms (465 to 584) |
 | Class loading | no wait for the client config | 1583 ms | 1357 ms | 222 ms (202 to 271) |
 | Class loading | 500 ms wait for the client config | 2146 ms | 1645 ms | 490 ms (441 to 511) |
+| Overlay layers | adding 100 overlays | 25 ms | 11 ms | 14 ms (12 to 19) |
+| Overlay layers | adding 300 overlays | 148 ms | 29 ms | 120 ms (110 to 128) |
+
+The overlay rows are 10 pairs, compared against `main` ([raw samples](../../benchmarks/results/startup-overlay-layers-fixture.txt)). With only the core plugins the gain is too small to measure. It grows quickly with the number of overlays that hub plugins add.
 
 An independent review with its own fixture measured a smaller gain for class loading, 254 ms without a wait and 289 ms with one, on 4 cores. Expect 0.25 to 0.3 s. The manifest saving is bounded by how long the manifest takes to arrive.
 
@@ -39,7 +44,8 @@ An independent review with its own fixture measured a smaller gain for class loa
 |---|---|---|
 | Faster classpath scan alone | 55 to 75 ms on Java 11, although the scan itself took about 370 ms less | The classes it no longer loads are loaded later in startup instead |
 | Item variation lookup on arrays | 18 ms (9 to 44) on Java 11 | Too small for the added code |
-| Class data sharing archive | No gain in 3 runs on Java 11 | Inconclusive, and needs launcher support |
+| Class data sharing archive | On Java 17, 298 ms (273 to 306) off creating the core plugins and 157 ms (126 to 192) off starting them | Not something this repository can turn on. It needs a JVM flag from the launcher and a 49 MB archive rebuilt for each version. A dynamic archive does not cover hub plugins, which have their own class loaders |
+| Pack class files into a jar for development builds | No measurable change in starting core plugins, 20 ms (-1 to 70). With 1 ms added to each class file open, starting them takes 193 ms longer (163 to 212) and creating them 994 ms longer | Slow class file opens only affect development builds. Released clients load classes from jars ([raw samples](../../benchmarks/results/startup-class-files-and-cds-fixture.txt), 12 pairs) |
 
 ## Correctness
 
