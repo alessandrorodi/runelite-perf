@@ -1,0 +1,1370 @@
+# Item search fixture, 2026-12-27, Java 17, 4-core cloud VM. Columns: JVM pair, build:idle ticks before typing, then one line per key press (milliseconds).
+# base = main 79d3290, srch = this change. Hand-made fixture with 30,000 synthetic items, not the lab.
+1 srch:25 RES round 0 open tick 20.6 idle longest 4.2
+1 srch:25 RES round 0 key 'd' longest 1.4 ticks 1 results fcb346a6/24
+1 srch:25 RES round 0 key 'dr' longest 0.5 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 0 key 'dra' longest 0.2 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 0 key 'drag' longest 0.2 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 0 key 'drago' longest 0.2 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 0 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 0 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 0 key 'dragon p' longest 0.7 ticks 1 results 28475bfa/24
+1 srch:25 RES round 0 key 'dragon pl' longest 1.1 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon pla' longest 0.9 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon plat' longest 0.8 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon plate' longest 0.8 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon plateb' longest 0.7 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon platebo' longest 0.6 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 0 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+1 srch:25 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+1 srch:25 RES round 1 open tick 4.2 idle longest 8.0
+1 srch:25 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+1 srch:25 RES round 1 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 1 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 1 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 1 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 1 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+1 srch:25 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:25 RES round 1 key 'dragon platebody ' longest 0.9 ticks 1 results 32acff2c/24
+1 srch:25 RES round 1 key 'dragon platebody 7' longest 0.8 ticks 1 results b62/0
+1 srch:25 RES round 2 open tick 4.2 idle longest 4.0
+1 srch:25 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+1 srch:25 RES round 2 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+1 srch:25 RES round 2 key 'dragon pl' longest 0.6 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon plat' longest 0.4 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:25 RES round 2 key 'dragon platebody ' longest 1.7 ticks 1 results 32acff2c/24
+1 srch:25 RES round 2 key 'dragon platebody 7' longest 1.5 ticks 1 results b62/0
+1 srch:25 RES round 3 open tick 4.1 idle longest 4.0
+1 srch:25 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+1 srch:25 RES round 3 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:25 RES round 3 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+1 srch:25 RES round 3 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon pla' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:25 RES round 3 key 'dragon platebody ' longest 1.7 ticks 1 results 32acff2c/24
+1 srch:25 RES round 3 key 'dragon platebody 7' longest 1.0 ticks 1 results b62/0
+1 srch:0 RES round 0 open tick 20.7 idle longest 0.0
+1 srch:0 RES round 0 key 'd' longest 4.3 ticks 2 results fcb346a6/24
+1 srch:0 RES round 0 key 'dr' longest 4.4 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 0 key 'dra' longest 4.2 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 0 key 'drag' longest 4.2 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 0 key 'drago' longest 4.2 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 0 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 0 key 'dragon ' longest 4.2 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 0 key 'dragon p' longest 4.2 ticks 2 results 28475bfa/24
+1 srch:0 RES round 0 key 'dragon pl' longest 4.2 ticks 2 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon pla' longest 4.1 ticks 2 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon plat' longest 4.1 ticks 2 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon plate' longest 4.2 ticks 2 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon plateb' longest 4.1 ticks 2 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon platebo' longest 4.2 ticks 2 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon platebod' longest 0.5 ticks 1 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon platebody' longest 0.4 ticks 1 results a9a3379a/24
+1 srch:0 RES round 0 key 'dragon platebody ' longest 1.9 ticks 1 results 32acff2c/24
+1 srch:0 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+1 srch:0 RES round 1 open tick 4.2 idle longest 0.0
+1 srch:0 RES round 1 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+1 srch:0 RES round 1 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 1 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 1 key 'drag' longest 4.1 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 1 key 'drago' longest 11.4 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 1 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+1 srch:0 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 1 key 'dragon platebody ' longest 0.9 ticks 1 results 32acff2c/24
+1 srch:0 RES round 1 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+1 srch:0 RES round 2 open tick 4.2 idle longest 0.0
+1 srch:0 RES round 2 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+1 srch:0 RES round 2 key 'dr' longest 4.2 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+1 srch:0 RES round 2 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+1 srch:0 RES round 2 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+1 srch:0 RES round 3 open tick 4.1 idle longest 0.0
+1 srch:0 RES round 3 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+1 srch:0 RES round 3 key 'dr' longest 4.2 ticks 2 results 13ddc32e/24
+1 srch:0 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+1 srch:0 RES round 3 key 'dragon p' longest 0.4 ticks 1 results 28475bfa/24
+1 srch:0 RES round 3 key 'dragon pl' longest 0.6 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+1 srch:0 RES round 3 key 'dragon platebody ' longest 1.1 ticks 1 results 32acff2c/24
+1 srch:0 RES round 3 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+1 base:0 RES round 0 open tick 11.3 idle longest 0.0
+1 base:0 RES round 0 key 'd' longest 12.8 ticks 1 results fcb346a6/24
+1 base:0 RES round 0 key 'dr' longest 3.5 ticks 1 results 13ddc32e/24
+1 base:0 RES round 0 key 'dra' longest 2.1 ticks 1 results 13ddc32e/24
+1 base:0 RES round 0 key 'drag' longest 1.7 ticks 1 results 13ddc32e/24
+1 base:0 RES round 0 key 'drago' longest 1.7 ticks 1 results 13ddc32e/24
+1 base:0 RES round 0 key 'dragon' longest 1.7 ticks 1 results 13ddc32e/24
+1 base:0 RES round 0 key 'dragon ' longest 1.5 ticks 1 results 13ddc32e/24
+1 base:0 RES round 0 key 'dragon p' longest 10.5 ticks 1 results 28475bfa/24
+1 base:0 RES round 0 key 'dragon pl' longest 20.8 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon pla' longest 20.8 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon plat' longest 19.4 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon plate' longest 15.4 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon plateb' longest 14.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon platebo' longest 12.9 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon platebod' longest 11.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon platebody' longest 11.6 ticks 1 results a9a3379a/24
+1 base:0 RES round 0 key 'dragon platebody ' longest 47.0 ticks 1 results 32acff2c/24
+1 base:0 RES round 0 key 'dragon platebody 7' longest 19.6 ticks 1 results b62/0
+1 base:0 RES round 1 open tick 0.2 idle longest 0.0
+1 base:0 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+1 base:0 RES round 1 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 1 key 'dra' longest 0.4 ticks 1 results 13ddc32e/24
+1 base:0 RES round 1 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 1 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 1 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 1 key 'dragon ' longest 0.4 ticks 1 results 13ddc32e/24
+1 base:0 RES round 1 key 'dragon p' longest 1.8 ticks 1 results 28475bfa/24
+1 base:0 RES round 1 key 'dragon pl' longest 3.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon pla' longest 3.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon plat' longest 3.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon plate' longest 3.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon plateb' longest 3.2 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon platebo' longest 3.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon platebod' longest 8.9 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon platebody' longest 3.4 ticks 1 results a9a3379a/24
+1 base:0 RES round 1 key 'dragon platebody ' longest 16.9 ticks 1 results 32acff2c/24
+1 base:0 RES round 1 key 'dragon platebody 7' longest 17.3 ticks 1 results b62/0
+1 base:0 RES round 2 open tick 0.2 idle longest 0.0
+1 base:0 RES round 2 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+1 base:0 RES round 2 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 2 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 2 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 2 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 2 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 2 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 2 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+1 base:0 RES round 2 key 'dragon pl' longest 3.2 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon pla' longest 3.2 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon plat' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon plate' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon plateb' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon platebo' longest 4.3 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon platebod' longest 3.2 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon platebody' longest 3.2 ticks 1 results a9a3379a/24
+1 base:0 RES round 2 key 'dragon platebody ' longest 15.8 ticks 1 results 32acff2c/24
+1 base:0 RES round 2 key 'dragon platebody 7' longest 16.5 ticks 1 results b62/0
+1 base:0 RES round 3 open tick 0.1 idle longest 0.0
+1 base:0 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+1 base:0 RES round 3 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+1 base:0 RES round 3 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 3 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 3 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 3 key 'dragon' longest 0.4 ticks 1 results 13ddc32e/24
+1 base:0 RES round 3 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+1 base:0 RES round 3 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+1 base:0 RES round 3 key 'dragon pl' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon pla' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon plat' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon plate' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon plateb' longest 4.2 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon platebo' longest 3.2 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon platebod' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon platebody' longest 3.1 ticks 1 results a9a3379a/24
+1 base:0 RES round 3 key 'dragon platebody ' longest 15.7 ticks 1 results 32acff2c/24
+1 base:0 RES round 3 key 'dragon platebody 7' longest 16.4 ticks 1 results b62/0
+2 base:0 RES round 0 open tick 10.0 idle longest 0.0
+2 base:0 RES round 0 key 'd' longest 12.9 ticks 1 results fcb346a6/24
+2 base:0 RES round 0 key 'dr' longest 3.5 ticks 1 results 13ddc32e/24
+2 base:0 RES round 0 key 'dra' longest 2.6 ticks 1 results 13ddc32e/24
+2 base:0 RES round 0 key 'drag' longest 1.6 ticks 1 results 13ddc32e/24
+2 base:0 RES round 0 key 'drago' longest 1.7 ticks 1 results 13ddc32e/24
+2 base:0 RES round 0 key 'dragon' longest 1.6 ticks 1 results 13ddc32e/24
+2 base:0 RES round 0 key 'dragon ' longest 1.7 ticks 1 results 13ddc32e/24
+2 base:0 RES round 0 key 'dragon p' longest 10.2 ticks 1 results 28475bfa/24
+2 base:0 RES round 0 key 'dragon pl' longest 19.9 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon pla' longest 19.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon plat' longest 19.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon plate' longest 17.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon plateb' longest 15.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon platebo' longest 13.0 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon platebod' longest 11.4 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon platebody' longest 10.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 0 key 'dragon platebody ' longest 44.1 ticks 1 results 32acff2c/24
+2 base:0 RES round 0 key 'dragon platebody 7' longest 25.0 ticks 1 results b62/0
+2 base:0 RES round 1 open tick 0.2 idle longest 0.0
+2 base:0 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+2 base:0 RES round 1 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 1 key 'dra' longest 0.4 ticks 1 results 13ddc32e/24
+2 base:0 RES round 1 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 1 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 1 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 1 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 1 key 'dragon p' longest 1.7 ticks 1 results 28475bfa/24
+2 base:0 RES round 1 key 'dragon pl' longest 3.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon pla' longest 3.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon plat' longest 3.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon plate' longest 3.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon plateb' longest 3.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon platebo' longest 3.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon platebod' longest 10.6 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon platebody' longest 3.4 ticks 1 results a9a3379a/24
+2 base:0 RES round 1 key 'dragon platebody ' longest 16.3 ticks 1 results 32acff2c/24
+2 base:0 RES round 1 key 'dragon platebody 7' longest 17.1 ticks 1 results b62/0
+2 base:0 RES round 2 open tick 0.2 idle longest 0.0
+2 base:0 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+2 base:0 RES round 2 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 2 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 2 key 'drag' longest 0.4 ticks 1 results 13ddc32e/24
+2 base:0 RES round 2 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 2 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 2 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 2 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+2 base:0 RES round 2 key 'dragon pl' longest 3.3 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon pla' longest 3.1 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon plat' longest 3.1 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon plate' longest 3.1 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon plateb' longest 3.1 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon platebo' longest 4.0 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon platebod' longest 3.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon platebody' longest 3.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 2 key 'dragon platebody ' longest 15.7 ticks 1 results 32acff2c/24
+2 base:0 RES round 2 key 'dragon platebody 7' longest 16.4 ticks 1 results b62/0
+2 base:0 RES round 3 open tick 0.2 idle longest 0.0
+2 base:0 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+2 base:0 RES round 3 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+2 base:0 RES round 3 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 3 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 3 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 3 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 3 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+2 base:0 RES round 3 key 'dragon p' longest 1.7 ticks 1 results 28475bfa/24
+2 base:0 RES round 3 key 'dragon pl' longest 3.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon pla' longest 3.1 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon plat' longest 3.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon plate' longest 3.1 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon plateb' longest 4.5 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon platebo' longest 3.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon platebod' longest 3.1 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon platebody' longest 3.2 ticks 1 results a9a3379a/24
+2 base:0 RES round 3 key 'dragon platebody ' longest 15.6 ticks 1 results 32acff2c/24
+2 base:0 RES round 3 key 'dragon platebody 7' longest 16.5 ticks 1 results b62/0
+2 srch:0 RES round 0 open tick 24.6 idle longest 0.0
+2 srch:0 RES round 0 key 'd' longest 4.5 ticks 2 results fcb346a6/24
+2 srch:0 RES round 0 key 'dr' longest 5.3 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 0 key 'dra' longest 4.2 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 0 key 'drag' longest 4.2 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 0 key 'drago' longest 4.2 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 0 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 0 key 'dragon ' longest 4.2 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 0 key 'dragon p' longest 4.2 ticks 2 results 28475bfa/24
+2 srch:0 RES round 0 key 'dragon pl' longest 4.2 ticks 2 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon pla' longest 4.1 ticks 2 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon plat' longest 4.1 ticks 2 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon plate' longest 4.2 ticks 2 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon plateb' longest 4.1 ticks 2 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon platebo' longest 1.7 ticks 1 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon platebod' longest 0.5 ticks 1 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 0 key 'dragon platebody ' longest 2.0 ticks 1 results 32acff2c/24
+2 srch:0 RES round 0 key 'dragon platebody 7' longest 1.8 ticks 1 results b62/0
+2 srch:0 RES round 1 open tick 4.3 idle longest 0.0
+2 srch:0 RES round 1 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+2 srch:0 RES round 1 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 1 key 'dra' longest 4.2 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 1 key 'drag' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 1 key 'drago' longest 10.6 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 1 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 1 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+2 srch:0 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:0 RES round 1 key 'dragon platebody ' longest 0.9 ticks 1 results 32acff2c/24
+2 srch:0 RES round 1 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+2 srch:0 RES round 2 open tick 4.2 idle longest 0.0
+2 srch:0 RES round 2 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+2 srch:0 RES round 2 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 2 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 2 key 'drag' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+2 srch:0 RES round 2 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon plat' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:0 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+2 srch:0 RES round 2 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+2 srch:0 RES round 3 open tick 4.2 idle longest 0.0
+2 srch:0 RES round 3 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+2 srch:0 RES round 3 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+2 srch:0 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:0 RES round 3 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+2 srch:0 RES round 3 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:0 RES round 3 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+2 srch:0 RES round 3 key 'dragon platebody 7' longest 1.7 ticks 1 results b62/0
+2 srch:25 RES round 0 open tick 20.1 idle longest 4.0
+2 srch:25 RES round 0 key 'd' longest 1.5 ticks 1 results fcb346a6/24
+2 srch:25 RES round 0 key 'dr' longest 0.5 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 0 key 'dra' longest 0.2 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 0 key 'drag' longest 0.2 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 0 key 'drago' longest 0.2 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 0 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 0 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 0 key 'dragon p' longest 0.7 ticks 1 results 28475bfa/24
+2 srch:25 RES round 0 key 'dragon pl' longest 1.1 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon pla' longest 0.9 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon plat' longest 0.9 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon plate' longest 0.8 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon plateb' longest 0.8 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon platebo' longest 0.5 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon platebod' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon platebody' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:25 RES round 0 key 'dragon platebody ' longest 2.0 ticks 1 results 32acff2c/24
+2 srch:25 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+2 srch:25 RES round 1 open tick 4.2 idle longest 11.4
+2 srch:25 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+2 srch:25 RES round 1 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 1 key 'dra' longest 0.2 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 1 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 1 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 1 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+2 srch:25 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:25 RES round 1 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+2 srch:25 RES round 1 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+2 srch:25 RES round 2 open tick 4.2 idle longest 4.0
+2 srch:25 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+2 srch:25 RES round 2 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+2 srch:25 RES round 2 key 'dragon pl' longest 0.6 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon plate' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+2 srch:25 RES round 2 key 'dragon platebody ' longest 1.7 ticks 1 results 32acff2c/24
+2 srch:25 RES round 2 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+2 srch:25 RES round 3 open tick 4.2 idle longest 4.0
+2 srch:25 RES round 3 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+2 srch:25 RES round 3 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+2 srch:25 RES round 3 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+2 srch:25 RES round 3 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon plat' longest 0.5 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon plateb' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon platebod' longest 0.4 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+2 srch:25 RES round 3 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+2 srch:25 RES round 3 key 'dragon platebody 7' longest 1.0 ticks 1 results b62/0
+3 srch:25 RES round 0 open tick 21.5 idle longest 4.0
+3 srch:25 RES round 0 key 'd' longest 1.4 ticks 1 results fcb346a6/24
+3 srch:25 RES round 0 key 'dr' longest 0.5 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 0 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 0 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 0 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 0 key 'dragon' longest 0.2 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 0 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 0 key 'dragon p' longest 0.7 ticks 1 results 28475bfa/24
+3 srch:25 RES round 0 key 'dragon pl' longest 1.1 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon pla' longest 0.9 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon plat' longest 0.8 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon plate' longest 0.8 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon plateb' longest 0.7 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon platebo' longest 0.5 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon platebod' longest 0.4 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 0 key 'dragon platebody ' longest 1.9 ticks 1 results 32acff2c/24
+3 srch:25 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+3 srch:25 RES round 1 open tick 4.2 idle longest 13.6
+3 srch:25 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+3 srch:25 RES round 1 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 1 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 1 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 1 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 1 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+3 srch:25 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon pla' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:25 RES round 1 key 'dragon platebody ' longest 0.9 ticks 1 results 32acff2c/24
+3 srch:25 RES round 1 key 'dragon platebody 7' longest 0.8 ticks 1 results b62/0
+3 srch:25 RES round 2 open tick 4.1 idle longest 4.0
+3 srch:25 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+3 srch:25 RES round 2 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+3 srch:25 RES round 2 key 'dragon pl' longest 0.6 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+3 srch:25 RES round 2 key 'dragon platebody 7' longest 1.8 ticks 1 results b62/0
+3 srch:25 RES round 3 open tick 4.1 idle longest 4.0
+3 srch:25 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+3 srch:25 RES round 3 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:25 RES round 3 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+3 srch:25 RES round 3 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:25 RES round 3 key 'dragon platebody ' longest 2.1 ticks 1 results 32acff2c/24
+3 srch:25 RES round 3 key 'dragon platebody 7' longest 1.1 ticks 1 results b62/0
+3 srch:0 RES round 0 open tick 20.5 idle longest 0.0
+3 srch:0 RES round 0 key 'd' longest 4.3 ticks 2 results fcb346a6/24
+3 srch:0 RES round 0 key 'dr' longest 4.3 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 0 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 0 key 'drag' longest 4.2 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 0 key 'drago' longest 4.2 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 0 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 0 key 'dragon ' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 0 key 'dragon p' longest 4.2 ticks 2 results 28475bfa/24
+3 srch:0 RES round 0 key 'dragon pl' longest 4.2 ticks 2 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon pla' longest 4.1 ticks 2 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon plat' longest 4.1 ticks 2 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon plate' longest 4.2 ticks 2 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon plateb' longest 4.1 ticks 2 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon platebo' longest 0.7 ticks 1 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon platebod' longest 0.4 ticks 1 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 0 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+3 srch:0 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+3 srch:0 RES round 1 open tick 4.2 idle longest 0.0
+3 srch:0 RES round 1 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+3 srch:0 RES round 1 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 1 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 1 key 'drag' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 1 key 'drago' longest 12.6 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 1 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+3 srch:0 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+3 srch:0 RES round 1 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+3 srch:0 RES round 1 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+3 srch:0 RES round 2 open tick 4.2 idle longest 0.0
+3 srch:0 RES round 2 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+3 srch:0 RES round 2 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 2 key 'dra' longest 1.4 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+3 srch:0 RES round 2 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+3 srch:0 RES round 2 key 'dragon platebody 7' longest 1.7 ticks 1 results b62/0
+3 srch:0 RES round 3 open tick 4.1 idle longest 0.0
+3 srch:0 RES round 3 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+3 srch:0 RES round 3 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+3 srch:0 RES round 3 key 'dra' longest 0.6 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 3 key 'drago' longest 0.2 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 3 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+3 srch:0 RES round 3 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+3 srch:0 RES round 3 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon plat' longest 0.5 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon platebody' longest 2.6 ticks 1 results a9a3379a/24
+3 srch:0 RES round 3 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+3 srch:0 RES round 3 key 'dragon platebody 7' longest 1.0 ticks 1 results b62/0
+3 base:0 RES round 0 open tick 10.7 idle longest 0.0
+3 base:0 RES round 0 key 'd' longest 12.6 ticks 1 results fcb346a6/24
+3 base:0 RES round 0 key 'dr' longest 3.8 ticks 1 results 13ddc32e/24
+3 base:0 RES round 0 key 'dra' longest 2.7 ticks 1 results 13ddc32e/24
+3 base:0 RES round 0 key 'drag' longest 1.6 ticks 1 results 13ddc32e/24
+3 base:0 RES round 0 key 'drago' longest 1.7 ticks 1 results 13ddc32e/24
+3 base:0 RES round 0 key 'dragon' longest 1.7 ticks 1 results 13ddc32e/24
+3 base:0 RES round 0 key 'dragon ' longest 1.8 ticks 1 results 13ddc32e/24
+3 base:0 RES round 0 key 'dragon p' longest 13.7 ticks 1 results 28475bfa/24
+3 base:0 RES round 0 key 'dragon pl' longest 22.9 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon pla' longest 19.8 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon plat' longest 19.8 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon plate' longest 19.7 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon plateb' longest 16.4 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon platebo' longest 15.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon platebod' longest 10.8 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon platebody' longest 10.4 ticks 1 results a9a3379a/24
+3 base:0 RES round 0 key 'dragon platebody ' longest 44.4 ticks 1 results 32acff2c/24
+3 base:0 RES round 0 key 'dragon platebody 7' longest 18.5 ticks 1 results b62/0
+3 base:0 RES round 1 open tick 0.2 idle longest 0.0
+3 base:0 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+3 base:0 RES round 1 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 1 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 1 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 1 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 1 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 1 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 1 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+3 base:0 RES round 1 key 'dragon pl' longest 3.2 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon pla' longest 3.3 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon plat' longest 3.2 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon plate' longest 3.2 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon plateb' longest 3.2 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon platebo' longest 3.1 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon platebod' longest 11.4 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon platebody' longest 3.3 ticks 1 results a9a3379a/24
+3 base:0 RES round 1 key 'dragon platebody ' longest 15.8 ticks 1 results 32acff2c/24
+3 base:0 RES round 1 key 'dragon platebody 7' longest 16.6 ticks 1 results b62/0
+3 base:0 RES round 2 open tick 0.2 idle longest 0.0
+3 base:0 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+3 base:0 RES round 2 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 2 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 2 key 'drag' longest 0.4 ticks 1 results 13ddc32e/24
+3 base:0 RES round 2 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 2 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 2 key 'dragon ' longest 0.4 ticks 1 results 13ddc32e/24
+3 base:0 RES round 2 key 'dragon p' longest 1.7 ticks 1 results 28475bfa/24
+3 base:0 RES round 2 key 'dragon pl' longest 3.7 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon pla' longest 3.3 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon plat' longest 3.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon plate' longest 3.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon plateb' longest 3.1 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon platebo' longest 4.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon platebod' longest 3.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon platebody' longest 3.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 2 key 'dragon platebody ' longest 15.0 ticks 1 results 32acff2c/24
+3 base:0 RES round 2 key 'dragon platebody 7' longest 15.6 ticks 1 results b62/0
+3 base:0 RES round 3 open tick 0.1 idle longest 0.0
+3 base:0 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+3 base:0 RES round 3 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+3 base:0 RES round 3 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 3 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 3 key 'drago' longest 0.2 ticks 1 results 13ddc32e/24
+3 base:0 RES round 3 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 3 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+3 base:0 RES round 3 key 'dragon p' longest 1.8 ticks 1 results 28475bfa/24
+3 base:0 RES round 3 key 'dragon pl' longest 3.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon pla' longest 3.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon plat' longest 2.9 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon plate' longest 2.9 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon plateb' longest 3.9 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon platebo' longest 3.1 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon platebod' longest 3.0 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon platebody' longest 2.9 ticks 1 results a9a3379a/24
+3 base:0 RES round 3 key 'dragon platebody ' longest 15.0 ticks 1 results 32acff2c/24
+3 base:0 RES round 3 key 'dragon platebody 7' longest 15.8 ticks 1 results b62/0
+4 base:0 RES round 0 open tick 10.8 idle longest 0.0
+4 base:0 RES round 0 key 'd' longest 12.8 ticks 1 results fcb346a6/24
+4 base:0 RES round 0 key 'dr' longest 3.5 ticks 1 results 13ddc32e/24
+4 base:0 RES round 0 key 'dra' longest 2.0 ticks 1 results 13ddc32e/24
+4 base:0 RES round 0 key 'drag' longest 1.5 ticks 1 results 13ddc32e/24
+4 base:0 RES round 0 key 'drago' longest 1.5 ticks 1 results 13ddc32e/24
+4 base:0 RES round 0 key 'dragon' longest 1.6 ticks 1 results 13ddc32e/24
+4 base:0 RES round 0 key 'dragon ' longest 1.4 ticks 1 results 13ddc32e/24
+4 base:0 RES round 0 key 'dragon p' longest 9.0 ticks 1 results 28475bfa/24
+4 base:0 RES round 0 key 'dragon pl' longest 16.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon pla' longest 15.8 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon plat' longest 18.7 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon plate' longest 15.5 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon plateb' longest 15.3 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon platebo' longest 15.8 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon platebod' longest 12.7 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon platebody' longest 11.5 ticks 1 results a9a3379a/24
+4 base:0 RES round 0 key 'dragon platebody ' longest 44.9 ticks 1 results 32acff2c/24
+4 base:0 RES round 0 key 'dragon platebody 7' longest 33.6 ticks 1 results b62/0
+4 base:0 RES round 1 open tick 0.1 idle longest 0.0
+4 base:0 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+4 base:0 RES round 1 key 'dr' longest 0.4 ticks 1 results 13ddc32e/24
+4 base:0 RES round 1 key 'dra' longest 0.5 ticks 1 results 13ddc32e/24
+4 base:0 RES round 1 key 'drag' longest 0.6 ticks 1 results 13ddc32e/24
+4 base:0 RES round 1 key 'drago' longest 0.5 ticks 1 results 13ddc32e/24
+4 base:0 RES round 1 key 'dragon' longest 0.5 ticks 1 results 13ddc32e/24
+4 base:0 RES round 1 key 'dragon ' longest 0.5 ticks 1 results 13ddc32e/24
+4 base:0 RES round 1 key 'dragon p' longest 3.1 ticks 1 results 28475bfa/24
+4 base:0 RES round 1 key 'dragon pl' longest 5.1 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon pla' longest 3.5 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon plat' longest 3.4 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon plate' longest 3.2 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon plateb' longest 3.2 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon platebo' longest 3.2 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon platebod' longest 12.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon platebody' longest 3.2 ticks 1 results a9a3379a/24
+4 base:0 RES round 1 key 'dragon platebody ' longest 18.0 ticks 1 results 32acff2c/24
+4 base:0 RES round 1 key 'dragon platebody 7' longest 17.0 ticks 1 results b62/0
+4 base:0 RES round 2 open tick 0.1 idle longest 0.0
+4 base:0 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+4 base:0 RES round 2 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 2 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 2 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 2 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 2 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 2 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 2 key 'dragon p' longest 1.7 ticks 1 results 28475bfa/24
+4 base:0 RES round 2 key 'dragon pl' longest 3.7 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon pla' longest 3.3 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon plat' longest 3.6 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon plate' longest 3.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon plateb' longest 3.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon platebo' longest 4.1 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon platebod' longest 3.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon platebody' longest 3.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 2 key 'dragon platebody ' longest 15.0 ticks 1 results 32acff2c/24
+4 base:0 RES round 2 key 'dragon platebody 7' longest 15.9 ticks 1 results b62/0
+4 base:0 RES round 3 open tick 0.2 idle longest 0.0
+4 base:0 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+4 base:0 RES round 3 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+4 base:0 RES round 3 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 3 key 'drag' longest 0.2 ticks 1 results 13ddc32e/24
+4 base:0 RES round 3 key 'drago' longest 0.2 ticks 1 results 13ddc32e/24
+4 base:0 RES round 3 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 3 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+4 base:0 RES round 3 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+4 base:0 RES round 3 key 'dragon pl' longest 3.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon pla' longest 2.9 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon plat' longest 2.9 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon plate' longest 2.9 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon plateb' longest 3.9 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon platebo' longest 3.1 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon platebod' longest 3.7 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon platebody' longest 3.0 ticks 1 results a9a3379a/24
+4 base:0 RES round 3 key 'dragon platebody ' longest 14.6 ticks 1 results 32acff2c/24
+4 base:0 RES round 3 key 'dragon platebody 7' longest 15.4 ticks 1 results b62/0
+4 srch:0 RES round 0 open tick 20.7 idle longest 0.0
+4 srch:0 RES round 0 key 'd' longest 4.3 ticks 2 results fcb346a6/24
+4 srch:0 RES round 0 key 'dr' longest 4.3 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 0 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 0 key 'drag' longest 4.3 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 0 key 'drago' longest 4.2 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 0 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 0 key 'dragon ' longest 4.2 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 0 key 'dragon p' longest 4.2 ticks 2 results 28475bfa/24
+4 srch:0 RES round 0 key 'dragon pl' longest 4.2 ticks 2 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon pla' longest 4.2 ticks 2 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon plat' longest 4.1 ticks 2 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon plate' longest 5.0 ticks 1 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon plateb' longest 1.1 ticks 1 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon platebo' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon platebod' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 0 key 'dragon platebody ' longest 2.0 ticks 1 results 32acff2c/24
+4 srch:0 RES round 0 key 'dragon platebody 7' longest 1.8 ticks 1 results b62/0
+4 srch:0 RES round 1 open tick 4.2 idle longest 0.0
+4 srch:0 RES round 1 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+4 srch:0 RES round 1 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 1 key 'dra' longest 4.2 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 1 key 'drag' longest 4.2 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 1 key 'drago' longest 11.5 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 1 key 'dragon' longest 4.2 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 1 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+4 srch:0 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 1 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+4 srch:0 RES round 1 key 'dragon platebody 7' longest 0.8 ticks 1 results b62/0
+4 srch:0 RES round 2 open tick 4.1 idle longest 0.0
+4 srch:0 RES round 2 key 'd' longest 4.0 ticks 2 results fcb346a6/24
+4 srch:0 RES round 2 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+4 srch:0 RES round 2 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+4 srch:0 RES round 2 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+4 srch:0 RES round 3 open tick 4.2 idle longest 0.0
+4 srch:0 RES round 3 key 'd' longest 4.0 ticks 2 results fcb346a6/24
+4 srch:0 RES round 3 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+4 srch:0 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:0 RES round 3 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+4 srch:0 RES round 3 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon pla' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:0 RES round 3 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+4 srch:0 RES round 3 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+4 srch:25 RES round 0 open tick 21.4 idle longest 4.2
+4 srch:25 RES round 0 key 'd' longest 1.4 ticks 1 results fcb346a6/24
+4 srch:25 RES round 0 key 'dr' longest 0.5 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 0 key 'dra' longest 0.2 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 0 key 'drag' longest 0.2 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 0 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 0 key 'dragon' longest 0.2 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 0 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 0 key 'dragon p' longest 0.7 ticks 1 results 28475bfa/24
+4 srch:25 RES round 0 key 'dragon pl' longest 1.0 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon pla' longest 0.9 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon plat' longest 0.8 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon plate' longest 0.7 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon plateb' longest 0.8 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon platebo' longest 0.6 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon platebod' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon platebody' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:25 RES round 0 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+4 srch:25 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+4 srch:25 RES round 1 open tick 4.2 idle longest 13.9
+4 srch:25 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+4 srch:25 RES round 1 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 1 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 1 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 1 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 1 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+4 srch:25 RES round 1 key 'dragon pl' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 1 key 'dragon platebody ' longest 0.9 ticks 1 results 32acff2c/24
+4 srch:25 RES round 1 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+4 srch:25 RES round 2 open tick 4.1 idle longest 4.0
+4 srch:25 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+4 srch:25 RES round 2 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+4 srch:25 RES round 2 key 'dragon pl' longest 0.6 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon plat' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon plate' longest 0.4 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:25 RES round 2 key 'dragon platebody ' longest 1.9 ticks 1 results 32acff2c/24
+4 srch:25 RES round 2 key 'dragon platebody 7' longest 1.1 ticks 1 results b62/0
+4 srch:25 RES round 3 open tick 4.1 idle longest 4.0
+4 srch:25 RES round 3 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+4 srch:25 RES round 3 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+4 srch:25 RES round 3 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+4 srch:25 RES round 3 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+4 srch:25 RES round 3 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+4 srch:25 RES round 3 key 'dragon platebody 7' longest 0.8 ticks 1 results b62/0
+5 srch:25 RES round 0 open tick 20.6 idle longest 4.3
+5 srch:25 RES round 0 key 'd' longest 4.3 ticks 2 results fcb346a6/24
+5 srch:25 RES round 0 key 'dr' longest 1.4 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 0 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 0 key 'drag' longest 0.2 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 0 key 'drago' longest 0.2 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 0 key 'dragon' longest 0.2 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 0 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 0 key 'dragon p' longest 0.7 ticks 1 results 28475bfa/24
+5 srch:25 RES round 0 key 'dragon pl' longest 1.1 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon pla' longest 0.9 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon plat' longest 0.9 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon plate' longest 0.8 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon plateb' longest 0.7 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon platebo' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon platebody' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:25 RES round 0 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+5 srch:25 RES round 0 key 'dragon platebody 7' longest 1.5 ticks 1 results b62/0
+5 srch:25 RES round 1 open tick 4.2 idle longest 11.0
+5 srch:25 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+5 srch:25 RES round 1 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 1 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 1 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 1 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 1 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+5 srch:25 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon pla' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 1 key 'dragon platebody ' longest 0.9 ticks 1 results 32acff2c/24
+5 srch:25 RES round 1 key 'dragon platebody 7' longest 0.8 ticks 1 results b62/0
+5 srch:25 RES round 2 open tick 4.2 idle longest 4.0
+5 srch:25 RES round 2 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+5 srch:25 RES round 2 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+5 srch:25 RES round 2 key 'dragon pl' longest 0.6 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon plat' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+5 srch:25 RES round 2 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+5 srch:25 RES round 3 open tick 4.1 idle longest 4.0
+5 srch:25 RES round 3 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+5 srch:25 RES round 3 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:25 RES round 3 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+5 srch:25 RES round 3 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon pla' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:25 RES round 3 key 'dragon platebody ' longest 1.2 ticks 1 results 32acff2c/24
+5 srch:25 RES round 3 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+5 srch:0 RES round 0 open tick 20.9 idle longest 0.0
+5 srch:0 RES round 0 key 'd' longest 4.3 ticks 2 results fcb346a6/24
+5 srch:0 RES round 0 key 'dr' longest 4.4 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 0 key 'dra' longest 4.2 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 0 key 'drag' longest 4.2 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 0 key 'drago' longest 4.2 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 0 key 'dragon' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 0 key 'dragon ' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 0 key 'dragon p' longest 4.2 ticks 2 results 28475bfa/24
+5 srch:0 RES round 0 key 'dragon pl' longest 4.2 ticks 2 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon pla' longest 4.1 ticks 2 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon plat' longest 4.2 ticks 2 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon plate' longest 4.2 ticks 2 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon plateb' longest 4.1 ticks 2 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon platebo' longest 0.7 ticks 1 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 0 key 'dragon platebody ' longest 1.9 ticks 1 results 32acff2c/24
+5 srch:0 RES round 0 key 'dragon platebody 7' longest 1.7 ticks 1 results b62/0
+5 srch:0 RES round 1 open tick 4.2 idle longest 0.0
+5 srch:0 RES round 1 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+5 srch:0 RES round 1 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 1 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 1 key 'drag' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 1 key 'drago' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 1 key 'dragon' longest 12.7 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 1 key 'dragon ' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 1 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+5 srch:0 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:0 RES round 1 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+5 srch:0 RES round 1 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+5 srch:0 RES round 2 open tick 4.1 idle longest 0.0
+5 srch:0 RES round 2 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+5 srch:0 RES round 2 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 2 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+5 srch:0 RES round 2 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:0 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+5 srch:0 RES round 2 key 'dragon platebody 7' longest 1.7 ticks 1 results b62/0
+5 srch:0 RES round 3 open tick 4.2 idle longest 0.0
+5 srch:0 RES round 3 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+5 srch:0 RES round 3 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+5 srch:0 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+5 srch:0 RES round 3 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+5 srch:0 RES round 3 key 'dragon pl' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon platebo' longest 0.4 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+5 srch:0 RES round 3 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+5 srch:0 RES round 3 key 'dragon platebody 7' longest 1.4 ticks 1 results b62/0
+5 base:0 RES round 0 open tick 10.3 idle longest 0.0
+5 base:0 RES round 0 key 'd' longest 12.4 ticks 1 results fcb346a6/24
+5 base:0 RES round 0 key 'dr' longest 3.4 ticks 1 results 13ddc32e/24
+5 base:0 RES round 0 key 'dra' longest 2.4 ticks 1 results 13ddc32e/24
+5 base:0 RES round 0 key 'drag' longest 1.5 ticks 1 results 13ddc32e/24
+5 base:0 RES round 0 key 'drago' longest 1.6 ticks 1 results 13ddc32e/24
+5 base:0 RES round 0 key 'dragon' longest 1.6 ticks 1 results 13ddc32e/24
+5 base:0 RES round 0 key 'dragon ' longest 1.6 ticks 1 results 13ddc32e/24
+5 base:0 RES round 0 key 'dragon p' longest 10.7 ticks 1 results 28475bfa/24
+5 base:0 RES round 0 key 'dragon pl' longest 18.5 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon pla' longest 15.8 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon plat' longest 15.3 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon plate' longest 13.1 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon plateb' longest 12.1 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon platebo' longest 11.8 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon platebod' longest 11.6 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon platebody' longest 11.1 ticks 1 results a9a3379a/24
+5 base:0 RES round 0 key 'dragon platebody ' longest 52.9 ticks 1 results 32acff2c/24
+5 base:0 RES round 0 key 'dragon platebody 7' longest 35.1 ticks 1 results b62/0
+5 base:0 RES round 1 open tick 0.2 idle longest 0.0
+5 base:0 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+5 base:0 RES round 1 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 1 key 'dra' longest 0.4 ticks 1 results 13ddc32e/24
+5 base:0 RES round 1 key 'drag' longest 0.4 ticks 1 results 13ddc32e/24
+5 base:0 RES round 1 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 1 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 1 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 1 key 'dragon p' longest 1.8 ticks 1 results 28475bfa/24
+5 base:0 RES round 1 key 'dragon pl' longest 3.4 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon pla' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon plat' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon plate' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon plateb' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon platebo' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon platebod' longest 12.9 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon platebody' longest 3.3 ticks 1 results a9a3379a/24
+5 base:0 RES round 1 key 'dragon platebody ' longest 16.8 ticks 1 results 32acff2c/24
+5 base:0 RES round 1 key 'dragon platebody 7' longest 16.6 ticks 1 results b62/0
+5 base:0 RES round 2 open tick 0.2 idle longest 0.0
+5 base:0 RES round 2 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+5 base:0 RES round 2 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 2 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 2 key 'drag' longest 0.4 ticks 1 results 13ddc32e/24
+5 base:0 RES round 2 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 2 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 2 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 2 key 'dragon p' longest 1.5 ticks 1 results 28475bfa/24
+5 base:0 RES round 2 key 'dragon pl' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon pla' longest 3.1 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon plat' longest 3.0 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon plate' longest 3.0 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon plateb' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon platebo' longest 3.9 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon platebod' longest 3.1 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon platebody' longest 3.2 ticks 1 results a9a3379a/24
+5 base:0 RES round 2 key 'dragon platebody ' longest 15.1 ticks 1 results 32acff2c/24
+5 base:0 RES round 2 key 'dragon platebody 7' longest 16.1 ticks 1 results b62/0
+5 base:0 RES round 3 open tick 0.1 idle longest 0.0
+5 base:0 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+5 base:0 RES round 3 key 'dr' longest 0.2 ticks 1 results 13ddc32e/24
+5 base:0 RES round 3 key 'dra' longest 0.4 ticks 1 results 13ddc32e/24
+5 base:0 RES round 3 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 3 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 3 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 3 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+5 base:0 RES round 3 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+5 base:0 RES round 3 key 'dragon pl' longest 3.0 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon pla' longest 3.3 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon plat' longest 3.0 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon plate' longest 3.0 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon plateb' longest 4.0 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon platebo' longest 3.0 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon platebod' longest 3.3 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon platebody' longest 2.9 ticks 1 results a9a3379a/24
+5 base:0 RES round 3 key 'dragon platebody ' longest 14.9 ticks 1 results 32acff2c/24
+5 base:0 RES round 3 key 'dragon platebody 7' longest 16.0 ticks 1 results b62/0
+6 base:0 RES round 0 open tick 10.8 idle longest 0.0
+6 base:0 RES round 0 key 'd' longest 12.5 ticks 1 results fcb346a6/24
+6 base:0 RES round 0 key 'dr' longest 3.4 ticks 1 results 13ddc32e/24
+6 base:0 RES round 0 key 'dra' longest 2.6 ticks 1 results 13ddc32e/24
+6 base:0 RES round 0 key 'drag' longest 1.9 ticks 1 results 13ddc32e/24
+6 base:0 RES round 0 key 'drago' longest 1.6 ticks 1 results 13ddc32e/24
+6 base:0 RES round 0 key 'dragon' longest 1.7 ticks 1 results 13ddc32e/24
+6 base:0 RES round 0 key 'dragon ' longest 1.5 ticks 1 results 13ddc32e/24
+6 base:0 RES round 0 key 'dragon p' longest 10.2 ticks 1 results 28475bfa/24
+6 base:0 RES round 0 key 'dragon pl' longest 19.8 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon pla' longest 19.5 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon plat' longest 20.6 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon plate' longest 18.7 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon plateb' longest 16.0 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon platebo' longest 13.7 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon platebod' longest 12.5 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon platebody' longest 11.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 0 key 'dragon platebody ' longest 47.3 ticks 1 results 32acff2c/24
+6 base:0 RES round 0 key 'dragon platebody 7' longest 17.9 ticks 1 results b62/0
+6 base:0 RES round 1 open tick 0.2 idle longest 0.0
+6 base:0 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+6 base:0 RES round 1 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 1 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 1 key 'drag' longest 0.4 ticks 1 results 13ddc32e/24
+6 base:0 RES round 1 key 'drago' longest 0.4 ticks 1 results 13ddc32e/24
+6 base:0 RES round 1 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 1 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 1 key 'dragon p' longest 1.7 ticks 1 results 28475bfa/24
+6 base:0 RES round 1 key 'dragon pl' longest 3.3 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon pla' longest 3.3 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon plat' longest 3.3 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon plate' longest 3.3 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon plateb' longest 3.3 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon platebo' longest 3.3 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon platebod' longest 11.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon platebody' longest 3.4 ticks 1 results a9a3379a/24
+6 base:0 RES round 1 key 'dragon platebody ' longest 16.1 ticks 1 results 32acff2c/24
+6 base:0 RES round 1 key 'dragon platebody 7' longest 17.6 ticks 1 results b62/0
+6 base:0 RES round 2 open tick 0.2 idle longest 0.0
+6 base:0 RES round 2 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+6 base:0 RES round 2 key 'dr' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 2 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 2 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 2 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 2 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 2 key 'dragon ' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 2 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+6 base:0 RES round 2 key 'dragon pl' longest 3.4 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon pla' longest 3.2 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon plat' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon plate' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon plateb' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon platebo' longest 4.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon platebod' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon platebody' longest 3.2 ticks 1 results a9a3379a/24
+6 base:0 RES round 2 key 'dragon platebody ' longest 15.7 ticks 1 results 32acff2c/24
+6 base:0 RES round 2 key 'dragon platebody 7' longest 16.6 ticks 1 results b62/0
+6 base:0 RES round 3 open tick 0.1 idle longest 0.0
+6 base:0 RES round 3 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+6 base:0 RES round 3 key 'dr' longest 0.4 ticks 1 results 13ddc32e/24
+6 base:0 RES round 3 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 3 key 'drag' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 3 key 'drago' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 3 key 'dragon' longest 0.3 ticks 1 results 13ddc32e/24
+6 base:0 RES round 3 key 'dragon ' longest 0.4 ticks 1 results 13ddc32e/24
+6 base:0 RES round 3 key 'dragon p' longest 1.6 ticks 1 results 28475bfa/24
+6 base:0 RES round 3 key 'dragon pl' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon pla' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon plat' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon plate' longest 3.0 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon plateb' longest 4.0 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon platebo' longest 3.2 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon platebod' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon platebody' longest 3.1 ticks 1 results a9a3379a/24
+6 base:0 RES round 3 key 'dragon platebody ' longest 15.4 ticks 1 results 32acff2c/24
+6 base:0 RES round 3 key 'dragon platebody 7' longest 16.5 ticks 1 results b62/0
+6 srch:0 RES round 0 open tick 20.1 idle longest 0.0
+6 srch:0 RES round 0 key 'd' longest 4.3 ticks 2 results fcb346a6/24
+6 srch:0 RES round 0 key 'dr' longest 4.3 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 0 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 0 key 'drag' longest 4.2 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 0 key 'drago' longest 4.2 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 0 key 'dragon' longest 4.2 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 0 key 'dragon ' longest 4.1 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 0 key 'dragon p' longest 4.2 ticks 2 results 28475bfa/24
+6 srch:0 RES round 0 key 'dragon pl' longest 4.2 ticks 2 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon pla' longest 4.2 ticks 2 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon plat' longest 4.1 ticks 2 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon plate' longest 4.1 ticks 2 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon plateb' longest 2.9 ticks 1 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon platebo' longest 0.5 ticks 1 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon platebod' longest 0.4 ticks 1 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 0 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+6 srch:0 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+6 srch:0 RES round 1 open tick 4.2 idle longest 0.0
+6 srch:0 RES round 1 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+6 srch:0 RES round 1 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 1 key 'dra' longest 4.1 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 1 key 'drag' longest 4.1 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 1 key 'drago' longest 4.2 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 1 key 'dragon' longest 14.9 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 1 key 'dragon ' longest 2.6 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+6 srch:0 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon plateb' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 1 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+6 srch:0 RES round 1 key 'dragon platebody 7' longest 0.8 ticks 1 results b62/0
+6 srch:0 RES round 2 open tick 4.2 idle longest 0.0
+6 srch:0 RES round 2 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+6 srch:0 RES round 2 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 2 key 'dra' longest 1.4 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+6 srch:0 RES round 2 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:0 RES round 2 key 'dragon platebody ' longest 1.7 ticks 1 results 32acff2c/24
+6 srch:0 RES round 2 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+6 srch:0 RES round 3 open tick 4.1 idle longest 0.0
+6 srch:0 RES round 3 key 'd' longest 4.1 ticks 2 results fcb346a6/24
+6 srch:0 RES round 3 key 'dr' longest 4.1 ticks 2 results 13ddc32e/24
+6 srch:0 RES round 3 key 'dra' longest 0.2 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:0 RES round 3 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+6 srch:0 RES round 3 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon pla' longest 0.4 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon plat' longest 0.4 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:0 RES round 3 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+6 srch:0 RES round 3 key 'dragon platebody 7' longest 1.0 ticks 1 results b62/0
+6 srch:25 RES round 0 open tick 20.8 idle longest 4.0
+6 srch:25 RES round 0 key 'd' longest 4.3 ticks 2 results fcb346a6/24
+6 srch:25 RES round 0 key 'dr' longest 0.6 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 0 key 'dra' longest 0.3 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 0 key 'drag' longest 0.2 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 0 key 'drago' longest 0.2 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 0 key 'dragon' longest 0.2 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 0 key 'dragon ' longest 0.2 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 0 key 'dragon p' longest 0.7 ticks 1 results 28475bfa/24
+6 srch:25 RES round 0 key 'dragon pl' longest 1.1 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon pla' longest 0.8 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon plat' longest 0.8 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon plate' longest 0.8 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon plateb' longest 0.7 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon platebo' longest 0.5 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon platebody' longest 0.4 ticks 1 results a9a3379a/24
+6 srch:25 RES round 0 key 'dragon platebody ' longest 1.9 ticks 1 results 32acff2c/24
+6 srch:25 RES round 0 key 'dragon platebody 7' longest 1.6 ticks 1 results b62/0
+6 srch:25 RES round 1 open tick 4.2 idle longest 21.4
+6 srch:25 RES round 1 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+6 srch:25 RES round 1 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 1 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 1 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 1 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 1 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 1 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 1 key 'dragon p' longest 0.2 ticks 1 results 28475bfa/24
+6 srch:25 RES round 1 key 'dragon pl' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon pla' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon plat' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon platebody' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 1 key 'dragon platebody ' longest 1.0 ticks 1 results 32acff2c/24
+6 srch:25 RES round 1 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
+6 srch:25 RES round 2 open tick 4.2 idle longest 4.0
+6 srch:25 RES round 2 key 'd' longest 0.2 ticks 1 results fcb346a6/24
+6 srch:25 RES round 2 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 2 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 2 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 2 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 2 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 2 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 2 key 'dragon p' longest 0.3 ticks 1 results 28475bfa/24
+6 srch:25 RES round 2 key 'dragon pl' longest 0.5 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon pla' longest 0.5 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon plate' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon platebo' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon platebod' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 2 key 'dragon platebody ' longest 1.8 ticks 1 results 32acff2c/24
+6 srch:25 RES round 2 key 'dragon platebody 7' longest 1.7 ticks 1 results b62/0
+6 srch:25 RES round 3 open tick 4.1 idle longest 4.0
+6 srch:25 RES round 3 key 'd' longest 0.1 ticks 1 results fcb346a6/24
+6 srch:25 RES round 3 key 'dr' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 3 key 'dra' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 3 key 'drag' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 3 key 'drago' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 3 key 'dragon' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 3 key 'dragon ' longest 0.1 ticks 1 results 13ddc32e/24
+6 srch:25 RES round 3 key 'dragon p' longest 0.4 ticks 1 results 28475bfa/24
+6 srch:25 RES round 3 key 'dragon pl' longest 0.4 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon pla' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon plat' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon plate' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon plateb' longest 0.3 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon platebo' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon platebod' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon platebody' longest 0.2 ticks 1 results a9a3379a/24
+6 srch:25 RES round 3 key 'dragon platebody ' longest 1.1 ticks 1 results 32acff2c/24
+6 srch:25 RES round 3 key 'dragon platebody 7' longest 0.9 ticks 1 results b62/0
