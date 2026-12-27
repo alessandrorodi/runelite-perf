@@ -17,7 +17,7 @@ Changes relative to upstream RuneLite.
 - The GPU plugin uploads the interface faster on drivers with persistent buffer mapping.
 - The splash screen opens before the HTTPS setup finishes.
 - In very crowded scenes, the GPU plugin prepares players and NPCs on spare CPU cores.
-- The loot tracker panel is built when it is opened, instead of blocking input after login.
+- The loot tracker panel is built when it is opened and in short steps, instead of blocking input after login.
 - Startup checks which plugin hub plugins need a download while core plugins load. Every hash check is kept.
 - The plugin list in the configuration panel only updates its switches when a plugin starts or stops.
 - Saving a screenshot no longer delays other background work.

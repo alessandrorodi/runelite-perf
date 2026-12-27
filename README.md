@@ -26,7 +26,7 @@
 
 These are expectations from the tests above. Nobody has measured them in a running client yet.
 
-- **Logging in:** the loot tracker no longer blocks input while it loads a long history. The wait, about 0.3 s, moves to the first time you open its panel.
+- **Logging in:** the loot tracker no longer blocks input while it loads a long history. The work moves to the first time you open its panel, and is done there in short steps of about 30 ms at most.
 - **Starting up:** the splash screen appears sooner, and plugins load a little faster.
 - **Busy screens:** less work per frame with many highlights, clickboxes or info panels. Marked tiles gain most while the camera is still.
 - **High resolutions:** less work per frame with the GPU plugin on, most of all at 4K. Not on macOS, and this code has not run in a real client yet.
@@ -66,7 +66,7 @@ All numbers are against upstream RuneLite unless noted.
 | Hub plugins are checked in the background ([#29](https://github.com/alessandrorodi/runelite-perf/pull/29)) | 5210 to 3956 ms | Only when opening files is slow, here 10 ms extra per file. No measurable gain on a normal disk |
 | Plugin list is no longer rebuilt for every plugin ([#38](https://github.com/alessandrorodi/runelite-perf/pull/38)) | 1025 to 934 ms | 250 plugins. Inconclusive with 130 |
 | Overlay layers are sorted once ([#32](https://github.com/alessandrorodi/runelite-perf/pull/32)) | 148 to 29 ms | Adding 300 overlays. Too small to measure with only the core plugins |
-| Loot tracker panel is built when opened ([#36](https://github.com/alessandrorodi/runelite-perf/pull/36)) | 413 to 0.8 ms | 100 saved sources of 10 items each. The first opening then takes about 0.3 s |
+| Loot tracker panel is built when opened ([#36](https://github.com/alessandrorodi/runelite-perf/pull/36), [#41](https://github.com/alessandrorodi/runelite-perf/pull/41)) | 413 to 0.8 ms | 100 saved sources of 10 items each. The first opening then takes about 0.5 s, and blocks input for at most about 30 ms at a time |
 
 These come from separate tests with a mocked game client, so they cannot be added up. Details: [startup](docs/experiments/startup.md), [plugin list](docs/experiments/plugin-list.md), [loot tracker](docs/experiments/loot-tracker-panel.md).
 
