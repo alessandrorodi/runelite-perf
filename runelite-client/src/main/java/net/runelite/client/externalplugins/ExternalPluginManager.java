@@ -30,9 +30,6 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
-import com.google.common.hash.Hashing;
-import com.google.common.hash.HashingInputStream;
-import com.google.common.io.Files;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.google.gson.Gson;
 import java.io.File;
@@ -77,23 +74,15 @@ import net.runelite.client.plugins.PluginClassPreloader;
 import net.runelite.client.plugins.PluginInstantiationException;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.SplashScreen;
-import net.runelite.client.util.CountingInputStream;
 import net.runelite.client.util.Text;
 import net.runelite.client.util.VerificationException;
-import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 @Singleton
 @Slf4j
 public class ExternalPluginManager
 {
 	private static final String PLUGIN_LIST_KEY = "externalPlugins";
-	/**
-	 * Reading jars mostly waits for files to open, so this doesn't depend on the number of processors
-	 */
-	private static final int JAR_THREADS = 4;
 	private static Class<? extends Plugin>[] builtinExternals = null;
 
 	@Inject
@@ -109,7 +98,7 @@ public class ExternalPluginManager
 	private final Gson gson;
 
 	private final AtomicReference<FutureTask<PluginHubManifest.ManifestLite>> prefetchedManifest = new AtomicReference<>();
-	private final AtomicReference<Map<PluginHubManifest.JarData, Future<byte[]>>> prefetchedJars = new AtomicReference<>();
+	private final AtomicReference<PluginHubJarFetcher> prefetchedJars = new AtomicReference<>();
 
 	@Inject
 	private ExternalPluginManager(
@@ -135,9 +124,9 @@ public class ExternalPluginManager
 	}
 
 	/**
-	 * Start downloading the manifest which {@link #loadExternalPlugins} needs, and then reading and
-	 * checking the jars of the installed plugins, so that it can be done while the core plugins are loading. The
-	 * configuration must be loaded first.
+	 * Start downloading the manifest which {@link #loadExternalPlugins} needs, then read and check the jars of the
+	 * installed plugins and download the ones which are out of date, so that it can be done while the core plugins
+	 * are loading. The configuration must be loaded first.
 	 */
 	public void prefetchManifest()
 	{
@@ -151,7 +140,17 @@ public class ExternalPluginManager
 		FutureTask<PluginHubManifest.ManifestLite> task = new FutureTask<>(() ->
 		{
 			PluginHubManifest.ManifestLite manifest = externalPluginClient.downloadManifestLite();
-			prefetchedJars.set(readJars(manifest, installedIDs));
+			RuneLite.PLUGINS_DIR.mkdirs();
+			PluginHubJarFetcher fetcher = new PluginHubJarFetcher(okHttpClient, externalPluginClient);
+			Set<String> installed = new HashSet<>(installedIDs);
+			for (PluginHubManifest.JarData jarData : manifest.getJars())
+			{
+				if (installed.contains(jarData.getInternalName()))
+				{
+					fetcher.fetch(jarData);
+				}
+			}
+			prefetchedJars.set(fetcher);
 			return manifest;
 		});
 		prefetchedManifest.set(task);
@@ -192,35 +191,16 @@ public class ExternalPluginManager
 		}
 	}
 
-	/**
-	 * Start reading and checking the jars of the installed plugins on background threads
-	 */
-	private static Map<PluginHubManifest.JarData, Future<byte[]>> readJars(PluginHubManifest.ManifestLite manifest, List<String> installedIDs)
-	{
-		Set<String> installed = new HashSet<>(installedIDs);
-		Map<PluginHubManifest.JarData, Future<byte[]>> jars = new HashMap<>();
-		ExecutorService pool = createJarPool();
-		for (PluginHubManifest.JarData jarData : manifest.getJars())
-		{
-			if (installed.contains(jarData.getInternalName()))
-			{
-				jars.put(jarData, pool.submit(() -> touchAndRead(jarData)));
-			}
-		}
-		pool.shutdown();
-		return jars;
-	}
-
 	private static ExecutorService createJarPool()
 	{
-		return Executors.newFixedThreadPool(JAR_THREADS,
+		return Executors.newFixedThreadPool(PluginHubJarFetcher.THREADS,
 			new ThreadFactoryBuilder().setNameFormat("Plugin hub jar %d").setDaemon(true).build());
 	}
 
 	/**
 	 * Open a jar. Nothing from the jar is run.
 	 *
-	 * @param jar the checked contents of the jar, or null if it was just downloaded
+	 * @param jar the checked contents of the jar, or null to read and check it now
 	 * @return null if the jar isn't valid
 	 */
 	@Nullable
@@ -251,42 +231,6 @@ public class ExternalPluginManager
 			// loading the plugin hits the same error and reports it
 			log.debug("unable to preload external plugin classes", e);
 		}
-	}
-
-	@Nullable
-	private static byte[] touchAndRead(PluginHubManifest.JarData jarData)
-	{
-		jarData.getJarFile().setLastModified(System.currentTimeMillis());
-		return jarData.readValid();
-	}
-
-	/**
-	 * Get the checked contents of a jar, from the background threads if they have it
-	 *
-	 * @return null if the jar has to be downloaded
-	 */
-	@Nullable
-	@VisibleForTesting
-	static byte[] getJar(PluginHubManifest.JarData jarData, @Nullable Map<PluginHubManifest.JarData, Future<byte[]>> jars)
-	{
-		Future<byte[]> jar = jars == null ? null : jars.get(jarData);
-		if (jar != null)
-		{
-			try
-			{
-				return jar.get();
-			}
-			catch (InterruptedException e)
-			{
-				Thread.currentThread().interrupt();
-			}
-			catch (ExecutionException e)
-			{
-				log.warn("Unable to read external plugin \"{}\"", jarData.getInternalName(), e);
-			}
-		}
-
-		return touchAndRead(jarData);
 	}
 
 	public void loadExternalPlugins() throws PluginInstantiationException
@@ -354,7 +298,7 @@ public class ExternalPluginManager
 
 			SplashScreen.stage(splashStart, null, "Downloading external plugins");
 			Set<PluginHubManifest.JarData> externalPlugins = new HashSet<>();
-			// the checked contents of the jars which don't have to be downloaded
+			// the checked contents of the jars
 			Map<PluginHubManifest.JarData, byte[]> jars = new HashMap<>();
 
 			RuneLite.PLUGINS_DIR.mkdirs();
@@ -362,11 +306,13 @@ public class ExternalPluginManager
 			try
 			{
 				PluginHubManifest.ManifestLite manifest = getManifest();
-				Map<PluginHubManifest.JarData, Future<byte[]>> prefetched = prefetchedJars.getAndSet(null);
+				PluginHubJarFetcher prefetched = prefetchedJars.getAndSet(null);
+				PluginHubJarFetcher fetcher = prefetched != null ? prefetched : new PluginHubJarFetcher(okHttpClient, externalPluginClient);
+				fetcher.showProgress(splashStart + (splashLength * .2), splashStart + (splashLength * .8));
 				Map<String, PluginHubManifest.JarData> manifests = manifest.getJars()
 					.stream().collect(ImmutableMap.toImmutableMap(PluginHubManifest.JarData::getInternalName, Function.identity()));
 
-				Set<PluginHubManifest.JarData> needsDownload = new HashSet<>();
+				Map<PluginHubManifest.JarData, Future<byte[]>> fetching = new LinkedHashMap<>();
 				Set<File> keep = new HashSet<>();
 
 				for (String name : installedIDs)
@@ -376,31 +322,42 @@ public class ExternalPluginManager
 					{
 						externalPlugins.add(jarData);
 
-						boolean valid;
 						if (loadedExternalPlugins.containsKey(jarData))
 						{
 							// this only needs the file for the next start
 							jarData.getJarFile().setLastModified(now.toEpochMilli());
-							valid = jarData.isValid();
-						}
-						else
-						{
-							byte[] jar = getJar(jarData, prefetched);
-							valid = jar != null;
-							if (valid)
+							if (jarData.isValid())
 							{
-								jars.put(jarData, jar);
+								keep.add(jarData.getJarFile());
+								continue;
 							}
 						}
 
-						if (valid)
+						fetching.put(jarData, fetcher.fetch(jarData));
+					}
+				}
+
+				for (Map.Entry<PluginHubManifest.JarData, Future<byte[]>> entry : fetching.entrySet())
+				{
+					PluginHubManifest.JarData jarData = entry.getKey();
+					try
+					{
+						byte[] jar = entry.getValue().get();
+						keep.add(jarData.getJarFile());
+						if (!loadedExternalPlugins.containsKey(jarData))
 						{
-							keep.add(jarData.getJarFile());
+							jars.put(jarData, jar);
 						}
-						else
-						{
-							needsDownload.add(jarData);
-						}
+					}
+					catch (InterruptedException e)
+					{
+						Thread.currentThread().interrupt();
+						throw new IOException(e);
+					}
+					catch (ExecutionException e)
+					{
+						externalPlugins.remove(jarData);
+						log.error("Unable to download external plugin \"{}\"", jarData.getInternalName(), e.getCause());
 					}
 				}
 
@@ -414,35 +371,6 @@ public class ExternalPluginManager
 						{
 							fi.delete();
 						}
-					}
-				}
-
-				int toDownload = needsDownload.stream().mapToInt(PluginHubManifest.JarData::getJarSize).sum();
-				int downloaded = 0;
-
-				for (PluginHubManifest.JarData jarData : needsDownload)
-				{
-					HttpUrl url = externalPluginClient.getJarURL(jarData);
-
-					try (Response res = okHttpClient.newCall(new Request.Builder().url(url).build()).execute())
-					{
-						int fdownloaded = downloaded;
-						downloaded += jarData.getJarSize();
-						HashingInputStream his = new HashingInputStream(Hashing.sha256(),
-							new CountingInputStream(res.body().byteStream(), i ->
-								SplashScreen.stage(splashStart + (splashLength * .2), splashStart + (splashLength * .8),
-									null, "Downloading " + jarData.getDisplayName(),
-									i + fdownloaded, toDownload, true)));
-						Files.asByteSink(jarData.getJarFile()).writeFrom(his);
-						if (!PluginHubManifest.HASH_ENCODER.encodeToString(his.hash().asBytes()).equals(jarData.getJarHash()))
-						{
-							throw new VerificationException("Plugin " + jarData.getInternalName() + " didn't match its hash");
-						}
-					}
-					catch (IOException | VerificationException e)
-					{
-						externalPlugins.remove(jarData);
-						log.error("Unable to download external plugin \"{}\"", jarData.getInternalName(), e);
 					}
 				}
 			}
