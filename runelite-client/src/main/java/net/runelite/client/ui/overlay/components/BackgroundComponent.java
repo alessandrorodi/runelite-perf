@@ -65,6 +65,11 @@ public class BackgroundComponent implements RenderableEntity
 			Math.min(255, (int) (backgroundColor.getAlpha() * ALPHA_COLOR_OFFSET))
 		);
 
+		if (BackgroundRasterizer.render(graphics, rectangle, fill ? backgroundColor : null, outsideStrokeColor, insideStrokeColor))
+		{
+			return new Dimension(rectangle.getSize());
+		}
+
 		// Render background
 		if (fill)
 		{
