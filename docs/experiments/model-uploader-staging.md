@@ -1,8 +1,8 @@
 # Stage dynamic model vertices before copying them to the GPU buffer
 
-**Status:** in progress. Not yet reproduced by the shared lab.
+**Status:** in progress. Reproduced in the shared lab, awaiting review.
 **Baseline:** runelite/runelite `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
-**Result files:** [first run](../../benchmarks/results/2026-12-27-model-uploader.json), [rerun of one case](../../benchmarks/results/2026-12-27-model-uploader-rerun.json)
+**Result files:** [lab](../../benchmarks/results/2026-12-27-model-uploader-lab.md), [first run](../../benchmarks/results/2026-12-27-model-uploader.json), [rerun of one case](../../benchmarks/results/2026-12-27-model-uploader-rerun.json)
 
 ## Bottleneck
 
@@ -30,6 +30,12 @@ The priority sort now fills an order array, which replaces five copies of the sa
 `uploadSortedModel` now returns the number of vertices written. It always returned 0 before, and no caller reads it.
 
 ## Measurements
+
+**In the shared lab** (`./lab compare`, 5 JVMs per variant), 9 of 12 cases are faster, by 1.24x to 1.87x, and 3 are
+inconclusive. None is slower. The inconclusive ones have 3,000 faces per model: both priority-sorted cases, and the
+sorted case without textures. All outputs matched. See the [report](../../benchmarks/results/2026-12-27-model-uploader-lab.md).
+
+**Earlier, outside the lab:**
 
 JMH 1.37, OpenJDK 11.0.33.1, 4-core cloud VM, 3 forks of 4 one-second iterations. Each operation uploads 200 distinct synthetic models. Values are the mean and 99.9% confidence interval, in µs.
 
