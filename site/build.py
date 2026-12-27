@@ -20,7 +20,10 @@ REPO = "https://github.com/alessandrorodi/runelite-perf"
 LOW, HIGH = 0.5, 16  # ends of the speedup axis
 TICKS = [0.5, 1, 2, 4, 8, 16]
 SECONDS = {"ns/op": 1e-9, "us/op": 1e-6, "ms/op": 1e-3, "ms": 1e-3, "s/op": 1}
-UPSTREAM = "188cf9ea33a66a2e47582f8c0ff746c28b57e7a9"
+# Upstream versions that results were measured against. Add each merged release, and keep the old ones for older results.
+UPSTREAM = {
+    "188cf9ea33a66a2e47582f8c0ff746c28b57e7a9": "after 1.13.10",
+}
 esc = html.escape
 
 
@@ -87,10 +90,11 @@ def table(rows):
 def source(data, path):
     if "renderer" in data:
         return (f'<p class="source">Offscreen GPU benchmark on real hardware, {esc(data["renderer"].split("/")[0])}, Java {esc(data["java"])}. '
-                f'Against upstream <code>{data["baseline"][:9]}</code>, {data["rounds"]} rounds, medians. '
+                f'Against upstream ({UPSTREAM[data["baseline"]]}) <code>{data["baseline"][:9]}</code>, {data["rounds"]} rounds, medians. '
                 f'<a href="{REPO}/blob/main/benchmarks/results/{esc(path)}">Raw data</a></p>')
     v, m = data["variants"], data["machine"]
-    before = "Upstream" if v["baseline"]["sha"] == UPSTREAM else "<code>main</code> before this change,"
+    release = UPSTREAM.get(v["baseline"]["sha"])
+    before = f"Upstream ({release})" if release else "<code>main</code> before this change,"
     return (f'<p class="source">{before} <code>{v["baseline"]["sha"][:9]}</code> against <code>{v["candidate"]["sha"][:9]}</code>, '
             f'{data["rounds"]} JVMs each, {esc(data["date"])}. {esc(m["cpu"])}, {m["cores"]} cores, {esc(m["java"])}. '
             f'<a href="{REPO}/blob/main/benchmarks/results/{esc(path)}">Raw data</a></p>')
@@ -102,7 +106,7 @@ def change(entry):
     runs = [(run["results"], load(run["results"]), run["benchmarks"]) for run in entry["runs"]]
     for path, data, _ in runs:
         base = data["baseline"] if "renderer" in data else data["variants"]["baseline"]["sha"]
-        assert (base == UPSTREAM) != (entry.get("against") == "main"), f"{path}: say in the catalog what it was compared against"
+        assert (base in UPSTREAM) != (entry.get("against") == "main"), f"{path}: say in the catalog what it was compared against"
     rows = [row(data["results"][key], label) for _, data, shown in runs for key, label in shown.items()]
     sources = "".join(source(data, path) for path, data, _ in runs)
     return (f'<section class="change"><h3>{esc(entry["title"])}</h3><p>{esc(entry["what"])} Times are per {esc(entry["per"])}.</p>{table(rows)}'
