@@ -26,8 +26,6 @@
 package net.runelite.client.eventbus;
 
 import com.google.common.base.Preconditions;
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Iterables;
 import java.lang.invoke.CallSite;
 import java.lang.invoke.LambdaMetafactory;
 import java.lang.invoke.MethodHandle;
@@ -35,8 +33,11 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.Comparator;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.concurrent.ThreadSafe;
 import lombok.EqualsAndHashCode;
@@ -53,6 +54,7 @@ import org.slf4j.MarkerFactory;
 public class EventBus
 {
 	private static final Marker DEDUPLICATE = MarkerFactory.getMarker("DEDUPLICATE");
+	private static final Subscriber[] NONE = new Subscriber[0];
 
 	@Value
 	public static class Subscriber
@@ -78,8 +80,12 @@ public class EventBus
 
 	private final Consumer<Throwable> exceptionHandler;
 
+	/**
+	 * Subscribers by event class, in dispatch order. Neither the map nor its arrays are ever modified once
+	 * published, so {@link #post} can iterate an array without locking while subscribers come and go.
+	 */
 	@Nonnull
-	private ImmutableMultimap<Class<?>, Subscriber> subscribers = ImmutableMultimap.of();
+	private volatile Map<Class<?>, Subscriber[]> subscribers = new HashMap<>();
 
 	/**
 	 * Instantiates EventBus with default exception handler
@@ -98,10 +104,7 @@ public class EventBus
 	 */
 	public synchronized void register(@Nonnull final Object object)
 	{
-		final ImmutableMultimap.Builder<Class<?>, Subscriber> builder = ImmutableMultimap.builder();
-		builder.putAll(subscribers);
-		builder.orderValuesBy(Comparator.comparingDouble(Subscriber::getPriority).reversed()
-			.thenComparing(s -> s.object.getClass().getName()));
+		final Map<Class<?>, Subscriber[]> updated = new HashMap<>(subscribers);
 
 		for (Class<?> clazz = object.getClass(); clazz != null; clazz = clazz.getSuperclass())
 		{
@@ -159,25 +162,22 @@ public class EventBus
 				}
 
 				final Subscriber subscriber = new Subscriber(object, method, sub.priority(), lambda);
-				builder.put(parameterClazz, subscriber);
+				insert(updated, parameterClazz, subscriber);
 				log.debug("Registering {} - {}", parameterClazz, subscriber);
 			}
 		}
 
-		subscribers = builder.build();
+		subscribers = updated;
 	}
 
 	public synchronized <T> Subscriber register(Class<T> clazz, Consumer<T> subFn, float priority)
 	{
-		final ImmutableMultimap.Builder<Class<?>, Subscriber> builder = ImmutableMultimap.builder();
-		builder.putAll(subscribers);
-		builder.orderValuesBy(Comparator.comparingDouble(Subscriber::getPriority).reversed()
-			.thenComparing(s -> s.object.getClass().getName()));
+		final Map<Class<?>, Subscriber[]> updated = new HashMap<>(subscribers);
 
 		Subscriber sub = new Subscriber(subFn, null, priority, (Consumer<Object>) subFn);
-		builder.put(clazz, sub);
+		insert(updated, clazz, sub);
 
-		subscribers = builder.build();
+		subscribers = updated;
 
 		return sub;
 	}
@@ -189,10 +189,7 @@ public class EventBus
 	 */
 	public synchronized void unregister(@Nonnull final Object object)
 	{
-		subscribers = ImmutableMultimap.copyOf(Iterables.filter(
-			subscribers.entries(),
-			e -> e.getValue().getObject() != object
-		));
+		removeIf(s -> s.getObject() == object);
 	}
 
 	public synchronized void unregister(Subscriber sub)
@@ -202,10 +199,7 @@ public class EventBus
 			return;
 		}
 
-		subscribers = ImmutableMultimap.copyOf(Iterables.filter(
-			subscribers.entries(),
-			e -> sub != e.getValue()
-		));
+		removeIf(s -> s == sub);
 	}
 
 	/**
@@ -216,7 +210,13 @@ public class EventBus
 	 */
 	public void post(@Nonnull final Object event)
 	{
-		for (final Subscriber subscriber : subscribers.get(event.getClass()))
+		final Subscriber[] eventSubscribers = subscribers.get(event.getClass());
+		if (eventSubscribers == null)
+		{
+			return;
+		}
+
+		for (final Subscriber subscriber : eventSubscribers)
 		{
 			try
 			{
@@ -227,5 +227,44 @@ public class EventBus
 				exceptionHandler.accept(e);
 			}
 		}
+	}
+
+	/**
+	 * Adds a subscriber after every existing one that sorts before or equal to it, by descending priority then
+	 * class name, which keeps registration order between equals.
+	 */
+	private static void insert(Map<Class<?>, Subscriber[]> map, Class<?> clazz, Subscriber sub)
+	{
+		final Subscriber[] old = map.getOrDefault(clazz, NONE);
+		int idx = old.length;
+		while (idx > 0 && compare(old[idx - 1], sub) > 0)
+		{
+			--idx;
+		}
+
+		final Subscriber[] updated = Arrays.copyOf(old, old.length + 1);
+		System.arraycopy(old, idx, updated, idx + 1, old.length - idx);
+		updated[idx] = sub;
+		map.put(clazz, updated);
+	}
+
+	private static int compare(Subscriber a, Subscriber b)
+	{
+		final int c = Float.compare(b.priority, a.priority);
+		return c != 0 ? c : a.object.getClass().getName().compareTo(b.object.getClass().getName());
+	}
+
+	private void removeIf(Predicate<Subscriber> filter)
+	{
+		final Map<Class<?>, Subscriber[]> updated = new HashMap<>();
+		subscribers.forEach((clazz, subs) ->
+		{
+			final Subscriber[] kept = Arrays.stream(subs).filter(filter.negate()).toArray(Subscriber[]::new);
+			if (kept.length > 0)
+			{
+				updated.put(clazz, kept.length == subs.length ? subs : kept);
+			}
+		});
+		subscribers = updated;
 	}
 }
