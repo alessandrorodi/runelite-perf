@@ -20,7 +20,10 @@
     ],
     "noise": [
       "2026-12-27-noise-overlays.json",
-      "2026-12-27-noise-shapes.json"
+      "2026-12-27-noise-shapes.json",
+      "2026-12-27-noise-settings.json",
+      "2026-12-27-noise-renderer.json",
+      "2026-12-27-noise-upload.json"
     ],
     "left_out": "Frame|TileOverlay",
     "warmup_rerun": "These workloads were run again on a newer version with 20 JVMs per side instead of 5. Tile highlights and moving tile markers were then faster than upstream in every window. Overlays that throw errors showed no clear difference in the first 0.1 seconds, and were faster after that."
@@ -329,6 +332,9 @@
     "warmup": [
       "2026-12-27-frames-warmup.json",
       "2026-12-27-frames-crowd-warmup.json"
+    ],
+    "noise": [
+      "2026-12-27-frames-noise.json"
     ]
   }
 }
