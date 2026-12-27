@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -71,6 +72,9 @@ class WorldSwitcherPanel extends PluginPanel
 	private boolean ascendingOrder = true;
 
 	private final ArrayList<WorldTableRow> rows = new ArrayList<>();
+	// Changes made while the panel is closed, in order. They are applied when it is opened.
+	private final List<Runnable> pendingChanges = new ArrayList<>();
+	private boolean applyingChanges;
 	private final WorldHopperPlugin plugin;
 	@Setter(AccessLevel.PACKAGE)
 	private SubscriptionFilterMode subscriptionFilterMode;
@@ -98,6 +102,16 @@ class WorldSwitcherPanel extends PluginPanel
 	public void onActivate()
 	{
 		active = true;
+		applyingChanges = true;
+		try
+		{
+			pendingChanges.forEach(Runnable::run);
+		}
+		finally
+		{
+			applyingChanges = false;
+			pendingChanges.clear();
+		}
 		updateList();
 	}
 
@@ -107,8 +121,31 @@ class WorldSwitcherPanel extends PluginPanel
 		active = false;
 	}
 
+	/**
+	 * Building and updating hundreds of rows takes a while, so don't do it while nobody is looking at them.
+	 *
+	 * @return true if the panel is closed, and the change is applied once it is opened
+	 */
+	private boolean deferChange(Runnable change)
+	{
+		assert SwingUtilities.isEventDispatchThread();
+
+		if (active)
+		{
+			return false;
+		}
+
+		pendingChanges.add(change);
+		return true;
+	}
+
 	void switchCurrentHighlight(int newWorld, int lastWorld)
 	{
+		if (deferChange(() -> switchCurrentHighlight(newWorld, lastWorld)))
+		{
+			return;
+		}
+
 		for (WorldTableRow row : rows)
 		{
 			if (row.getWorld().getId() == newWorld)
@@ -124,6 +161,11 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void updateListData(Map<Integer, Integer> worldData)
 	{
+		if (deferChange(() -> updateListData(worldData)))
+		{
+			return;
+		}
+
 		for (WorldTableRow worldTableRow : rows)
 		{
 			World world = worldTableRow.getWorld();
@@ -144,6 +186,11 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void updatePing(int world, int ping)
 	{
+		if (deferChange(() -> updatePing(world, ping)))
+		{
+			return;
+		}
+
 		for (WorldTableRow worldTableRow : rows)
 		{
 			if (worldTableRow.getWorld().getId() == world)
@@ -162,6 +209,11 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void hidePing()
 	{
+		if (deferChange(this::hidePing))
+		{
+			return;
+		}
+
 		for (WorldTableRow worldTableRow : rows)
 		{
 			worldTableRow.hidePing();
@@ -170,6 +222,11 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void showPing()
 	{
+		if (deferChange(this::showPing))
+		{
+			return;
+		}
+
 		for (WorldTableRow worldTableRow : rows)
 		{
 			worldTableRow.showPing();
@@ -178,6 +235,12 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void updateList()
 	{
+		if (!active || applyingChanges)
+		{
+			// this is called when the panel is opened, after the pending changes
+			return;
+		}
+
 		rows.sort((r1, r2) ->
 		{
 			switch (orderIndex)
@@ -238,6 +301,11 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void updateFavoriteMenu(int world, boolean favorite)
 	{
+		if (deferChange(() -> updateFavoriteMenu(world, favorite)))
+		{
+			return;
+		}
+
 		for (WorldTableRow row : rows)
 		{
 			if (row.getWorld().getId() == world)
@@ -249,7 +317,8 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void populate(List<World> worlds, @Nullable EnumComposition worldLocations)
 	{
-		rows.clear();
+		// Everything the rows show is read now, only building them may wait until the panel is opened
+		List<Supplier<WorldTableRow>> newRows = new ArrayList<>();
 
 		for (int i = 0; i < worlds.size(); i++)
 		{
@@ -289,12 +358,31 @@ class WorldSwitcherPanel extends PluginPanel
 				}
 			}
 
-			rows.add(buildRow(world, i % 2 == 0,
-				world.getId() == plugin.getCurrentWorld() && plugin.getLastWorld() != 0,
-				plugin.isFavorite(world),
-				worldLocations != null ? worldLocations.getIntValue(world.getId()) : -1));
+			boolean stripe = i % 2 == 0;
+			boolean current = world.getId() == plugin.getCurrentWorld() && plugin.getLastWorld() != 0;
+			boolean favorite = plugin.isFavorite(world);
+			Integer ping = plugin.getStoredPing(world);
+			int worldLocation = worldLocations != null ? worldLocations.getIntValue(world.getId()) : -1;
+			newRows.add(() -> buildRow(world, stripe, current, favorite, ping, worldLocation));
 		}
 
+		if (!active)
+		{
+			// all rows are replaced, so earlier changes don't matter anymore
+			pendingChanges.clear();
+		}
+		setRows(newRows);
+	}
+
+	private void setRows(List<Supplier<WorldTableRow>> newRows)
+	{
+		if (deferChange(() -> setRows(newRows)))
+		{
+			return;
+		}
+
+		rows.clear();
+		newRows.forEach(row -> rows.add(row.get()));
 		updateList();
 	}
 
@@ -412,9 +500,9 @@ class WorldSwitcherPanel extends PluginPanel
 	/**
 	 * Builds a table row, that displays the world's information.
 	 */
-	private WorldTableRow buildRow(World world, boolean stripe, boolean current, boolean favorite, int worldLocation)
+	private WorldTableRow buildRow(World world, boolean stripe, boolean current, boolean favorite, Integer ping, int worldLocation)
 	{
-		WorldTableRow row = new WorldTableRow(world, current, favorite, plugin.getStoredPing(world),
+		WorldTableRow row = new WorldTableRow(world, current, favorite, ping,
 			plugin::hopTo,
 			(w, add) ->
 			{

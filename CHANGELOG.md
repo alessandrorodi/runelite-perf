@@ -23,6 +23,7 @@ Changes relative to upstream RuneLite.
 - Saving a screenshot no longer delays other background work.
 - Login no longer waits while another client saves its settings, and an account's default profile is no longer skipped when settings are being saved.
 - Settings changed during a profile switch, or just before closing the client while another client saves, are no longer lost.
+- The world switcher side panel builds its rows when it is opened, instead of after start and every 10 minutes.
 - Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes that were verified.
 - Startup loads the classes of plugin hub plugins in the background.
 - Updates of plugin hub plugins download a few at a time, while core plugins load.
