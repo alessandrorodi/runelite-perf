@@ -126,7 +126,7 @@ public class ConfigManager
 		@Override
 		protected ConfigInvocationHandler computeValue(Class<?> clazz)
 		{
-			return new ConfigInvocationHandler(ConfigManager.this);
+			return new ConfigInvocationHandler(ConfigManager.this, clazz);
 		}
 	};
 
@@ -823,6 +823,11 @@ public class ConfigManager
 	}
 
 	// region get configuration
+	String getConfigurationByWholeKey(String wholeKey)
+	{
+		return configProfile.getProperty(wholeKey);
+	}
+
 	private String getConfiguration(ConfigData configData, String groupName, String rsProfile, String key)
 	{
 		return configData.getProperty(getWholeKey(groupName, rsProfile, key));
