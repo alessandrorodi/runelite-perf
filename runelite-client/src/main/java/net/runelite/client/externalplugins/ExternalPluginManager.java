@@ -224,7 +224,7 @@ public class ExternalPluginManager
 	 * @return null if the jar isn't valid
 	 */
 	@Nullable
-	private PluginHubClassLoader openJar(PluginHubManifest.JarData jarData, @Nullable byte[] jar) throws IOException
+	PluginHubClassLoader openJar(PluginHubManifest.JarData jarData, @Nullable byte[] jar) throws IOException
 	{
 		if (jar == null)
 		{
