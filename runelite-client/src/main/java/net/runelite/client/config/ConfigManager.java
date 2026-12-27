@@ -63,6 +63,7 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -119,7 +120,20 @@ public class ConfigManager
 	private final ProfileManager profileManager;
 	private final SessionManager sessionManager;
 
-	private final ConfigInvocationHandler handler = new ConfigInvocationHandler(this);
+	// Handlers are stored on the config interface itself, so they don't keep unloaded plugins reachable
+	private final ClassValue<ConfigInvocationHandler> handlers = new ClassValue<>()
+	{
+		@Override
+		protected ConfigInvocationHandler computeValue(Class<?> clazz)
+		{
+			return new ConfigInvocationHandler(ConfigManager.this);
+		}
+	};
+
+	// Identifies the current state of the configuration. Values cached by the handlers are only valid
+	// for the generation they were read in.
+	@Getter(AccessLevel.PACKAGE)
+	private volatile Object generation = new Object();
 
 	@Getter
 	private ConfigProfile profile;
@@ -203,7 +217,7 @@ public class ConfigManager
 			oldData = configProfile;
 			profile = newProfile;
 			configProfile = newData;
-			handler.invalidate(); // must be after the profile is swapped
+			invalidate(); // must be after the profile is swapped
 		}
 
 		allKeys.addAll(oldData.keySet());
@@ -763,7 +777,7 @@ public class ConfigManager
 		T t = (T) Proxy.newProxyInstance(clazz.getClassLoader(), new Class<?>[]
 			{
 				clazz
-			}, handler);
+			}, handlers.get(clazz));
 
 		return t;
 	}
@@ -801,6 +815,11 @@ public class ConfigManager
 		{
 			return groupName + "." + profile + "." + key;
 		}
+	}
+
+	private void invalidate()
+	{
+		generation = new Object();
 	}
 
 	// region get configuration
@@ -889,7 +908,7 @@ public class ConfigManager
 		}
 
 		log.debug("Setting configuration value for {} to {}", wholeKey, value);
-		handler.invalidate();
+		invalidate();
 
 		ConfigChanged configChanged = new ConfigChanged();
 		configChanged.setGroup(groupName);
@@ -981,7 +1000,7 @@ public class ConfigManager
 		}
 
 		log.debug("Unsetting configuration value for {}", wholeKey);
-		handler.invalidate();
+		invalidate();
 
 		ConfigChanged configChanged = new ConfigChanged();
 		configChanged.setGroup(groupName);
