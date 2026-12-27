@@ -116,6 +116,16 @@ public class ModelUploaderTest
 	}
 
 	@Test
+	public void testUploadQueueWorkers()
+	{
+		assertEquals(0, ModelUploadQueue.numWorkers(1, 3));
+		assertEquals(0, ModelUploadQueue.numWorkers(4, 3));
+		assertEquals(1, ModelUploadQueue.numWorkers(5, 3));
+		assertEquals(3, ModelUploadQueue.numWorkers(8, 3));
+		assertEquals(0, ModelUploadQueue.numWorkers(8, 0));
+	}
+
+	@Test
 	public void testUploadQueueAccept()
 	{
 		ModelUploadQueue queue = new ModelUploadQueue(1);

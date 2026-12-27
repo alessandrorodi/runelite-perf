@@ -1,6 +1,6 @@
 # Upload actors on worker threads
 
-**Status:** in progress. Reproduced in the shared lab, awaiting review. Builds on [staging model vertices](model-uploader-staging.md).
+**Status:** in progress. Reproduced in the shared lab and by an independent review. Builds on [staging model vertices](model-uploader-staging.md).
 **Baseline:** runelite/runelite `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
 **Result files:** [lab](../../benchmarks/results/2026-12-27-actor-upload-lab.md), [JMH](../../benchmarks/results/2026-12-27-actor-upload-threads.json), [frame times](../../benchmarks/results/2026-12-27-actor-upload-frame-times.txt)
 
@@ -19,7 +19,13 @@ Handing the model itself to a worker was rejected without testing. The API does 
 - Before drawing, the client thread runs any batch that has not started, then waits for the rest.
 - This only happens if the previous frame had at least 100,000 such faces. Smaller scenes upload directly, because the measurements below show little gain there and a large increase in CPU time.
 
-The worker count follows the existing "Threads" setting, which is 3 by default. Setting it to 0 disables this change. The copies are kept for reuse and hold an estimated 60 to 80 bytes per queued face at the peak, so about 30 MB for 450,000 faces.
+Workers are only created for cores that the client thread and the render threads leave free:
+`min(threads, logical processors - 1 - threads)`, where "threads" is the plugin's "Threads" setting, 3 by default. With the
+default, a machine with 4 logical processors gets no queue and uploads directly, one with 6 gets 2 workers, and one with 8
+or more gets 3. Setting it to 0 disables this change. The independent review asked for this, because with busy cores
+the queue was 8 to 12% slower than staging alone at 150,000 to 180,000 faces.
+
+The copies are kept for reuse and hold an estimated 60 to 80 bytes per queued face at the peak, so about 30 MB for 450,000 faces.
 
 ## Why the client can safely reuse a model
 
@@ -94,4 +100,6 @@ A separate JMH run measured the queueing step alone, without waiting for the wor
 
 - The benchmark writes to ordinary off-heap memory, not memory mapped by a graphics driver.
 - Models are synthetic, the 100,000-face threshold comes from this one machine, and no frame rate was measured.
+- All measurements used 3 workers on 4 logical processors, which the worker limit above now rules out by default. The gain
+  with a core free for every thread was not measured, but the "free cores" results are the closest to it.
 - The busy-thread test is harsher than a real frame, where render threads are idle part of the time.

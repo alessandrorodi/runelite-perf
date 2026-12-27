@@ -71,6 +71,15 @@ class ModelUploadQueue
 	private int frameFaces, lastFrameFaces;
 	private int numBatches; // batches in use, the last one is still being filled
 
+	/**
+	 * The number of workers which leaves a core for the client thread and for each render thread. Workers
+	 * competing with those for a core can make uploads slower than not having a queue.
+	 */
+	static int numWorkers(int cpus, int renderThreads)
+	{
+		return Math.max(0, Math.min(renderThreads, cpus - 1 - renderThreads));
+	}
+
 	ModelUploadQueue(int threads)
 	{
 		executor = Executors.newFixedThreadPool(threads, r ->

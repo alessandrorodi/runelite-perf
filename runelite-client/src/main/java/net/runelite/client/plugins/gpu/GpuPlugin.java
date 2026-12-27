@@ -184,7 +184,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 	}
 
 	private RenderThread[] rts;
-	private ModelUploadQueue uploadQueue; // null if there are no render threads
+	private ModelUploadQueue uploadQueue; // null if there are no cores to spare for it
 
 	private SceneUploader clientUploader, mapUploader;
 
@@ -415,7 +415,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 
 	private ModelUploadQueue createUploadQueue()
 	{
-		int threads = Math.min(Runtime.getRuntime().availableProcessors() - 1, config.numThreads());
+		int threads = ModelUploadQueue.numWorkers(Runtime.getRuntime().availableProcessors(), config.numThreads());
 		return threads > 0 ? new ModelUploadQueue(threads) : null;
 	}
 
