@@ -25,64 +25,93 @@
 
 package net.runelite.client.game;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import com.google.common.primitives.Ints;
+import com.google.gson.stream.JsonReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Iterator;
-import java.util.Map;
 
 /**
  * Converts variation items to it's base item counterparts
  */
 public class ItemVariationMapping
 {
-	private static final Map<Integer, Integer> MAPPINGS;
-	private static final Multimap<Integer, Integer> INVERTED_MAPPINGS;
+	/**
+	 * Base item id by item id. Ids at or past the end have no variations.
+	 */
+	private static final int[] BASE_IDS;
+
+	/**
+	 * Position in {@link #VARIATIONS} of the group of a base item id, by item id. 0 if the id isn't a base item.
+	 */
+	private static final int[] GROUPS;
+
+	/**
+	 * Item ids of each group, prefixed by the size of the group. The base item is last in its group.
+	 */
+	private static final int[] VARIATIONS;
 
 	static
 	{
-		final Gson gson = new Gson();
-		// CHECKSTYLE:OFF
-		final TypeToken<Map<String, Collection<Integer>>> typeToken = new TypeToken<>(){};
-		// CHECKSTYLE:ON
+		int[] baseIds = new int[0];
+		int[] groups = new int[0];
+		int[] variations = new int[16384];
+		// 0 is used for ids without a group
+		int length = 1;
 
-		final Map<String, Collection<Integer>> itemVariations;
-		try (InputStream geLimitData = ItemVariationMapping.class.getResourceAsStream("/item_variations.json"))
+		try (InputStream in = ItemVariationMapping.class.getResourceAsStream("/item_variations.json");
+			JsonReader reader = new JsonReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
 		{
-			itemVariations = gson.fromJson(new InputStreamReader(geLimitData, StandardCharsets.UTF_8), typeToken.getType());
+			reader.beginObject();
+			while (reader.hasNext())
+			{
+				reader.nextName();
+				reader.beginArray();
+
+				final int base = reader.nextInt();
+				final int group = length++;
+				while (reader.hasNext())
+				{
+					variations = Ints.ensureCapacity(variations, length + 2, length);
+					variations[length++] = reader.nextInt();
+				}
+				variations = Ints.ensureCapacity(variations, length + 2, length);
+				variations[length++] = base;
+				variations[group] = length - group - 1;
+				reader.endArray();
+
+				final int size = Ints.max(Arrays.copyOfRange(variations, group + 1, length)) + 1;
+				if (size > baseIds.length)
+				{
+					baseIds = grow(baseIds, size);
+					groups = Arrays.copyOf(groups, baseIds.length);
+				}
+
+				for (int i = group + 1; i < length; ++i)
+				{
+					final int id = variations[i];
+					if (baseIds[id] != id || groups[id] != 0)
+					{
+						throw new IllegalStateException("item " + id + " has multiple base items");
+					}
+					baseIds[id] = base;
+				}
+				groups[base] = group;
+			}
+			reader.endObject();
 		}
 		catch (IOException e)
 		{
 			throw new RuntimeException(e);
 		}
 
-		ImmutableMap.Builder<Integer, Integer> builder = new ImmutableMap.Builder<>();
-		ImmutableMultimap.Builder<Integer, Integer> invertedBuilder = new ImmutableMultimap.Builder<>();
-		for (Collection<Integer> value : itemVariations.values())
-		{
-			final Iterator<Integer> iterator = value.iterator();
-			final int base = iterator.next();
-
-			while (iterator.hasNext())
-			{
-				final int id = iterator.next();
-				builder.put(id, base);
-				invertedBuilder.put(base, id);
-			}
-
-			invertedBuilder.put(base, base);
-		}
-
-		INVERTED_MAPPINGS = invertedBuilder.build();
-		MAPPINGS = builder.build();
+		BASE_IDS = baseIds;
+		GROUPS = groups;
+		VARIATIONS = Arrays.copyOf(variations, length);
 	}
 
 	/**
@@ -93,7 +122,7 @@ public class ItemVariationMapping
 	 */
 	public static int map(int itemId)
 	{
-		return MAPPINGS.getOrDefault(itemId, itemId);
+		return itemId >= 0 && itemId < BASE_IDS.length ? BASE_IDS[itemId] : itemId;
 	}
 
 	/**
@@ -104,6 +133,21 @@ public class ItemVariationMapping
 	 */
 	public static Collection<Integer> getVariations(int itemId)
 	{
-		return INVERTED_MAPPINGS.asMap().getOrDefault(itemId, Collections.singletonList(itemId));
+		final int group = itemId >= 0 && itemId < GROUPS.length ? GROUPS[itemId] : 0;
+		if (group == 0)
+		{
+			return Collections.singletonList(itemId);
+		}
+		return Collections.unmodifiableList(Ints.asList(VARIATIONS).subList(group + 1, group + 1 + VARIATIONS[group]));
+	}
+
+	private static int[] grow(int[] baseIds, int size)
+	{
+		final int[] grown = Arrays.copyOf(baseIds, Math.max(size, baseIds.length * 2));
+		for (int i = baseIds.length; i < grown.length; ++i)
+		{
+			grown[i] = i;
+		}
+		return grown;
 	}
 }
