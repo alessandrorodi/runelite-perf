@@ -28,7 +28,9 @@ import com.google.inject.Guice;
 import com.google.inject.Inject;
 import com.google.inject.testing.fieldbinder.Bind;
 import com.google.inject.testing.fieldbinder.BoundFieldModule;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
+import javax.inject.Named;
 import net.runelite.api.Client;
 import net.runelite.client.Notifier;
 import net.runelite.client.chat.ChatClient;
@@ -57,6 +59,11 @@ public class RaidsPluginTest
 	@Mock
 	@Bind
 	ScheduledExecutorService executor;
+
+	@Mock
+	@Bind
+	@Named("networkExecutor")
+	ExecutorService networkExecutor;
 
 	@Mock
 	@Bind

@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ExecutorService;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -155,7 +155,8 @@ public class SlayerPlugin extends Plugin
 	private ChatCommandManager chatCommandManager;
 
 	@Inject
-	private ScheduledExecutorService executor;
+	@Named("networkExecutor")
+	private ExecutorService networkExecutor;
 
 	@Inject
 	private ChatClient chatClient;
@@ -223,7 +224,7 @@ public class SlayerPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		chatCommandManager.registerCommandAsync(TASK_COMMAND_STRING, this::taskLookup, this::taskSubmit);
+		chatCommandManager.registerCommandAsync(TASK_COMMAND_STRING, this::taskLookup, this::taskSubmit, networkExecutor);
 		npcOverlayService.registerHighlighter(isTarget);
 
 		overlayManager.add(overlay);
@@ -798,7 +799,7 @@ public class SlayerPlugin extends Plugin
 
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{

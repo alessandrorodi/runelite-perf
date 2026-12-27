@@ -29,9 +29,10 @@ import com.google.inject.testing.fieldbinder.Bind;
 import com.google.inject.testing.fieldbinder.BoundFieldModule;
 import java.io.IOException;
 import java.util.List;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ExecutorService;
 import java.util.function.BooleanSupplier;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.inject.Named;
 import net.runelite.api.ChatMessageType;
 import static net.runelite.api.ChatMessageType.GAMEMESSAGE;
@@ -121,7 +122,8 @@ public class SlayerPluginTest
 
 	@Mock
 	@Bind
-	ScheduledExecutorService executor;
+	@Named("networkExecutor")
+	ExecutorService networkExecutor;
 
 	@Mock
 	@Bind

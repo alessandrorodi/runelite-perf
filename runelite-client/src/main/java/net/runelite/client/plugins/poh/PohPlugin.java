@@ -32,8 +32,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ExecutorService;
 import javax.inject.Inject;
+import javax.inject.Named;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -94,7 +95,8 @@ public class PohPlugin extends Plugin
 	private Client client;
 
 	@Inject
-	private ScheduledExecutorService executor;
+	@Named("networkExecutor")
+	private ExecutorService networkExecutor;
 
 	@Inject
 	private HiscoreManager hiscoreManager;
@@ -224,7 +226,7 @@ public class PohPlugin extends Plugin
 
 	private void lookupPlayer(String playerName, IncenseBurner incenseBurner)
 	{
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
