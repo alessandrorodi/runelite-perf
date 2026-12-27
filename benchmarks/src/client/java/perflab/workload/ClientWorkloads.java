@@ -100,6 +100,8 @@ public final class ClientWorkloads
 			all.put("model-upload-" + mode, modelUpload(24, 500, 0.2, mode));
 			all.put("model-upload-large-" + mode, modelUpload(4, 3000, 0, mode));
 		}
+		all.put("actor-upload", actorUpload(20, 1000, 3, 0));
+		all.put("actor-upload-crowd", actorUpload(150, 1000, 3, 0));
 		all.put("startup", step ->
 		{
 			if (step > 0)
@@ -326,6 +328,60 @@ public final class ClientWorkloads
 				}
 			}
 			return out;
+		};
+	}
+
+	/**
+	 * Upload a frame of opaque actors as the GPU plugin does, through its upload threads if the ref has
+	 * them. The actors share a few models that are animated again before every upload, as the client
+	 * reuses its model arrays, so an upload that reads a model too late writes the wrong vertices.
+	 *
+	 * @param threads upload threads for refs that have them
+	 * @param busy    other threads that keep a core busy all the time
+	 */
+	public static Workload actorUpload(int actors, int faces, int threads, int busy) throws Throwable
+	{
+		LabUploader.Actors uploader = new LabUploader().actors(threads);
+		SimGpuModel[] models = new SimGpuModel[8];
+		for (int i = 0; i < models.length; i++)
+		{
+			models[i] = SimGpuModel.create(faces, 0, 2 * i + 1); // odd ones have no transparent faces
+		}
+		int[][] at = new int[actors][];
+		Random rnd = new Random(12);
+		int total = 0;
+		for (int i = 0; i < actors; i++)
+		{
+			total += models[i % models.length].getFaceCount();
+			at[i] = new int[]{rnd.nextInt(2048), 4000 + rnd.nextInt(4800), 4000 + rnd.nextInt(4800)};
+		}
+		int bytes = total * 3 * 32; // as in modelUpload
+		IntBuffer out = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder()).asIntBuffer();
+		IntBuffer[] result = {out};
+		int[] camera = {6400, -800, 6400};
+		for (int i = 0; i < busy; i++)
+		{
+			Thread t = new Thread(() ->
+			{
+				while (true)
+				{
+					Thread.onSpinWait();
+				}
+			}, "busy");
+			t.setDaemon(true);
+			t.start();
+		}
+		return step ->
+		{
+			out.clear();
+			for (int i = 0; i < actors; i++)
+			{
+				SimGpuModel model = models[i % models.length];
+				model.animate(step + i + i / models.length); // a new pose each time a model is reused
+				uploader.add(model, at[i][0] + step * 16 & 2047, at[i][1], 0, at[i][2], camera, out);
+			}
+			uploader.finish();
+			return result;
 		};
 	}
 
