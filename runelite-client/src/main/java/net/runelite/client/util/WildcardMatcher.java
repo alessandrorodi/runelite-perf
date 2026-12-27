@@ -24,34 +24,59 @@
  */
 package net.runelite.client.util;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 public class WildcardMatcher
 {
-	private static final Pattern WILDCARD_PATTERN = Pattern.compile("(?i)[^*]+|(\\*+)");
-
+	/**
+	 * Check if the whole text matches a pattern, in which * matches any number of characters other than
+	 * line terminators. The case of ASCII letters is ignored.
+	 */
 	public static boolean matches(String pattern, String text)
 	{
-		final Matcher matcher = WILDCARD_PATTERN.matcher(pattern);
-		final StringBuilder buffer = new StringBuilder();
+		int p = 0;
+		int t = 0;
+		// the last wildcard, and where the text after it is currently assumed to start
+		int wildcard = -1;
+		int resume = 0;
 
-		buffer.append("(?i)");
-		while (matcher.find())
+		while (t < text.length())
 		{
-			if (matcher.group(1) != null)
+			if (p < pattern.length() && pattern.charAt(p) == '*')
 			{
-				matcher.appendReplacement(buffer, ".*");
+				wildcard = p++;
+				resume = t;
+			}
+			else if (p < pattern.length() && toLower(pattern.charAt(p)) == toLower(text.charAt(t)))
+			{
+				p++;
+				t++;
+			}
+			else if (wildcard != -1 && !isLineTerminator(text.charAt(resume)))
+			{
+				// let the wildcard match one more character. Earlier wildcards never need to be revisited,
+				// since what follows them is already matched as early as possible.
+				p = wildcard + 1;
+				t = ++resume;
 			}
 			else
 			{
-				matcher.appendReplacement(buffer, Matcher.quoteReplacement(Pattern.quote(matcher.group(0))));
+				return false;
 			}
 		}
 
-		matcher.appendTail(buffer);
-		final String replaced = buffer.toString();
+		while (p < pattern.length() && pattern.charAt(p) == '*')
+		{
+			p++;
+		}
+		return p == pattern.length();
+	}
 
-		return text.matches(replaced);
+	private static char toLower(char c)
+	{
+		return c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c;
+	}
+
+	private static boolean isLineTerminator(char c)
+	{
+		return c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029';
 	}
 }
