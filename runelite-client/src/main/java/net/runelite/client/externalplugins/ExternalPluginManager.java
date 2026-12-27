@@ -74,6 +74,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ExternalPluginsChanged;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginClassPreloader;
 import net.runelite.client.plugins.PluginInstantiationException;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.SplashScreen;
@@ -233,6 +234,26 @@ public class ExternalPluginManager
 		}
 
 		return new PluginHubClassLoader(jarData, new URL[]{jarData.getJarFile().toURI().toURL()}, gson);
+	}
+
+	/**
+	 * Load the classes of an opened plugin without initializing them, so nothing from the jar is run
+	 */
+	private static void preloadClasses(Future<PluginHubClassLoader> future)
+	{
+		try
+		{
+			PluginHubClassLoader cl = future.get();
+			if (cl != null)
+			{
+				PluginClassPreloader.preloadExternal(cl, Arrays.asList(cl.getStub().getPlugins()));
+			}
+		}
+		catch (InterruptedException | ExecutionException | RuntimeException e)
+		{
+			// loading the plugin hits the same error and reports it
+			log.debug("unable to preload external plugin classes", e);
+		}
 	}
 
 	private static boolean touchAndCheck(PluginHubManifest.JarData jarData)
@@ -455,6 +476,11 @@ public class ExternalPluginManager
 			for (PluginHubManifest.JarData jarData : add)
 			{
 				opened.put(jarData, pool.submit(() -> openJar(jarData)));
+			}
+			// once those are all taken, get ahead of the loading and starting of the plugins
+			for (Future<PluginHubClassLoader> future : opened.values())
+			{
+				pool.submit(() -> preloadClasses(future));
 			}
 			pool.shutdown();
 

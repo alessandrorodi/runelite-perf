@@ -12,5 +12,6 @@ Changes relative to upstream RuneLite.
 - Fixed repeated errors filling the log once more than eight different ones had occurred.
 - Startup requests the plugin hub manifest and loads core plugin classes in the background.
 - Startup checks and opens installed plugin hub plugins on several threads. Every hash check is kept.
+- Startup loads the classes of plugin hub plugins in the background.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.
