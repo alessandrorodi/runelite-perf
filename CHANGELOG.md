@@ -6,5 +6,6 @@ Changes relative to upstream RuneLite.
 
 - Added the performance lab in `benchmarks/`.
 - Added project documentation and workflows.
+- Overlay panels, infoboxes and tooltips draw their backgrounds faster.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.
