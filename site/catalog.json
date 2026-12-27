@@ -2,6 +2,39 @@
   "combined": null,
   "merged": [
     {
+      "title": "Matching NPC names",
+      "pr": 12,
+      "what": "Each name was checked against each highlight pattern by building and compiling a regular expression. Patterns are now matched directly.",
+      "per": "100 NPC names",
+      "limits": "Runs when NPCs spawn or the list changes, not on every frame, so it shortens spikes. The time includes cleaning up each name, which did not change. A second machine measured 6.1x and 8.5x.",
+      "runs": [
+        {
+          "results": "wildcard-matcher.json",
+          "benchmarks": {
+            "NameMatching.run[names=100,patterns=5]": "5 patterns",
+            "NameMatching.run[names=100,patterns=50]": "50 patterns"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Clickbox outlines",
+      "pr": 10,
+      "what": "A clickbox is the outline around one rectangle per model face. Every edge used to walk the whole list of heights. It now visits only the rows it covers.",
+      "per": "10 clickboxes",
+      "limits": "Only costs time while an overlay draws clickboxes. It assumes that the game client's own clickbox call ends up in this code, which the repository cannot show. The models are synthetic. A second machine measured 3.4x, 4.5x and 5.6x.",
+      "runs": [
+        {
+          "results": "clickbox-union.json",
+          "benchmarks": {
+            "Clickboxes.run[count=10,faces=200]": "200 faces",
+            "Clickboxes.run[count=10,faces=1000]": "1,000 faces",
+            "Clickboxes.run[count=10,faces=4000]": "4,000 faces"
+          }
+        }
+      ]
+    },
+    {
       "title": "Overlay panel backgrounds",
       "pr": 7,
       "what": "The box behind every panel, infobox and tooltip went through Java's antialiasing rasterizer, although its edges sit on whole pixels. It is now blended straight into the image.",
