@@ -33,6 +33,7 @@ import com.google.common.collect.Multimap;
 import com.google.common.hash.Hashing;
 import com.google.common.hash.HashingInputStream;
 import com.google.common.io.Files;
+import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.google.gson.Gson;
 import java.io.File;
 import java.io.IOException;
@@ -43,12 +44,16 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -84,6 +89,10 @@ import okhttp3.Response;
 public class ExternalPluginManager
 {
 	private static final String PLUGIN_LIST_KEY = "externalPlugins";
+	/**
+	 * Checking jars mostly waits for files to open, so this doesn't depend on the number of processors
+	 */
+	private static final int CHECK_THREADS = 4;
 	private static Class<? extends Plugin>[] builtinExternals = null;
 
 	@Inject
@@ -99,6 +108,7 @@ public class ExternalPluginManager
 	private final Gson gson;
 
 	private final AtomicReference<FutureTask<PluginHubManifest.ManifestLite>> prefetchedManifest = new AtomicReference<>();
+	private final AtomicReference<Map<PluginHubManifest.JarData, Future<Boolean>>> prefetchedChecks = new AtomicReference<>();
 
 	@Inject
 	private ExternalPluginManager(
@@ -124,18 +134,25 @@ public class ExternalPluginManager
 	}
 
 	/**
-	 * Start downloading the manifest which {@link #loadExternalPlugins} needs, so that it can be fetched
-	 * while the core plugins are loading. The configuration must be loaded first.
+	 * Start downloading the manifest which {@link #loadExternalPlugins} needs, and then checking which of the
+	 * installed plugins have to be downloaded, so that it can be done while the core plugins are loading. The
+	 * configuration must be loaded first.
 	 */
 	public void prefetchManifest()
 	{
-		if (safeMode || getInstalledExternalPlugins().isEmpty())
+		List<String> installedIDs = getInstalledExternalPlugins();
+		if (safeMode || installedIDs.isEmpty())
 		{
 			// the manifest won't be used
 			return;
 		}
 
-		FutureTask<PluginHubManifest.ManifestLite> task = new FutureTask<>(externalPluginClient::downloadManifestLite);
+		FutureTask<PluginHubManifest.ManifestLite> task = new FutureTask<>(() ->
+		{
+			PluginHubManifest.ManifestLite manifest = externalPluginClient.downloadManifestLite();
+			prefetchedChecks.set(startChecks(manifest, installedIDs));
+			return manifest;
+		});
 		prefetchedManifest.set(task);
 
 		Thread thread = new Thread(task, "Plugin hub manifest");
@@ -172,6 +189,59 @@ public class ExternalPluginManager
 			Throwables.throwIfUnchecked(e.getCause());
 			throw new IOException(e);
 		}
+	}
+
+	/**
+	 * Start checking the jars of the installed plugins on background threads. This only decides which jars have to
+	 * be downloaded. Every jar is checked again right before it is loaded.
+	 */
+	private static Map<PluginHubManifest.JarData, Future<Boolean>> startChecks(PluginHubManifest.ManifestLite manifest, List<String> installedIDs)
+	{
+		Set<String> installed = new HashSet<>(installedIDs);
+		Map<PluginHubManifest.JarData, Future<Boolean>> checks = new HashMap<>();
+		ExecutorService pool = Executors.newFixedThreadPool(CHECK_THREADS,
+			new ThreadFactoryBuilder().setNameFormat("Plugin hub check %d").setDaemon(true).build());
+		for (PluginHubManifest.JarData jarData : manifest.getJars())
+		{
+			if (installed.contains(jarData.getInternalName()))
+			{
+				checks.put(jarData, pool.submit(() -> touchAndCheck(jarData)));
+			}
+		}
+		pool.shutdown();
+		return checks;
+	}
+
+	private static boolean touchAndCheck(PluginHubManifest.JarData jarData)
+	{
+		jarData.getJarFile().setLastModified(System.currentTimeMillis());
+		return jarData.isValid();
+	}
+
+	/**
+	 * Check if a jar is already downloaded, using the result of the background check if there is one
+	 */
+	@VisibleForTesting
+	static boolean isDownloaded(PluginHubManifest.JarData jarData, @Nullable Map<PluginHubManifest.JarData, Future<Boolean>> checks)
+	{
+		Future<Boolean> check = checks == null ? null : checks.get(jarData);
+		if (check != null)
+		{
+			try
+			{
+				return check.get();
+			}
+			catch (InterruptedException e)
+			{
+				Thread.currentThread().interrupt();
+			}
+			catch (ExecutionException e)
+			{
+				log.warn("Unable to check external plugin \"{}\"", jarData.getInternalName(), e);
+			}
+		}
+
+		return touchAndCheck(jarData);
 	}
 
 	public void loadExternalPlugins() throws PluginInstantiationException
@@ -245,6 +315,7 @@ public class ExternalPluginManager
 			try
 			{
 				PluginHubManifest.ManifestLite manifest = getManifest();
+				Map<PluginHubManifest.JarData, Future<Boolean>> checks = prefetchedChecks.getAndSet(null);
 				Map<String, PluginHubManifest.JarData> manifests = manifest.getJars()
 					.stream().collect(ImmutableMap.toImmutableMap(PluginHubManifest.JarData::getInternalName, Function.identity()));
 
@@ -258,8 +329,7 @@ public class ExternalPluginManager
 					{
 						externalPlugins.add(jarData);
 
-						jarData.getJarFile().setLastModified(now.toEpochMilli());
-						if (!jarData.isValid())
+						if (!isDownloaded(jarData, checks))
 						{
 							needsDownload.add(jarData);
 						}
@@ -358,7 +428,7 @@ public class ExternalPluginManager
 
 			for (PluginHubManifest.JarData jarData : add)
 			{
-				// I think this can't happen, but just in case
+				// The jar may have changed since the first check, so this has to be right before it is loaded
 				if (!jarData.isValid())
 				{
 					log.warn("Invalid plugin for validated manifest: {}", jarData);
