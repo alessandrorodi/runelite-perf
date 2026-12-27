@@ -357,6 +357,7 @@ public final class ClientWorkloads
 		}
 		int bytes = total * 3 * 32; // as in modelUpload
 		IntBuffer out = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder()).asIntBuffer();
+		IntBuffer[] result = {out};
 		int[] camera = {6400, -800, 6400};
 		for (int i = 0; i < busy; i++)
 		{
@@ -376,11 +377,11 @@ public final class ClientWorkloads
 			for (int i = 0; i < actors; i++)
 			{
 				SimGpuModel model = models[i % models.length];
-				model.animate(step + i);
+				model.animate(step + i + i / models.length); // a new pose each time a model is reused
 				uploader.add(model, at[i][0] + step * 16 & 2047, at[i][1], 0, at[i][2], camera, out);
 			}
 			uploader.finish();
-			return out;
+			return result;
 		};
 	}
 
