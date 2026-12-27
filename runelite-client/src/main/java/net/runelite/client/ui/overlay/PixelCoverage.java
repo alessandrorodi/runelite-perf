@@ -136,6 +136,14 @@ final class PixelCoverage
 	}
 
 	/**
+	 * @return the size of the arrays in bytes
+	 */
+	int getSize()
+	{
+		return runs.length * Integer.BYTES + partial.length;
+	}
+
+	/**
 	 * Whether the same pixels are covered by the same amount
 	 */
 	boolean matches(PixelCoverage other)

@@ -22,7 +22,7 @@ NPC hulls, clickboxes and tiles are antialiased shapes. Java2D computes the cove
 
 When the class is loaded it draws 8 shapes both ways. If any pixel differs, as for strokes on Java 21, coverage is taken from Java2D on the fourth draw, as before. Clipped shapes, curves, thin strokes and unusual graphics states are left to Java2D.
 
-The cache still has 1,024 entries of up to 512 by 512 pixels. By calculation, not measurement, one of the largest takes about 65 KB, so the cache could reach roughly 66 MB if all were that large. A tile takes a few KB.
+The cache holds up to 1,024 shapes of up to 512 by 512 pixels, and at most 16 MB. When it was filled with tiles of 90 by 40 pixels it took 5.5 MB. Shapes of 480 by 480 pixels take about 71 KB each, so 235 of those fit. The limit in bytes was added after the measurements below.
 
 ## Measurements
 
