@@ -38,4 +38,4 @@ Checking the setting before the walk would remove it. The simulated clan lookup 
 
 ## Found along the way
 
-`DeduplicationFilter` evicts its newest entry instead of its oldest once it holds eight stack traces. More than eight distinct repeating exceptions therefore keep writing full traces to the log. This is a log-size bug, not a performance one, and is not fixed here.
+`DeduplicationFilter` evicts its newest entry instead of its oldest once it holds eight stack traces. More than eight distinct repeating exceptions therefore keep writing full traces to the log. This is a log-size bug, not a performance one. The filter now remembers 64 stack traces and evicts the oldest.
