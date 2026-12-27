@@ -20,6 +20,7 @@ REPO = "https://github.com/alessandrorodi/runelite-perf"
 LOW, HIGH = 0.5, 16  # ends of the speedup axis
 TICKS = [0.5, 1, 2, 4, 8, 16]
 SECONDS = {"ns/op": 1e-9, "us/op": 1e-6, "ms/op": 1e-3, "ms": 1e-3, "s/op": 1}
+UPSTREAM = "188cf9ea33a66a2e47582f8c0ff746c28b57e7a9"
 esc = html.escape
 
 
@@ -89,7 +90,8 @@ def source(data, path):
                 f'Against upstream <code>{data["baseline"][:9]}</code>, {data["rounds"]} rounds, medians. '
                 f'<a href="{REPO}/blob/main/benchmarks/results/{esc(path)}">Raw data</a></p>')
     v, m = data["variants"], data["machine"]
-    return (f'<p class="source">Upstream <code>{v["baseline"]["sha"][:9]}</code> against <code>{v["candidate"]["sha"][:9]}</code>, '
+    before = "Upstream" if v["baseline"]["sha"] == UPSTREAM else "<code>main</code> before this change,"
+    return (f'<p class="source">{before} <code>{v["baseline"]["sha"][:9]}</code> against <code>{v["candidate"]["sha"][:9]}</code>, '
             f'{data["rounds"]} JVMs each, {esc(data["date"])}. {esc(m["cpu"])}, {m["cores"]} cores, {esc(m["java"])}. '
             f'<a href="{REPO}/blob/main/benchmarks/results/{esc(path)}">Raw data</a></p>')
 
@@ -98,6 +100,9 @@ def change(entry):
     pr = f'<a href="{REPO}/pull/{entry["pr"]}">PR {entry["pr"]}</a>'
     docs = f' · <a href="{REPO}/blob/main/{esc(entry["writeup"])}">{esc(entry.get("writeup_label", "Write-up"))}</a>' if "writeup" in entry else ""
     runs = [(run["results"], load(run["results"]), run["benchmarks"]) for run in entry["runs"]]
+    for path, data, _ in runs:
+        base = data["baseline"] if "renderer" in data else data["variants"]["baseline"]["sha"]
+        assert (base == UPSTREAM) != (entry.get("against") == "main"), f"{path}: say in the catalog what it was compared against"
     rows = [row(data["results"][key], label) for _, data, shown in runs for key, label in shown.items()]
     sources = "".join(source(data, path) for path, data, _ in runs)
     return (f'<section class="change"><h3>{esc(entry["title"])}</h3><p>{esc(entry["what"])} Times are per {esc(entry["per"])}.</p>{table(rows)}'
@@ -112,6 +117,8 @@ def headline(entries, together):
     newest = {k: r for path in (together or {}).get("results", []) for k, r in load(path)["results"].items()}
     best = []
     for entry in entries:
+        if entry.get("against") == "main" or not entry.get("headline", True):
+            continue
         shown = [(newest.get(k) or load(run["results"])["results"][k], label) for run in entry["runs"] for k, label in run["benchmarks"].items()]
         wins = [(record["speedup"], label) for record, label in shown if record["verdict"] == "faster"]
         if wins:
@@ -163,7 +170,7 @@ def warmup(paths, shas):
             for k, r in sorted(records.items()) for w in r["windows"] if w["verdict"] == "slower"]
     slower = sum(any(w["verdict"] == "slower" for w in r["windows"]) for r in records.values())
     text = (f"The first four seconds of a fresh JVM were compared for {len(records)} workloads. "
-            + (f"{slower} of them were slower than upstream for part of that time:" if slower else "None was slower than upstream in any part of them."))
+            + (f"{slower} of them were measurably slower than upstream for part of that time:" if slower else "None was measurably slower than upstream in any part of them."))
     return f"<h3>Right after launch</h3><p>{text}</p>" + (table(rows) if rows else "") + source(files[0][1], files[0][0])
 
 
