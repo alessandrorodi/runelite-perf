@@ -24,6 +24,8 @@
  */
 package net.runelite.client.externalplugins;
 
+import com.google.common.annotations.VisibleForTesting;
+import com.google.common.base.Throwables;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
@@ -46,8 +48,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -93,6 +98,8 @@ public class ExternalPluginManager
 	private final OkHttpClient okHttpClient;
 	private final Gson gson;
 
+	private final AtomicReference<FutureTask<PluginHubManifest.ManifestLite>> prefetchedManifest = new AtomicReference<>();
+
 	@Inject
 	private ExternalPluginManager(
 		ConfigManager configManager,
@@ -114,6 +121,57 @@ public class ExternalPluginManager
 
 		executor.scheduleWithFixedDelay(() -> externalPluginClient.submitPlugins(getInstalledExternalPlugins()),
 			new Random().nextInt(60), 180, TimeUnit.MINUTES);
+	}
+
+	/**
+	 * Start downloading the manifest which {@link #loadExternalPlugins} needs, so that it can be fetched
+	 * while the core plugins are loading. The configuration must be loaded first.
+	 */
+	public void prefetchManifest()
+	{
+		if (safeMode || getInstalledExternalPlugins().isEmpty())
+		{
+			// the manifest won't be used
+			return;
+		}
+
+		FutureTask<PluginHubManifest.ManifestLite> task = new FutureTask<>(externalPluginClient::downloadManifestLite);
+		prefetchedManifest.set(task);
+
+		Thread thread = new Thread(task, "Plugin hub manifest");
+		thread.setDaemon(true);
+		thread.start();
+	}
+
+	/**
+	 * Get the prefetched manifest, or download it if there isn't one. A prefetched manifest is only used once
+	 * so that later refreshes see changes to the hub.
+	 */
+	@VisibleForTesting
+	PluginHubManifest.ManifestLite getManifest() throws IOException, VerificationException
+	{
+		FutureTask<PluginHubManifest.ManifestLite> task = prefetchedManifest.getAndSet(null);
+		if (task == null)
+		{
+			return externalPluginClient.downloadManifestLite();
+		}
+
+		try
+		{
+			return task.get();
+		}
+		catch (InterruptedException e)
+		{
+			Thread.currentThread().interrupt();
+			throw new IOException(e);
+		}
+		catch (ExecutionException e)
+		{
+			Throwables.throwIfInstanceOf(e.getCause(), IOException.class);
+			Throwables.throwIfInstanceOf(e.getCause(), VerificationException.class);
+			Throwables.throwIfUnchecked(e.getCause());
+			throw new IOException(e);
+		}
 	}
 
 	public void loadExternalPlugins() throws PluginInstantiationException
@@ -186,7 +244,7 @@ public class ExternalPluginManager
 
 			try
 			{
-				PluginHubManifest.ManifestLite manifest = externalPluginClient.downloadManifestLite();
+				PluginHubManifest.ManifestLite manifest = getManifest();
 				Map<String, PluginHubManifest.JarData> manifests = manifest.getJars()
 					.stream().collect(ImmutableMap.toImmutableMap(PluginHubManifest.JarData::getInternalName, Function.identity()));
 

@@ -320,6 +320,10 @@ public class RuneLite
 		// Load user configuration
 		configManager.load();
 
+		// Loading the core plugins takes a while and doesn't need the network, so use the time to
+		// fetch what loading the external plugins needs
+		externalPluginManager.prefetchManifest();
+
 		// Update check requires ConfigManager to be ready before it runs
 		Updater updater = injector.getInstance(Updater.class);
 		updater.update(); // will exit if an update is in progress
