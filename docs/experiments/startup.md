@@ -1,0 +1,55 @@
+# Startup: what was changed and what was rejected
+
+**Status:** accepted, more in progress
+**Baseline:** upstream `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
+**Result files:** [lab](../../benchmarks/results/startup-background.md), and raw fixture samples for the [manifest](../../benchmarks/results/startup-hub-manifest-fixture.txt) and [class loading](../../benchmarks/results/startup-class-preload-fixture.txt), in microseconds
+
+All numbers below are from Java 17, which the RuneLite launcher installs on most machines. They are parts of startup, not a full launch.
+
+## Bottleneck
+
+Startup does most of its work on one thread, and that thread waits for things which could already be running:
+
+- It downloads, verifies and parses the plugin hub manifest only after every core plugin has loaded, although the request depends on nothing but the configuration.
+- It waits for the client config to download, and then loads every core plugin class itself.
+
+## Chosen solution
+
+- [#9](https://github.com/alessandrorodi/runelite-perf/pull/9) requests the manifest as soon as the configuration is loaded.
+- [#13](https://github.com/alessandrorodi/runelite-perf/pull/13) loads core plugin classes on a background thread that starts with the client. Classes are never initialized there, so static initializers run where they did before. To find the classes cheaply, it lists only the classpath roots which contain the plugin package.
+
+## Measurements
+
+The lab can't see either change. Its startup workload has no network and starts after the point where the background threads would. It reports no significant difference, and shows that nothing it covers got slower beyond its noise.
+
+The gains come from a separate fixture: real injector, configuration and plugin loading, a mocked game client, a local fake hub, and a fresh JVM per sample with baseline and candidate alternating. Times are medians on one 4-core cloud VM, and the saving is the median of 12 pairs.
+
+| Change | Simulated condition | Baseline | Candidate | Saving (95% interval) |
+|---|---|--:|--:|--:|
+| Manifest | 120 hub plugins, server delay 50 ms | 1606 ms | 1509 ms | 93 ms (73 to 115) |
+| Manifest | 120 hub plugins, server delay 500 ms | 2045 ms | 1534 ms | 508 ms (465 to 584) |
+| Class loading | no wait for the client config | 1583 ms | 1357 ms | 222 ms (202 to 271) |
+| Class loading | 500 ms wait for the client config | 2146 ms | 1645 ms | 490 ms (441 to 511) |
+
+An independent review with its own fixture measured a smaller gain for class loading, 254 ms without a wait and 289 ms with one, on 4 cores. Expect 0.25 to 0.3 s. The manifest saving is bounded by how long the manifest takes to arrive.
+
+## Rejected
+
+| Idea | Result | Why |
+|---|---|---|
+| Faster classpath scan alone | 55 to 75 ms on Java 11, although the scan itself took about 370 ms less | The classes it no longer loads are loaded later in startup instead |
+| Item variation lookup on arrays | 18 ms (9 to 44) on Java 11 | Too small for the added code |
+| Class data sharing archive | No gain in 3 runs on Java 11 | Inconclusive, and needs launcher support |
+
+## Correctness
+
+- All 60 lab outputs are identical to `main` without these changes.
+- The set of loaded plugins and the default settings are identical in the fixture.
+- Signature and hash checks are unchanged, and download errors surface at the same point.
+- New tests cover single use and errors of the prefetched manifest, plugin discovery, and that background loading never runs a static initializer.
+
+## Limitations
+
+- Real manifest latency and real download waits were not measured.
+- On 2 cores the reviewer could not show a gain from class loading.
+- The fixture is not part of the lab yet.
