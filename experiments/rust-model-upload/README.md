@@ -10,4 +10,4 @@ It needs Rust, JDK 17 and a folder with these jars from Maven Central: jmh-core,
 ./report.py            # results/report.md
 ```
 
-`results/raw` holds the JMH output, `results/rerun` a repeat of the one noisy case, and `results/warmup.txt` the cold-start runs from `bench.ColdStart`.
+`results/raw` holds the JMH output, `results/fixed` a run against the Java version from PR 25 (`STAGED=11f75f0 ./build.sh`), `results/rerun` a repeat of the one noisy case, and `results/warmup.txt` the cold-start runs from `bench.ColdStart`.

@@ -1,0 +1,964 @@
+[
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "temp",
+            "shape" : "60/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 145.22994109871323,
+            "scoreError" : 57.39806379612655,
+            "scoreConfidence" : [
+                87.83187730258668,
+                202.62800489483976
+            ],
+            "scorePercentiles" : {
+                "0.0" : 140.55810623427453,
+                "50.0" : 140.90866135776778,
+                "90.0" : 158.54433544504278,
+                "95.0" : 158.54433544504278,
+                "99.0" : 158.54433544504278,
+                "99.9" : 158.54433544504278,
+                "99.99" : 158.54433544504278,
+                "99.999" : 158.54433544504278,
+                "99.9999" : 158.54433544504278,
+                "100.0" : 158.54433544504278
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    140.55810786516855,
+                    140.55810623427453,
+                    158.54433544504278,
+                    141.25921485036702
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "temp",
+            "shape" : "500/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 1411.6903211079102,
+            "scoreError" : 193.89114131431316,
+            "scoreConfidence" : [
+                1217.799179793597,
+                1605.5814624222235
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1375.060598901099,
+                "50.0" : 1416.7428183399838,
+                "90.0" : 1438.2150488505747,
+                "95.0" : 1438.2150488505747,
+                "99.0" : 1438.2150488505747,
+                "99.9" : 1438.2150488505747,
+                "99.99" : 1438.2150488505747,
+                "99.999" : 1438.2150488505747,
+                "99.9999" : 1438.2150488505747,
+                "100.0" : 1438.2150488505747
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    1438.2150488505747,
+                    1375.060598901099,
+                    1434.1284914285714,
+                    1399.3571452513966
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "temp",
+            "shape" : "500/0.2"
+        },
+        "primaryMetric" : {
+            "score" : 2107.1953837094397,
+            "scoreError" : 35.13432550576903,
+            "scoreConfidence" : [
+                2072.0610582036707,
+                2142.329709215209
+            ],
+            "scorePercentiles" : {
+                "0.0" : 2101.007029288703,
+                "50.0" : 2107.0605924369747,
+                "90.0" : 2113.6533206751055,
+                "95.0" : 2113.6533206751055,
+                "99.0" : 2113.6533206751055,
+                "99.9" : 2113.6533206751055,
+                "99.99" : 2113.6533206751055,
+                "99.999" : 2113.6533206751055,
+                "99.9999" : 2113.6533206751055,
+                "100.0" : 2113.6533206751055
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    2109.140058823529,
+                    2101.007029288703,
+                    2104.9811260504202,
+                    2113.6533206751055
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "temp",
+            "shape" : "3000/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 9383.982564163649,
+            "scoreError" : 749.8111909448698,
+            "scoreConfidence" : [
+                8634.171373218778,
+                10133.79375510852
+            ],
+            "scorePercentiles" : {
+                "0.0" : 9213.293272727273,
+                "50.0" : 9425.137425925926,
+                "90.0" : 9472.362132075472,
+                "95.0" : 9472.362132075472,
+                "99.0" : 9472.362132075472,
+                "99.9" : 9472.362132075472,
+                "99.99" : 9472.362132075472,
+                "99.999" : 9472.362132075472,
+                "99.9999" : 9472.362132075472,
+                "100.0" : 9472.362132075472
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    9419.728277777778,
+                    9472.362132075472,
+                    9430.546574074075,
+                    9213.293272727273
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "priority",
+            "shape" : "60/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 265.9200599255929,
+            "scoreError" : 27.601257178635123,
+            "scoreConfidence" : [
+                238.31880274695777,
+                293.52131710422805
+            ],
+            "scorePercentiles" : {
+                "0.0" : 260.5716007287871,
+                "50.0" : 266.6449221822101,
+                "90.0" : 269.8187946091644,
+                "95.0" : 269.8187946091644,
+                "99.0" : 269.8187946091644,
+                "99.9" : 269.8187946091644,
+                "99.99" : 269.8187946091644,
+                "99.999" : 269.8187946091644,
+                "99.9999" : 269.8187946091644,
+                "100.0" : 269.8187946091644
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    260.5716007287871,
+                    264.4227997886952,
+                    269.8187946091644,
+                    268.867044575725
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "priority",
+            "shape" : "500/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 2287.9300738232632,
+            "scoreError" : 362.9677735681583,
+            "scoreConfidence" : [
+                1924.962300255105,
+                2650.8978473914217
+            ],
+            "scorePercentiles" : {
+                "0.0" : 2245.7965650224214,
+                "50.0" : 2267.740178814561,
+                "90.0" : 2370.4433726415095,
+                "95.0" : 2370.4433726415095,
+                "99.0" : 2370.4433726415095,
+                "99.9" : 2370.4433726415095,
+                "99.99" : 2370.4433726415095,
+                "99.999" : 2370.4433726415095,
+                "99.9999" : 2370.4433726415095,
+                "100.0" : 2370.4433726415095
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    2261.988963963964,
+                    2370.4433726415095,
+                    2245.7965650224214,
+                    2273.4913936651583
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "priority",
+            "shape" : "500/0.2"
+        },
+        "primaryMetric" : {
+            "score" : 3185.859364167478,
+            "scoreError" : 141.51553580927782,
+            "scoreConfidence" : [
+                3044.3438283582,
+                3327.374899976756
+            ],
+            "scorePercentiles" : {
+                "0.0" : 3168.2492278481013,
+                "50.0" : 3178.8330759493674,
+                "90.0" : 3217.522076923077,
+                "95.0" : 3217.522076923077,
+                "99.0" : 3217.522076923077,
+                "99.9" : 3217.522076923077,
+                "99.99" : 3217.522076923077,
+                "99.999" : 3217.522076923077,
+                "99.9999" : 3217.522076923077,
+                "100.0" : 3217.522076923077
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    3217.522076923077,
+                    3182.534898734177,
+                    3175.131253164557,
+                    3168.2492278481013
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "staged",
+            "mode" : "priority",
+            "shape" : "3000/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 14481.811121428571,
+            "scoreError" : 735.9797376488009,
+            "scoreConfidence" : [
+                13745.83138377977,
+                15217.790859077371
+            ],
+            "scorePercentiles" : {
+                "0.0" : 14388.04802857143,
+                "50.0" : 14452.771371428571,
+                "90.0" : 14633.653714285714,
+                "95.0" : 14633.653714285714,
+                "99.0" : 14633.653714285714,
+                "99.9" : 14633.653714285714,
+                "99.99" : 14633.653714285714,
+                "99.999" : 14633.653714285714,
+                "99.9999" : 14633.653714285714,
+                "100.0" : 14633.653714285714
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    14633.653714285714,
+                    14504.641428571429,
+                    14388.04802857143,
+                    14400.901314285715
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "temp",
+            "shape" : "60/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 213.11222113310555,
+            "scoreError" : 12.983518755985168,
+            "scoreConfidence" : [
+                200.1287023771204,
+                226.0957398890907
+            ],
+            "scorePercentiles" : {
+                "0.0" : 210.445023549201,
+                "50.0" : 213.3540560290139,
+                "90.0" : 215.29574892519346,
+                "95.0" : 215.29574892519346,
+                "99.0" : 215.29574892519346,
+                "99.9" : 215.29574892519346,
+                "99.99" : 215.29574892519346,
+                "99.999" : 215.29574892519346,
+                "99.9999" : 215.29574892519346,
+                "100.0" : 215.29574892519346
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    213.5908224498506,
+                    213.11728960817717,
+                    215.29574892519346,
+                    210.445023549201
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "temp",
+            "shape" : "500/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 1247.4443784945897,
+            "scoreError" : 30.18745723185947,
+            "scoreConfidence" : [
+                1217.2569212627302,
+                1277.6318357264493
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1240.819844059406,
+                "50.0" : 1248.9590162094764,
+                "90.0" : 1251.0396375,
+                "95.0" : 1251.0396375,
+                "99.0" : 1251.0396375,
+                "99.9" : 1251.0396375,
+                "99.99" : 1251.0396375,
+                "99.999" : 1251.0396375,
+                "99.9999" : 1251.0396375,
+                "100.0" : 1251.0396375
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    1240.819844059406,
+                    1251.0396375,
+                    1250.385783042394,
+                    1247.5322493765586
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "temp",
+            "shape" : "500/0.2"
+        },
+        "primaryMetric" : {
+            "score" : 1745.645193880397,
+            "scoreError" : 129.04374051045292,
+            "scoreConfidence" : [
+                1616.6014533699442,
+                1874.68893439085
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1732.5142525951558,
+                "50.0" : 1737.6656994064783,
+                "90.0" : 1774.7351241134752,
+                "95.0" : 1774.7351241134752,
+                "99.0" : 1774.7351241134752,
+                "99.9" : 1774.7351241134752,
+                "99.99" : 1774.7351241134752,
+                "99.999" : 1774.7351241134752,
+                "99.9999" : 1774.7351241134752,
+                "100.0" : 1774.7351241134752
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    1732.5142525951558,
+                    1732.647141868512,
+                    1742.6842569444445,
+                    1774.7351241134752
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "temp",
+            "shape" : "3000/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 7063.224635103754,
+            "scoreError" : 786.1715540158785,
+            "scoreConfidence" : [
+                6277.053081087875,
+                7849.396189119632
+            ],
+            "scorePercentiles" : {
+                "0.0" : 6922.851315068493,
+                "50.0" : 7078.115985912698,
+                "90.0" : 7173.815253521127,
+                "95.0" : 7173.815253521127,
+                "99.0" : 7173.815253521127,
+                "99.9" : 7173.815253521127,
+                "99.99" : 7173.815253521127,
+                "99.999" : 7173.815253521127,
+                "99.9999" : 7173.815253521127,
+                "100.0" : 7173.815253521127
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    7173.815253521127,
+                    7155.658485714286,
+                    7000.573486111111,
+                    6922.851315068493
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "priority",
+            "shape" : "60/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 352.6901252467157,
+            "scoreError" : 38.28935973390058,
+            "scoreConfidence" : [
+                314.4007655128151,
+                390.9794849806163
+            ],
+            "scorePercentiles" : {
+                "0.0" : 344.09183161512027,
+                "50.0" : 354.50456020409854,
+                "90.0" : 357.6595489635454,
+                "95.0" : 357.6595489635454,
+                "99.0" : 357.6595489635454,
+                "99.9" : 357.6595489635454,
+                "99.99" : 357.6595489635454,
+                "99.999" : 357.6595489635454,
+                "99.9999" : 357.6595489635454,
+                "100.0" : 357.6595489635454
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    354.7475683912119,
+                    357.6595489635454,
+                    354.26155201698515,
+                    344.09183161512027
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "priority",
+            "shape" : "500/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 2310.8169027189897,
+            "scoreError" : 142.05049577099854,
+            "scoreConfidence" : [
+                2168.766406947991,
+                2452.8673984899883
+            ],
+            "scorePercentiles" : {
+                "0.0" : 2293.562100456621,
+                "50.0" : 2303.6094678264913,
+                "90.0" : 2342.4865747663553,
+                "95.0" : 2342.4865747663553,
+                "99.0" : 2342.4865747663553,
+                "99.9" : 2342.4865747663553,
+                "99.99" : 2342.4865747663553,
+                "99.999" : 2342.4865747663553,
+                "99.9999" : 2342.4865747663553,
+                "100.0" : 2342.4865747663553
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    2342.4865747663553,
+                    2308.3579723502303,
+                    2293.562100456621,
+                    2298.860963302752
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "priority",
+            "shape" : "500/0.2"
+        },
+        "primaryMetric" : {
+            "score" : 2666.2468930460323,
+            "scoreError" : 138.25229763047423,
+            "scoreConfidence" : [
+                2527.9945954155583,
+                2804.4991906765063
+            ],
+            "scorePercentiles" : {
+                "0.0" : 2634.9372842105263,
+                "50.0" : 2673.3665744680848,
+                "90.0" : 2683.317139037433,
+                "95.0" : 2683.317139037433,
+                "99.0" : 2683.317139037433,
+                "99.9" : 2683.317139037433,
+                "99.99" : 2683.317139037433,
+                "99.999" : 2683.317139037433,
+                "99.9999" : 2683.317139037433,
+                "100.0" : 2683.317139037433
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    2673.625835106383,
+                    2634.9372842105263,
+                    2683.317139037433,
+                    2673.107313829787
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "bench.RustBench.upload",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "java",
+        "jvmArgs" : [
+            "-Xms768m",
+            "-Xmx768m",
+            "-Xss2m",
+            "-XX:CompileThreshold=1500",
+            "-Drustup.lib=build/v3/release/librlupload.so"
+        ],
+        "jdkVersion" : "17.0.21.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "17.0.21.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 4,
+        "warmupTime" : "500 ms",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 4,
+        "measurementTime" : "500 ms",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "impl" : "pin",
+            "mode" : "priority",
+            "shape" : "3000/0.0"
+        },
+        "primaryMetric" : {
+            "score" : 13035.022453365385,
+            "scoreError" : 1550.5795001821396,
+            "scoreConfidence" : [
+                11484.442953183247,
+                14585.601953547524
+            ],
+            "scorePercentiles" : {
+                "0.0" : 12752.143775,
+                "50.0" : 13046.56126923077,
+                "90.0" : 13294.8235,
+                "95.0" : 13294.8235,
+                "99.0" : 13294.8235,
+                "99.9" : 13294.8235,
+                "99.99" : 13294.8235,
+                "99.999" : 13294.8235,
+                "99.9999" : 13294.8235,
+                "100.0" : 13294.8235
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    13158.253692307693,
+                    13294.8235,
+                    12934.868846153846,
+                    12752.143775
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    }
+]
+
+

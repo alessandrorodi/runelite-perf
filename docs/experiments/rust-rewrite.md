@@ -59,6 +59,21 @@ Two more blockers:
 
 **Where Rust is better: warm-up.** Rust runs at full speed from the first frame. Java has to compile first, and our PR 3 code does it badly on JDK 17: for 0.5 to 4 seconds after a cold start, priority-sorted textured models take 9 to 32 ms per 200 models, against 4 to 6 ms upstream and about 3 ms once settled. That is why one row above has a wide interval. See [warmup.txt](../../experiments/rust-model-upload/results/warmup.txt). The lab runs JDK 11, where this showed in one of four runs.
 
+**Against the warm-up fix.** The table above uses PR 3 as merged. [PR 25](https://github.com/alessandrorodi/runelite-perf/pull/25) (commit `11f75f0`) then fixed its warm-up, and a second run of 5 rounds compared that version with Rust. The noisy row settles, and Rust's lead shrinks to 1.32x at most:
+
+| Path | Faces per model / textured | Our Java (PR 25) | Rust through JNI | Our Java to Rust |
+|---|---|--:|--:|--:|
+| plain | 60 / 0% | 11.8 | 17.6 | 0.67x (0.66 to 0.67) |
+| plain | 500 / 0% | 14.1 | 12.5 | 1.09x (1.01 to 1.18) |
+| plain | 500 / 20% | 21.4 | 17.8 | 1.16x (1.05 to 1.28) |
+| plain | 3,000 / 0% | 15.6 | 11.8 | 1.32x (1.30 to 1.35) |
+| priority sort | 60 / 0% | 22.0 | 29.8 | 0.74x (0.71 to 0.76) |
+| priority sort | 500 / 0% | 23.3 | 23.0 | 1.01x (0.99 to 1.03) |
+| priority sort | 500 / 20% | 30.3 | 27.1 | 1.10x (0.99 to 1.23) |
+| priority sort | 3,000 / 0% | 24.7 | 21.9 | 1.11x (1.10 to 1.13) |
+
+Raw output is in [`results/fixed`](../../experiments/rust-model-upload/results/fixed).
+
 **Other costs.**
 
 - **Garbage collection.** Reading Java arrays without copying them uses JNI critical sections, and G1 [cannot collect](https://openjdk.org/jeps/423) while one is open before Java 22. Copying first avoids that. It cost 40% more in one case and nothing clear in the others.
@@ -92,7 +107,7 @@ Effort is for an AI agent like the one that wrote this, unless noted.
 
 ## Next step
 
-1. Fix the PR 3 warm-up, and run the lab on JDK 17 as well as 11. This matters more than anything Rust offers.
+1. Land the warm-up fix (PR 25), and run the lab on JDK 17 as well as 11. This matters more than anything Rust offers.
 2. Look at Rust again only for work that has few, large inputs, does not need the game's objects, and stays slow after its algorithm is fixed. Set the bar at 2x over the best Java, including the boundary.
 
 ## Limitations
