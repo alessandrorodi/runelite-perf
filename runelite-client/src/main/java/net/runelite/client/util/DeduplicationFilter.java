@@ -38,7 +38,7 @@ import org.slf4j.MarkerFactory;
 public class DeduplicationFilter extends TurboFilter
 {
 	private static final Marker deduplicateMarker = MarkerFactory.getMarker("DEDUPLICATE");
-	private static final int CACHE_SIZE = 8;
+	private static final int CACHE_SIZE = 64;
 	private static final int DUPLICATE_LOG_COUNT = 1000;
 
 	@RequiredArgsConstructor
@@ -86,7 +86,8 @@ public class DeduplicationFilter extends TurboFilter
 		{
 			if (cache.size() >= CACHE_SIZE)
 			{
-				cache.pop();
+				// new entries are pushed to the front, so the oldest one is last
+				cache.pollLast();
 			}
 			cache.push(logException);
 		}

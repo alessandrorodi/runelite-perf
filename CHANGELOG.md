@@ -9,5 +9,6 @@ Changes relative to upstream RuneLite.
 - Overlay panels, infoboxes and tooltips draw their backgrounds faster.
 - Marked tiles draw faster while the camera is still.
 - The GPU plugin prepares players, NPCs and animated objects with less CPU time.
+- Fixed repeated errors filling the log once more than eight different ones had occurred.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.
