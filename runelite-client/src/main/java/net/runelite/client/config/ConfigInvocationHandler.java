@@ -24,66 +24,85 @@
  */
 package net.runelite.client.config;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Type;
+import java.util.Map;
 import java.util.Objects;
-import lombok.RequiredArgsConstructor;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.util.ReflectUtil;
 
+/**
+ * Invocation handler shared by all proxies of one config interface.
+ */
 @Slf4j
 class ConfigInvocationHandler implements InvocationHandler
 {
-	// Special object to represent null values in the cache
-	private static final Object NULL = new Object();
-
-	private final ConfigManager manager;
-	private volatile Values values;
+	private static final MethodType DEFAULT_GETTER_TYPE = MethodType.methodType(Object.class, Object.class);
 
 	/**
-	 * The values which were read during one generation of the configuration
+	 * A value read during a generation. Immutable, so it can be published by a plain volatile write.
 	 */
-	@RequiredArgsConstructor
-	private static class Values
+	private static class CachedValue
 	{
 		private final Object generation;
-		private final Cache<Method, Object> cache = CacheBuilder.newBuilder()
-			.maximumSize(256)
-			.build();
+		private final Object value;
+
+		private CachedValue(Object generation, Object value)
+		{
+			this.generation = generation;
+			this.value = value;
+		}
 	}
 
-	ConfigInvocationHandler(ConfigManager manager)
+	/**
+	 * A config getter. Everything except the cached value is derived from the interface, and so
+	 * survives invalidation.
+	 */
+	private static class Getter
+	{
+		private final String group;
+		private final String key;
+		private final String wholeKey;
+		private final Type type;
+		private final boolean hasDefault;
+		private MethodHandle defaultMethod; // racy lazy init; method handles are immutable
+		private volatile CachedValue cached;
+
+		private Getter(String group, String key, Method method)
+		{
+			this.group = group;
+			this.key = key;
+			this.wholeKey = ConfigManager.getWholeKey(group, null, key);
+			this.type = method.getGenericReturnType();
+			this.hasDefault = method.isDefault();
+		}
+	}
+
+	private final ConfigManager manager;
+	private final Class<?> iface;
+	private final Map<Method, Getter> getters = new ConcurrentHashMap<>();
+
+	ConfigInvocationHandler(ConfigManager manager, Class<?> iface)
 	{
 		this.manager = manager;
-		this.values = new Values(manager.getGeneration());
+		this.iface = iface;
 	}
 
 	@Override
 	public Object invoke(Object proxy, Method method, Object[] args) throws Throwable
 	{
-		// This must be read before the configuration is. If the configuration changes while the value is
-		// being computed, the value is then stored under a generation which has already ended.
-		final Object generation = manager.getGeneration();
-		Values values = this.values;
-		if (values.generation != generation)
-		{
-			this.values = values = new Values(generation);
-		}
-		final Cache<Method, Object> cache = values.cache;
-
-		// Use cached configuration value if available
 		if (args == null)
 		{
-			Object cachedValue = cache.getIfPresent(method);
-			if (cachedValue != null)
+			Getter getter = getters.get(method);
+			if (getter != null)
 			{
-				return cachedValue == NULL ? null : cachedValue;
+				return get(proxy, method, getter);
 			}
 		}
-
-		Class<?> iface = proxy.getClass().getInterfaces()[0];
 
 		if ("toString".equals(method.getName()) && args == null)
 		{
@@ -117,40 +136,9 @@ class ConfigInvocationHandler implements InvocationHandler
 
 		if (args == null)
 		{
-			log.trace("cache miss (size: {}, group: {}, key: {})", cache.size(), group.value(), item.keyName());
-
-			// Getting configuration item
-			String value = manager.getConfiguration(group.value(), item.keyName());
-
-			if (value == null)
-			{
-				if (method.isDefault())
-				{
-					Object defaultValue = callDefaultMethod(proxy, method, null);
-					cache.put(method, defaultValue == null ? NULL : defaultValue);
-					return defaultValue;
-				}
-
-				cache.put(method, NULL);
-				return null;
-			}
-
-			// Convert value to return type
-			try
-			{
-				Object objectValue = manager.stringToObject(value, method.getGenericReturnType());
-				cache.put(method, objectValue == null ? NULL : objectValue);
-				return objectValue;
-			}
-			catch (Exception e)
-			{
-				log.warn("Unable to unmarshal {}.{} ", group.value(), item.keyName(), e);
-				if (method.isDefault())
-				{
-					return callDefaultMethod(proxy, method, null);
-				}
-				return null;
-			}
+			Getter getter = new Getter(group.value(), item.keyName(), method);
+			Getter existing = getters.putIfAbsent(method, getter);
+			return get(proxy, method, existing != null ? existing : getter);
 		}
 		else
 		{
@@ -197,12 +185,63 @@ class ConfigInvocationHandler implements InvocationHandler
 		}
 	}
 
+	private Object get(Object proxy, Method method, Getter getter) throws Throwable
+	{
+		// This must be read before the configuration is. If the configuration changes while the value is
+		// being computed, the value is then stored under a generation which has already ended.
+		final Object generation = manager.getGeneration();
+
+		CachedValue cached = getter.cached;
+		if (cached != null && cached.generation == generation)
+		{
+			return cached.value;
+		}
+
+		Object value;
+		String str = manager.getConfigurationByWholeKey(getter.wholeKey);
+		if (str == null)
+		{
+			value = getter.hasDefault ? callDefaultGetter(proxy, method, getter) : null;
+		}
+		else
+		{
+			// Convert value to return type
+			try
+			{
+				value = manager.stringToObject(str, getter.type);
+			}
+			catch (Exception e)
+			{
+				log.warn("Unable to unmarshal {}.{} ", getter.group, getter.key, e);
+				return getter.hasDefault ? callDefaultGetter(proxy, method, getter) : null;
+			}
+		}
+
+		getter.cached = new CachedValue(generation, value);
+		return value;
+	}
+
+	private static Object callDefaultGetter(Object proxy, Method method, Getter getter) throws Throwable
+	{
+		MethodHandle handle = getter.defaultMethod;
+		if (handle == null)
+		{
+			getter.defaultMethod = handle = unreflectDefault(method).asType(DEFAULT_GETTER_TYPE);
+		}
+		return handle.invokeExact(proxy);
+	}
+
 	static Object callDefaultMethod(Object proxy, Method method, Object[] args) throws Throwable
+	{
+		return unreflectDefault(method)
+			.bindTo(proxy)
+			.invokeWithArguments(args);
+	}
+
+	private static MethodHandle unreflectDefault(Method method) throws IllegalAccessException
 	{
 		Class<?> declaringClass = method.getDeclaringClass();
 		return ReflectUtil.privateLookupIn(declaringClass)
-			.unreflectSpecial(method, declaringClass)
-			.bindTo(proxy)
-			.invokeWithArguments(args);
+			.unreflectSpecial(method, declaringClass);
 	}
 }
