@@ -1,0 +1,10 @@
+--- a/net/runelite/client/config/ConfigManager.java
++++ b/net/runelite/client/config/ConfigManager.java
+@@ -200,7 +200,6 @@
+ 		ConfigData oldData;
+ 		synchronized (this)
+ 		{
+-			handler.invalidate();
+ 			oldData = configProfile;
+ 			profile = newProfile;
+ 			configProfile = newData;

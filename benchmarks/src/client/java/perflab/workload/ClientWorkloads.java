@@ -26,11 +26,14 @@ package perflab.workload;
 
 import com.google.common.reflect.ClassPath;
 import com.google.inject.Injector;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.lang.invoke.LambdaMetafactory;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -55,6 +58,8 @@ import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.ConfigProfile;
+import net.runelite.client.config.ProfileManager;
 import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.input.KeyManager;
@@ -86,6 +91,7 @@ public final class ClientWorkloads
 	public static void addTo(Map<String, Workload> all) throws Throwable
 	{
 		all.put("overlay-renderer", overlays(40, 0));
+		all.put("overlay-renderer-state", overlays(40, 0, 6));
 		all.put("overlay-renderer-throwing", overlays(40, 5));
 		Workload reads = configReads(512, true);
 		all.put("config-reads", step -> describe(reads.run(step)));
@@ -109,6 +115,7 @@ public final class ClientWorkloads
 		});
 		// last, because it saves settings that a later workload in this JVM would load
 		all.put("config-writes", configWrites());
+		all.put("config-profiles", configProfiles());
 	}
 
 	/**
@@ -116,6 +123,14 @@ public final class ClientWorkloads
 	 * panels that stack in screen corners, and a quarter draw a small shape at a fixed place.
 	 */
 	public static Workload overlays(int count, int throwing) throws ReflectiveOperationException
+	{
+		return overlays(count, throwing, 0);
+	}
+
+	/**
+	 * @param messy how many overlays leave every part of the graphics state changed
+	 */
+	private static Workload overlays(int count, int throwing, int messy) throws ReflectiveOperationException
 	{
 		SimClient client = SimClient.create(1920, 1080, true);
 		Injector injector = Startup.injector(client);
@@ -131,6 +146,10 @@ public final class ClientWorkloads
 		{
 			manager.add(i >= count ? new BrokenOverlay() : i % 2 == 0 ? new IdleOverlay()
 				: i % 4 == 1 ? new TextOverlay(i) : new ShapeOverlay(i));
+		}
+		for (int i = 0; i < messy; i++)
+		{
+			manager.add(new MessyOverlay(i));
 		}
 		BeforeRender beforeRender = new BeforeRender();
 		return step ->
@@ -196,6 +215,31 @@ public final class ClientWorkloads
 			String after = config.overlayBackgroundColor() + " " + config.lockWindowSize();
 			manager.unsetConfiguration(RuneLiteConfig.GROUP_NAME, "overlayBackgroundColor");
 			return before + after + config.overlayBackgroundColor();
+		};
+	}
+
+	/**
+	 * Switch between two profiles, reading a setting on both sides of every switch.
+	 */
+	public static Workload configProfiles()
+	{
+		Injector injector = Startup.injector(SimClient.create(1, 1, true));
+		ConfigManager manager = injector.getInstance(ConfigManager.class);
+		manager.load();
+		RuneLiteConfig config = injector.getInstance(RuneLiteConfig.class);
+		ConfigProfile[] profiles = {manager.getProfile(), null};
+		try (ProfileManager.Lock lock = injector.getInstance(ProfileManager.class).lock())
+		{
+			profiles[1] = lock.createProfile("perflab second");
+		}
+		int[] current = {0};
+		return step ->
+		{
+			manager.setConfiguration(RuneLiteConfig.GROUP_NAME, "overlayBackgroundColor", new Color(step % 256, 1, 2, 3));
+			String before = String.valueOf(config.overlayBackgroundColor());
+			current[0] ^= 1;
+			manager.switchProfile(profiles[current[0]]);
+			return before + config.overlayBackgroundColor();
 		};
 	}
 
@@ -376,6 +420,33 @@ public final class ClientWorkloads
 		public Dimension render(Graphics2D graphics)
 		{
 			throw new IllegalStateException("simulated overlay bug");
+		}
+	}
+
+	/**
+	 * Draws with the state it is given, then leaves all of it changed.
+	 */
+	private static class MessyOverlay extends IdleOverlay
+	{
+		private final int id;
+
+		private MessyOverlay(int id)
+		{
+			this.id = id;
+		}
+
+		@Override
+		public Dimension render(Graphics2D graphics)
+		{
+			graphics.drawOval(100 + id * 60, 700, 50, 40);
+			graphics.fillRect(110 + id * 60, 750, 30, 10);
+			graphics.setStroke(new BasicStroke(3 + id));
+			graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
+			graphics.setPaint(new Color(200, id * 30, 0));
+			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+			graphics.clipRect(0, 0, 500, 720);
+			graphics.translate(7, 5);
+			return null;
 		}
 	}
 

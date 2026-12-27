@@ -24,9 +24,11 @@ A ref is a commit, tag or branch of upstream RuneLite. For another repository, p
 | `--rounds N` | Override the number of JVMs per version |
 | `--param plugins=500` | Override a workload size |
 | `--out PATH` | Write `PATH.json` and `PATH.md` |
+| `--java 11` | Major version or path of the Java to measure on |
+| `--warmup` | Time a fresh JVM from its first call, in steps of 0.1 seconds or one call, whichever is longer. A change can win once it is compiled and still lose for the first seconds. |
 | `--fail-on-regression` | Exit with an error if anything is slower |
 
-The lab uses JDK 11 when it finds one, because that is the version RuneLite targets. Set `LAB_JAVA_HOME` to choose another.
+The lab runs on Java 17, because RuneLite's launcher installs that on nearly every platform. Every report names the Java it ran on. Choose with `--java 11`, a path, or `LAB_JAVA`.
 
 Run one lab command at a time per checkout. Two at once would share the work folder and disturb each other's timings.
 

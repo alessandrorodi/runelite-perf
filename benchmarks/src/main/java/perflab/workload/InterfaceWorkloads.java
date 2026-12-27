@@ -177,6 +177,26 @@ public final class InterfaceWorkloads
 		};
 	}
 
+	/**
+	 * Every pattern against every text, including the case, line breaks and symbols that name matching never sees.
+	 */
+	public static Workload wildcards()
+	{
+		String[] patterns = {"", "*", "Goblin", "GOBLIN*", "*lIn", "g*N", "*b*i*", "**", "caf\u00c9", "a.c", "(x)*", "a$1\\*"};
+		String[] texts = {"", "goblin", "Goblin", "GOBLIN CHIEF", "hobgoblin", "caf\u00e9", "CAF\u00c9", "abc", "a.c", "(X) y",
+			"a$1\\b", "gob\nlin", "g\u2028n", "bib"};
+		return step ->
+		{
+			String text = texts[step % texts.length] + (step % 3 == 0 ? "" : texts[step / 3 % texts.length]);
+			StringBuilder out = new StringBuilder();
+			for (String pattern : patterns)
+			{
+				out.append(WildcardMatcher.matches(pattern, text) ? '1' : '0');
+			}
+			return out.toString();
+		};
+	}
+
 	public static Workload quantities(int count)
 	{
 		Random rnd = new Random(4);
@@ -204,6 +224,22 @@ public final class InterfaceWorkloads
 				sum = sum * 31 + ItemVariationMapping.map(id);
 			}
 			return sum;
+		};
+	}
+
+	/**
+	 * The variations of each item. The steps of the verifier cover every item between them.
+	 */
+	public static Workload itemVariations()
+	{
+		return step ->
+		{
+			StringBuilder out = new StringBuilder();
+			for (int id = step * 17; id < step * 17 + 700; id++)
+			{
+				out.append(ItemVariationMapping.getVariations(id));
+			}
+			return out.toString();
 		};
 	}
 

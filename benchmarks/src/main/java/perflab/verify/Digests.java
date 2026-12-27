@@ -95,6 +95,7 @@ public final class Digests
 		for (boolean gpu : new boolean[]{true, false})
 		{
 			String mode = gpu ? "gpu" : "cpu";
+			all.put("polygon-styles-" + mode, SceneWorkloads.polygonStyles(gpu));
 			all.put("panels-" + mode, InterfaceWorkloads.overlayPanels(20, 8, 6, gpu));
 			all.put("tile-polys-" + mode, SceneWorkloads.tilePolys(500, gpu));
 			all.put("labels-" + mode, SceneWorkloads.labelPositions(100, gpu));
@@ -110,9 +111,11 @@ public final class Digests
 		}
 		all.put("panel-styles", InterfaceWorkloads.panelStyles());
 		all.put("name-matching", InterfaceWorkloads.nameMatching(100, 20));
+		all.put("wildcards", InterfaceWorkloads.wildcards());
 		all.put("text-functions", InterfaceWorkloads.textFunctions());
 		all.put("quantities", InterfaceWorkloads.quantities(2000));
 		all.put("item-lookups", InterfaceWorkloads.itemLookups(20000));
+		all.put("item-variations", InterfaceWorkloads.itemVariations());
 		all.put("icon-outline", InterfaceWorkloads.iconOutline(36));
 		all.put("image-functions", InterfaceWorkloads.imageFunctions());
 		for (String scenario : new String[]{"idle", "crowd", "overlays", "camera"})
