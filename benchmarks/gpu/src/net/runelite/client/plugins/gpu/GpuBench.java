@@ -56,7 +56,7 @@ public class GpuBench
 
 	private static final String[] SCENE_VARIANTS = {
 		"upstream", "fragment", "fragment+table", "indirect", "indirect+fragment+table", "indirect+fragment+table+nearest"};
-	private static final String[] UPLOAD_VARIANTS = {"upstream", "persistent", "persistent-4-threads"};
+	private static final String[] UPLOAD_VARIANTS = {"upstream", "persistent", "fallback"};
 
 	private static Path outDir;
 	private static long deadline;
@@ -142,6 +142,15 @@ public class GpuBench
 			: List.of(new Workload("smoke", software ? 480 : 3840, software ? 270 : 2160, 2, 90, software ? 400 : 2500));
 		int rounds = check ? 1 : full ? 16 : 3;
 		int frames = check ? 4 : full ? PATH : software ? 12 : 60;
+
+		for (boolean persistent : new boolean[]{true, false})
+		{
+			boolean ok = InterfaceUpload.survivesSession(persistent);
+			checkGl();
+			System.out.println("interface buffer, " + (persistent ? "persistent" : "fallback")
+				+ ": resizes, restart and unfinished frames " + (ok ? "ok" : "WRONG PIXELS"));
+			identical &= ok;
+		}
 
 		// each workload may use an equal share of the time that is left, uploads count as two
 		int left = workloads.size() + 2;
@@ -329,8 +338,8 @@ public class GpuBench
 		System.out.printf("%ninterface upload, %dx%d%n", width, height);
 		InterfaceUpload[] uploads = {
 			new InterfaceUpload.Upstream(width, height),
-			new InterfaceUpload.Persistent(width, height, 1),
-			new InterfaceUpload.Persistent(width, height, 4)};
+			new InterfaceUpload.Plugin(width, height, true),
+			new InterfaceUpload.Plugin(width, height, false)};
 		int[] pixels = new int[width * height];
 		Random random = new Random(5);
 		for (int i = 0; i < pixels.length; ++i)

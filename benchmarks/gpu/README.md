@@ -33,8 +33,9 @@ Scene, opaque zones only:
 | `indirect+fragment+table` | All of the above |
 | `indirect+fragment+table+nearest` | Also draws the nearest zones first |
 
-Interface upload: upstream's new buffer per frame, against a persistently mapped buffer filled by one or
-four threads.
+Interface upload: upstream's new buffer per frame, against the plugin's `InterfaceBuffer` from the working
+tree, with persistent mapping and with its fallback. The first published results used a prototype of it,
+with one and with four threads.
 
 ## Method
 

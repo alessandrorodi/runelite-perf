@@ -26,11 +26,9 @@ package net.runelite.client.plugins.gpu;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.Arrays;
 import org.lwjgl.BufferUtils;
-import static org.lwjgl.opengl.GL44C.*;
+import static org.lwjgl.opengl.GL33C.*;
 
 /** Ways to get the interface, an int[] the client draws into, onto the GPU each frame. */
 abstract class InterfaceUpload
@@ -96,105 +94,70 @@ abstract class InterfaceUpload
 		}
 	}
 
-	/** Candidate: a buffer that stays mapped, used in thirds, copied into by one or more threads. */
-	static class Persistent extends InterfaceUpload
+	/** The plugin's InterfaceBuffer, built from the working tree. */
+	static class Plugin extends InterfaceUpload
 	{
-		private static final int PARTS = 3;
+		private final InterfaceBuffer buffer = new InterfaceBuffer();
 
-		private final int pbo = glGenBuffers();
-		private final long[] fences = new long[PARTS];
-		private final ExecutorService pool;
-		private final int threads;
-		private final IntBuffer[][] slices;
-		private int part;
-
-		Persistent(int width, int height, int threads)
+		Plugin(int width, int height, boolean persistent)
 		{
 			super(width, height);
-			this.threads = threads;
-			int n = width * height;
-			int flags = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
-			glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo);
-			glBufferStorage(GL_PIXEL_UNPACK_BUFFER, (long) n * Integer.BYTES * PARTS, flags);
-			IntBuffer all = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, (long) n * Integer.BYTES * PARTS, flags).asIntBuffer();
-			glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-			slices = new IntBuffer[PARTS][threads];
-			for (int p = 0; p < PARTS; ++p)
-			{
-				for (int t = 0; t < threads; ++t)
-				{
-					IntBuffer slice = all.duplicate();
-					slice.position(n * p + start(t));
-					slices[p][t] = slice.slice();
-				}
-			}
-			pool = threads == 1 ? null : Executors.newFixedThreadPool(threads - 1, r ->
-			{
-				Thread t = new Thread(r, "interface-copy");
-				t.setDaemon(true);
-				return t;
-			});
-		}
-
-		private int start(int thread)
-		{
-			return height * thread / threads * width;
-		}
-
-		private void copy(int[] pixels, int thread)
-		{
-			IntBuffer to = slices[part][thread];
-			to.clear();
-			to.put(pixels, start(thread), start(thread + 1) - start(thread));
+			buffer.init(persistent);
 		}
 
 		@Override
 		void upload(int[] pixels)
 		{
-			if (fences[part] != 0)
-			{
-				glClientWaitSync(fences[part], GL_SYNC_FLUSH_COMMANDS_BIT, 1_000_000_000L);
-				glDeleteSync(fences[part]);
-			}
-
-			Future<?>[] others = new Future<?>[threads];
-			for (int t = 1; t < threads; ++t)
-			{
-				int thread = t;
-				others[t] = pool.submit(() -> copy(pixels, thread));
-			}
-			copy(pixels, 0);
-			for (int t = 1; t < threads; ++t)
-			{
-				try
-				{
-					others[t].get();
-				}
-				catch (Exception e)
-				{
-					throw new IllegalStateException(e);
-				}
-			}
-
-			toTexture(pbo, (long) width * height * Integer.BYTES * part);
-			fences[part] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-			part = (part + 1) % PARTS;
+			buffer.upload(pixels, width, height, texture);
 		}
 
 		@Override
 		void free()
 		{
 			super.free();
-			if (pool != null)
-			{
-				pool.shutdown();
-			}
-			for (long fence : fences)
-			{
-				glDeleteSync(fence);
-			}
-			glDeleteBuffers(pbo);
+			buffer.destroy();
 		}
+	}
+
+	/**
+	 * Uses one InterfaceBuffer the way a session does: many frames without waiting for the GPU, size
+	 * changes, and a plugin restart. Every frame goes to a texture of its own, and all of them are
+	 * compared afterwards, so a part that is overwritten while the GPU still reads it shows up.
+	 */
+	static boolean survivesSession(boolean persistent)
+	{
+		int[][] sizes = {{765, 503}, {1920, 1080}, {1921, 1080}, {1, 1}, {1080, 1920}, {1920, 1080}};
+		int frames = 12;
+		InterfaceBuffer buffer = new InterfaceBuffer();
+		boolean same = true;
+		for (int start = 0; start < 2; ++start)
+		{
+			buffer.init(persistent);
+			for (int[] size : sizes)
+			{
+				InterfaceUpload[] targets = new InterfaceUpload[frames];
+				for (int f = 0; f < frames; ++f)
+				{
+					targets[f] = new Upstream(size[0], size[1]);
+				}
+				int[] pixels = new int[size[0] * size[1] + 100]; // the client's array can be larger
+				for (int f = 0; f < frames; ++f)
+				{
+					Arrays.fill(pixels, 0x01020304 * (f + 1));
+					pixels[size[0] * size[1] - 1] = f;
+					buffer.upload(pixels, size[0], size[1], targets[f].texture);
+				}
+				for (int f = 0; f < frames; ++f)
+				{
+					Arrays.fill(pixels, 0x01020304 * (f + 1));
+					pixels[size[0] * size[1] - 1] = f;
+					same &= Arrays.equals(targets[f].read(), Arrays.copyOf(pixels, size[0] * size[1]));
+					targets[f].free();
+				}
+			}
+			buffer.destroy();
+		}
+		return same;
 	}
 
 	/** Reads the texture back, for the check that every way uploads the same pixels. */

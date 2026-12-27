@@ -15,6 +15,8 @@ upstream() { git -C "$here" show "$baseline:runelite-client/src/main/$1"; }
 for f in Zone VBO VAO Mat4 Shader ShaderException GpuIntBuffer ModelUploader template/Template; do
 	upstream "java/$pkg/$f.java" > "$out/work/src/$pkg/$f.java"
 done
+# the candidate under test comes from the working tree
+cp "$here/../../runelite-client/src/main/java/$pkg/InterfaceBuffer.java" "$out/work/src/$pkg/"
 for f in vert frag hsl_to_rgb colorblind; do
 	upstream "resources/$pkg/$f.glsl" > "$out/work/classes/$pkg/$f.glsl"
 done
