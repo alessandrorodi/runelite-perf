@@ -10,6 +10,7 @@ import html
 import json
 import math
 import os
+import re
 import string
 import sys
 
@@ -20,7 +21,10 @@ REPO = "https://github.com/alessandrorodi/runelite-perf"
 LOW, HIGH = 0.5, 16  # ends of the speedup axis
 TICKS = [0.5, 1, 2, 4, 8, 16]
 SECONDS = {"ns/op": 1e-9, "us/op": 1e-6, "ms/op": 1e-3, "ms": 1e-3, "s/op": 1}
-UPSTREAM = "188cf9ea33a66a2e47582f8c0ff746c28b57e7a9"
+# Upstream versions that results were measured against. Add each merged release, and keep the old ones for older results.
+UPSTREAM = {
+    "188cf9ea33a66a2e47582f8c0ff746c28b57e7a9": "after 1.13.10",
+}
 esc = html.escape
 
 
@@ -87,10 +91,11 @@ def table(rows):
 def source(data, path):
     if "renderer" in data:
         return (f'<p class="source">Offscreen GPU benchmark on real hardware, {esc(data["renderer"].split("/")[0])}, Java {esc(data["java"])}. '
-                f'Against upstream <code>{data["baseline"][:9]}</code>, {data["rounds"]} rounds, medians. '
+                f'Against upstream ({UPSTREAM[data["baseline"]]}) <code>{data["baseline"][:9]}</code>, {data["rounds"]} rounds, medians. '
                 f'<a href="{REPO}/blob/main/benchmarks/results/{esc(path)}">Raw data</a></p>')
     v, m = data["variants"], data["machine"]
-    before = "Upstream" if v["baseline"]["sha"] == UPSTREAM else "<code>main</code> before this change,"
+    release = UPSTREAM.get(v["baseline"]["sha"])
+    before = f"Upstream ({release})" if release else "<code>main</code> before this change,"
     return (f'<p class="source">{before} <code>{v["baseline"]["sha"][:9]}</code> against <code>{v["candidate"]["sha"][:9]}</code>, '
             f'{data["rounds"]} JVMs each, {esc(data["date"])}. {esc(m["cpu"])}, {m["cores"]} cores, {esc(m["java"])}. '
             f'<a href="{REPO}/blob/main/benchmarks/results/{esc(path)}">Raw data</a></p>')
@@ -102,7 +107,7 @@ def change(entry):
     runs = [(run["results"], load(run["results"]), run["benchmarks"]) for run in entry["runs"]]
     for path, data, _ in runs:
         base = data["baseline"] if "renderer" in data else data["variants"]["baseline"]["sha"]
-        assert (base == UPSTREAM) != (entry.get("against") == "main"), f"{path}: say in the catalog what it was compared against"
+        assert (base in UPSTREAM) != (entry.get("against") == "main"), f"{path}: say in the catalog what it was compared against"
     rows = [row(data["results"][key], label) for _, data, shown in runs for key, label in shown.items()]
     sources = "".join(source(data, path) for path, data, _ in runs)
     return (f'<section class="change"><h3>{esc(entry["title"])}</h3><p>{esc(entry["what"])} Times are per {esc(entry["per"])}.</p>{table(rows)}'
@@ -153,11 +158,14 @@ def combined(entry):
                     (("faster", "faster"), ("slower", "slower"), ("same", "unchanged"), ("inconclusive", "no clear difference")))
     sha = files[0][1]["variants"]["candidate"]["sha"]
     small = [label_of(k) for k in order if records[k]["verdict"] != "slower" and (records[k]["ci95"] or [1, 1])[1] < 1]
+    # Workloads with a known measurement error stay visible, but say so in every row.
+    suspect = {k for k in records if re.match(entry["suspect"]["benchmarks"], k)} if "suspect" in entry else set()
+    warning = f'<p class="limit"><b>{len(suspect)} rows are out of date:</b> {esc(entry["suspect"]["why"])}</p>' if suspect else ""
     leaning = f" Not counted as slower, but with an interval entirely below 1: {esc('; '.join(small))}." if small else ""
     return (f'<p>Upstream against <a href="{REPO}/commit/{sha}"><code>{sha[:9]}</code></a>, ordered by time saved per call. {esc(entry["note"])}</p>'
-            + f'<div class="tally">{tally}</div>'
-            + f'<p>Faster or slower means that the whole interval is more than 3% away from no change.{leaning}</p>' + table([row(records[k], label_of(k)) for k in order])
-            + source(files[0][1], files[0][0]) + noise(entry.get("noise", []), records) + warmup(entry.get("warmup", []), shas))
+            + warning + f'<div class="tally">{tally}</div>'
+            + f'<p>Faster or slower means that the whole interval is more than 3% away from no change.{leaning}</p>' + table([row(records[k], label_of(k) + (" [being remeasured]" if k in suspect else "")) for k in order])
+            + source(files[0][1], files[0][0]) + noise(entry.get("noise", []), records) + warmup(entry.get("warmup", []), shas, entry.get("suspect")))
 
 
 def noise(paths, records):
@@ -177,7 +185,7 @@ def noise(paths, records):
             f'<p class="source">Raw data: {links}</p>')
 
 
-def warmup(paths, shas):
+def warmup(paths, shas, suspect=None):
     """Where the merged code is slower than upstream before the JVM has compiled it."""
     if not paths:
         return ""
@@ -190,7 +198,7 @@ def warmup(paths, shas):
     doubtful = [(k, u, w) for k, u, w in windows if w["ci95"][1] < 1 or w["speedup"] < 0.85]
     below = sum(w["ci95"][1] < 1 for _, _, w in doubtful)
     rows = [row(dict(w, unit=u, baseline={"mean": w["baseline"]}, candidate={"mean": w["candidate"]}),
-                f'{label_of(k)}, {w["start"]:g} to {w["end"]:g} s') for k, u, w in doubtful]
+                f'{label_of(k)}, {w["start"]:g} to {w["end"]:g} s' + (" [being remeasured]" if suspect and re.match(suspect["benchmarks"], k) else "")) for k, u, w in doubtful]
     text = (f"The first four seconds of a fresh JVM were compared for {len(records)} workloads, each cut into six windows. "
             f"In {below} of the {len(windows)} windows the whole interval lies below 1, so upstream may be faster there. By chance alone, about five would look like that. "
             f"Another {len(doubtful) - below} came out more than 15% slower, but with too much noise for a verdict. All of them are listed here.")

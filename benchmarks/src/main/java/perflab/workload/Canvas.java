@@ -34,10 +34,14 @@ final class Canvas
 	{
 	}
 
+	/**
+	 * Graphics in the state OverlayRenderer gives to overlays: antialiased, and clipped to the canvas.
+	 */
 	static Graphics2D graphics(BufferedImage image)
 	{
 		Graphics2D g = image.createGraphics();
 		OverlayUtil.setGraphicProperties(g);
+		g.setClip(0, 0, image.getWidth(), image.getHeight());
 		return g;
 	}
 }

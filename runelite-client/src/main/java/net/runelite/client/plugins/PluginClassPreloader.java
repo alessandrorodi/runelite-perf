@@ -34,10 +34,11 @@ import java.util.Collection;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Loads the core plugin classes, and the client classes they refer to, ahead of time.
+ * Loads plugin classes, and the classes they refer to, ahead of time.
  * <p>
  * The classes are loaded and linked but never initialized, so no static initializer runs on the calling
  * thread, or any earlier than it otherwise would.
@@ -65,7 +66,24 @@ public class PluginClassPreloader
 		}
 	}
 
+	/**
+	 * Load the core plugin classes, and the client classes which their members refer to
+	 */
 	static Set<Class<?>> preload(ClassLoader classLoader, Collection<String> classNames)
+	{
+		return preload(classLoader, classNames, clazz -> clazz.getName().startsWith(CLIENT_PACKAGE));
+	}
+
+	/**
+	 * Load the classes of a plugin with its own class loader, and the classes from the same loader which their
+	 * members refer to
+	 */
+	public static Set<Class<?>> preloadExternal(ClassLoader classLoader, Collection<String> classNames)
+	{
+		return preload(classLoader, classNames, clazz -> clazz.getClassLoader() == classLoader);
+	}
+
+	private static Set<Class<?>> preload(ClassLoader classLoader, Collection<String> classNames, Predicate<Class<?>> filter)
 	{
 		Set<Class<?>> seen = new HashSet<>();
 		Deque<Class<?>> queue = new ArrayDeque<>();
@@ -73,7 +91,7 @@ public class PluginClassPreloader
 		{
 			try
 			{
-				add(Class.forName(name, false, classLoader), seen, queue);
+				add(Class.forName(name, false, classLoader), filter, seen, queue);
 			}
 			catch (ClassNotFoundException | LinkageError e)
 			{
@@ -88,16 +106,16 @@ public class PluginClassPreloader
 				// Guice and the event bus reflect on these, and the results are cached by the class
 				for (Field field : clazz.getDeclaredFields())
 				{
-					add(field.getType(), seen, queue);
+					add(field.getType(), filter, seen, queue);
 				}
 				for (Constructor<?> constructor : clazz.getDeclaredConstructors())
 				{
-					addParameters(constructor, seen, queue);
+					addParameters(constructor, filter, seen, queue);
 				}
 				for (Method method : clazz.getDeclaredMethods())
 				{
-					add(method.getReturnType(), seen, queue);
-					addParameters(method, seen, queue);
+					add(method.getReturnType(), filter, seen, queue);
+					addParameters(method, filter, seen, queue);
 				}
 			}
 			catch (LinkageError e)
@@ -108,17 +126,17 @@ public class PluginClassPreloader
 		return seen;
 	}
 
-	private static void addParameters(Executable executable, Set<Class<?>> seen, Deque<Class<?>> queue)
+	private static void addParameters(Executable executable, Predicate<Class<?>> filter, Set<Class<?>> seen, Deque<Class<?>> queue)
 	{
 		for (Class<?> type : executable.getParameterTypes())
 		{
-			add(type, seen, queue);
+			add(type, filter, seen, queue);
 		}
 	}
 
-	private static void add(Class<?> clazz, Set<Class<?>> seen, Deque<Class<?>> queue)
+	private static void add(Class<?> clazz, Predicate<Class<?>> filter, Set<Class<?>> seen, Deque<Class<?>> queue)
 	{
-		if (clazz.getName().startsWith(CLIENT_PACKAGE) && seen.add(clazz))
+		if (filter.test(clazz) && seen.add(clazz))
 		{
 			queue.add(clazz);
 		}
