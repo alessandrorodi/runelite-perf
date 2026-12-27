@@ -26,6 +26,7 @@
 package net.runelite.client.plugins.loottracker;
 
 import static com.google.common.collect.Iterables.concat;
+import com.google.common.annotations.VisibleForTesting;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -52,6 +53,7 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButton;
 import javax.swing.JToggleButton;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.plaf.basic.BasicToggleButtonUI;
@@ -135,6 +137,11 @@ class LootTrackerPanel extends PluginPanel
 	private boolean active;
 	// the boxes and totals are out of date, and are rebuilt when the panel is opened
 	private boolean rebuildPending;
+	// records whose boxes are still being built, in the order in which they are shown
+	private final Deque<LootTrackerRecord> unbuiltRecords = new ArrayDeque<>();
+	// how long to build boxes before other events are handled
+	@VisibleForTesting
+	long buildStepNanos = 6_000_000L;
 
 	static
 	{
@@ -201,7 +208,23 @@ class LootTrackerPanel extends PluginPanel
 	public void onActivate()
 	{
 		active = true;
-		if (rebuildPending)
+		if (!rebuildPending)
+		{
+			return;
+		}
+
+		// Building in steps would lose the scroll position
+		if (groupLoot && getScrollPane().getVerticalScrollBar().getValue() == 0)
+		{
+			clearBoxes();
+			for (LootTrackerRecord record : aggregateRecords.values())
+			{
+				unbuiltRecords.addFirst(record);
+			}
+			updateOverall();
+			SwingUtilities.invokeLater(this::buildNextBoxes);
+		}
+		else
 		{
 			rebuild();
 		}
@@ -343,6 +366,7 @@ class LootTrackerPanel extends PluginPanel
 			sessionRecords.removeIf(r -> r.matches(currentView, currentType));
 			aggregateRecords.values().removeIf(r -> r.matches(currentView, currentType));
 			boxes.removeIf(b -> b.matches(currentView, currentType));
+			unbuiltRecords.clear();
 			updateOverall();
 			logsContainer.removeAll();
 			logsContainer.revalidate();
@@ -375,7 +399,8 @@ class LootTrackerPanel extends PluginPanel
 
 	private boolean isAllCollapsed()
 	{
-		return boxes.stream()
+		// boxes which are not built yet are not collapsed
+		return unbuiltRecords.isEmpty() && boxes.stream()
 			.filter(LootTrackerBox::isCollapsed)
 			.count() == boxes.size();
 	}
@@ -436,7 +461,9 @@ class LootTrackerPanel extends PluginPanel
 			return;
 		}
 
-		LootTrackerBox box = buildBox(groupLoot ? aggRecord : sessRecord);
+		// its box goes to the top, instead of where it would have been built
+		unbuiltRecords.remove(aggRecord);
+		LootTrackerBox box = buildBox(groupLoot ? aggRecord : sessRecord, 0);
 		if (box != null)
 		{
 			box.rebuild();
@@ -497,6 +524,12 @@ class LootTrackerPanel extends PluginPanel
 	 */
 	private void changeCollapse()
 	{
+		if (!unbuiltRecords.isEmpty())
+		{
+			// this needs all boxes
+			rebuild();
+		}
+
 		boolean isAllCollapsed = isAllCollapsed();
 
 		for (LootTrackerBox box : boxes)
@@ -549,14 +582,11 @@ class LootTrackerPanel extends PluginPanel
 			return;
 		}
 
-		// this can run other queued updates of the panel, which the code below then includes
-		SwingUtil.fastRemoveAll(logsContainer);
-		boxes.clear();
-		rebuildPending = false;
+		clearBoxes();
 
 		if (groupLoot)
 		{
-			aggregateRecords.values().forEach(this::buildBox);
+			aggregateRecords.values().forEach(r -> buildBox(r, 0));
 		}
 		else
 		{
@@ -564,13 +594,50 @@ class LootTrackerPanel extends PluginPanel
 			{
 				if (!hideIgnoredItems || !plugin.isEventIgnored(r.getTitle()))
 				{
-					buildBox(r);
+					buildBox(r, 0);
 				}
 			}
 		}
 
 		boxes.forEach(LootTrackerBox::rebuild);
 		updateOverall();
+		logsContainer.revalidate();
+	}
+
+	private void clearBoxes()
+	{
+		unbuiltRecords.clear();
+		// this can run other queued updates of the panel, which the caller then includes
+		SwingUtil.fastRemoveAll(logsContainer);
+		boxes.clear();
+		unbuiltRecords.clear();
+		rebuildPending = false;
+	}
+
+	/**
+	 * Builds boxes from top to bottom for a short time, and continues after other events were handled,
+	 * so that a long loot history doesn't block input.
+	 */
+	private void buildNextBoxes()
+	{
+		final long start = System.nanoTime();
+		while (!unbuiltRecords.isEmpty())
+		{
+			LootTrackerBox box = buildBox(unbuiltRecords.removeFirst(), -1);
+			if (box == null)
+			{
+				continue;
+			}
+
+			box.rebuild();
+			if (System.nanoTime() - start > buildStepNanos && !unbuiltRecords.isEmpty())
+			{
+				SwingUtilities.invokeLater(this::buildNextBoxes);
+				break;
+			}
+		}
+
+		updateCollapseText();
 		logsContainer.revalidate();
 	}
 
@@ -597,8 +664,10 @@ class LootTrackerPanel extends PluginPanel
 	 * This method decides what to do with a new record, if a similar log exists, it will
 	 * add its items to it, updating the log's overall price and kills. If not, a new log will be created
 	 * to hold this entry's information.
+	 *
+	 * @param index where to add a new box, 0 for the top or -1 for the bottom
 	 */
-	private LootTrackerBox buildBox(LootTrackerRecord record)
+	private LootTrackerBox buildBox(LootTrackerRecord record, int index)
 	{
 		if (!isShown(record))
 		{
@@ -705,7 +774,7 @@ class LootTrackerPanel extends PluginPanel
 
 		// Add box to panel
 		boxes.add(box);
-		logsContainer.add(box, 0);
+		logsContainer.add(box, index);
 
 		if (!groupLoot && boxes.size() > MAX_LOOT_BOXES)
 		{

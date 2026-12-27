@@ -28,6 +28,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -42,6 +43,7 @@ import javax.swing.SwingUtilities;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
+import net.runelite.client.util.SwingUtil;
 import net.runelite.http.api.loottracker.LootRecordType;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -132,10 +134,22 @@ public class LootTrackerPanelTest
 		LootTrackerPanel expected = new LootTrackerPanel(plugin, itemManager, config);
 		LootTrackerPanel actual = new LootTrackerPanel(plugin, itemManager, config);
 		expected.onActivate();
+		// one box at a time
+		actual.buildStepNanos = 0;
 		boolean open = false;
 
 		for (int step = 0; step < 60; ++step)
 		{
+			boolean built = random.nextBoolean();
+			if (built)
+			{
+				finishBuilding();
+			}
+			else if (random.nextBoolean())
+			{
+				SwingUtil.pumpPendingEvents();
+			}
+
 			// the last cases need an open panel
 			int action = random.nextInt(open ? 13 : 10);
 			if (action < 4)
@@ -190,6 +204,7 @@ public class LootTrackerPanelTest
 				if (open)
 				{
 					actual.onActivate();
+					SwingUtil.pumpPendingEvents();
 				}
 				else
 				{
@@ -198,14 +213,20 @@ public class LootTrackerPanelTest
 			}
 			else
 			{
-				int target = random.nextInt(1000);
+				// while boxes are being built, only the first one is there for sure
+				int target = built || random.nextBoolean() ? random.nextInt(1000) : 0;
+				if (!built && target % 2 == 0)
+				{
+					target = 0;
+				}
 				boolean details = random.nextInt(4) == 0;
 				click(expected, target, details);
 				click(actual, target, details);
 			}
 
-			if (open)
+			if (open && random.nextBoolean())
 			{
+				finishBuilding();
 				assertEquals(message + " step " + step, describe(expected), describe(actual));
 			}
 
@@ -219,6 +240,7 @@ public class LootTrackerPanelTest
 		{
 			actual.onActivate();
 		}
+		finishBuilding();
 		assertEquals(message, describe(expected), describe(actual));
 	}
 
@@ -233,6 +255,7 @@ public class LootTrackerPanelTest
 			verify(itemManager, never()).getImage(anyInt(), anyInt(), anyBoolean());
 
 			panel.onActivate();
+			finishBuilding();
 			String text = describe(panel);
 			assertTrue(text, text.contains("Source 1"));
 			assertTrue(text, text.contains("Source 2"));
@@ -257,6 +280,7 @@ public class LootTrackerPanelTest
 				panel.addRecords(Collections.emptyList());
 			}
 			actual.onActivate();
+			finishBuilding();
 			assertEquals(describe(expected), describe(actual));
 		});
 	}
@@ -298,6 +322,56 @@ public class LootTrackerPanelTest
 		});
 	}
 
+	/**
+	 * Other events are handled between the boxes, and loot which arrives then goes to the top
+	 */
+	@Test
+	public void testBuiltInSteps() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			LootTrackerPanel panel = new LootTrackerPanel(plugin, itemManager, config);
+			panel.buildStepNanos = 0;
+			for (int i = 0; i < 5; ++i)
+			{
+				panel.add("Source " + i, LootRecordType.NPC, 0, items(i * 7 + 1), 1);
+			}
+
+			panel.onActivate();
+			assertEquals(Collections.emptyList(), titles(panel));
+			SwingUtil.pumpPendingEvents();
+			assertEquals(Arrays.asList("Source 4"), titles(panel));
+			SwingUtil.pumpPendingEvents();
+			assertEquals(Arrays.asList("Source 4", "Source 3"), titles(panel));
+
+			// not all boxes are collapsed as long as some are missing
+			components(panel).stream()
+				.filter(c -> c instanceof LootTrackerBox)
+				.forEach(c -> ((LootTrackerBox) c).collapse());
+			panel.updateCollapseText();
+			assertTrue(components(panel).stream().anyMatch(c -> "Collapse All".equals(c.getToolTipText())));
+
+			panel.add("Source 1", LootRecordType.NPC, 0, items(3), 1);
+			panel.add("Source 5", LootRecordType.NPC, 0, items(3), 1);
+			assertEquals(Arrays.asList("Source 5", "Source 1", "Source 4", "Source 3"), titles(panel));
+
+			finishBuilding();
+			assertEquals(Arrays.asList("Source 5", "Source 1", "Source 4", "Source 3", "Source 2", "Source 0"), titles(panel));
+		});
+	}
+
+	private static List<String> titles(LootTrackerPanel panel)
+	{
+		return components(panel).stream()
+			.filter(c -> c instanceof LootTrackerBox)
+			.map(c -> components(c).stream()
+				.filter(l -> l instanceof JLabel)
+				.map(l -> ((JLabel) l).getText())
+				.findFirst()
+				.get())
+			.collect(Collectors.toList());
+	}
+
 	@Test
 	public void testToggleItem() throws Exception
 	{
@@ -321,6 +395,17 @@ public class LootTrackerPanelTest
 			assertTrue(item.isIgnored());
 			verify(plugin).toggleItem("Item 1", true);
 		});
+	}
+
+	/**
+	 * Runs events for long enough to build all boxes, each time at least one
+	 */
+	private static void finishBuilding()
+	{
+		for (int i = 0; i < SOURCES + 2; ++i)
+		{
+			SwingUtil.pumpPendingEvents();
+		}
 	}
 
 	private static void toggle(Set<String> set, String value)
