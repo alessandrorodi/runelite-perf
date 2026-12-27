@@ -26,7 +26,9 @@ package net.runelite.api.model;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Random;
 import net.runelite.api.Point;
+import net.runelite.api.geometry.SimplePolygon;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -106,5 +108,52 @@ public class JarvisTest
 			new Point(604, 76)
 		};
 		Jarvis.convexHull(Arrays.asList(points));
+	}
+
+	@Test
+	public void testMatchesMarch()
+	{
+		Random random = new Random(1);
+		for (int i = 0; i < 200_000; i++)
+		{
+			int length = 3 + random.nextInt(60);
+			// small extents produce many duplicate and collinear points
+			int width = 1 + random.nextInt(i % 2 == 0 ? 8 : length);
+			int height = 1 + random.nextInt(i % 3 == 0 ? 8 : 1000);
+			int offset = random.nextInt(2000) - 1000;
+			int[] xs = new int[length];
+			int[] ys = new int[length];
+			for (int j = 0; j < length; j++)
+			{
+				xs[j] = offset + random.nextInt(width);
+				ys[j] = offset + random.nextInt(height);
+			}
+
+			assertSamePolygon(Jarvis.march(xs, ys, length), Jarvis.convexHull(xs.clone(), ys.clone()));
+		}
+	}
+
+	@Test
+	public void testInvalidPoints()
+	{
+		int invalid = Integer.MIN_VALUE;
+		int[] xs = {invalid, 0, 0, invalid, 4, 4, 2, invalid};
+		int[] ys = {invalid, 0, 4, invalid, 4, 0, 2, invalid};
+		assertSamePolygon(new SimplePolygon(new int[]{0, 0, 4, 4}, new int[]{0, 4, 4, 0}, 4), Jarvis.convexHull(xs, ys));
+		Assert.assertNull(Jarvis.convexHull(new int[]{invalid, 1, 2}, new int[]{invalid, 1, 2}));
+	}
+
+	@Test
+	public void testLargeExtent()
+	{
+		// the march overflows here and keeps the point in the middle of the right edge
+		int[] xs = {0, 1, 1, 1};
+		int[] ys = {0, 0, 40_000, 80_000};
+		assertSamePolygon(Jarvis.march(xs, ys, xs.length), Jarvis.convexHull(xs.clone(), ys.clone()));
+	}
+
+	private static void assertSamePolygon(SimplePolygon expected, SimplePolygon actual)
+	{
+		Assert.assertEquals(expected.toRuneLitePointList(), actual.toRuneLitePointList());
 	}
 }

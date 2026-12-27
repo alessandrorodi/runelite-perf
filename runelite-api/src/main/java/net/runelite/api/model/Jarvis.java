@@ -24,6 +24,7 @@
  */
 package net.runelite.api.model;
 
+import java.util.Arrays;
 import java.util.List;
 import net.runelite.api.Point;
 import net.runelite.api.geometry.SimplePolygon;
@@ -32,12 +33,19 @@ import net.runelite.api.geometry.SimplePolygon;
  * Provides utility methods for computing the convex hull of a list of
  * <em>n</em> points.
  * <p>
- * The implementation uses the Jarvis march algorithm and runs in O(nh)
- * time in the worst case, where n is the number of points and h the
- * number of points on the convex hull.
+ * Points that cover few columns, like those of a model on screen, are reduced
+ * to the lowest and highest one of each column, which takes O(n + width) time.
+ * Other inputs use the Jarvis march algorithm, which runs in O(nh) time in the
+ * worst case, where h is the number of points on the convex hull. Both return
+ * the same points in the same order.
  */
 public class Jarvis
 {
+	/**
+	 * Largest extent for which the squared distances in {@link #march} don't overflow.
+	 */
+	private static final int MAX_EXTENT = 32767;
+
 	/**
 	 * Computes and returns the convex hull of the passed points.
 	 * <p>
@@ -110,6 +118,96 @@ public class Jarvis
 			return null;
 		}
 
+		int minX = xs[0], maxX = minX;
+		int minY = ys[0], maxY = minY;
+		for (int i = 1; i < length; i++)
+		{
+			minX = Math.min(minX, xs[i]);
+			maxX = Math.max(maxX, xs[i]);
+			minY = Math.min(minY, ys[i]);
+			maxY = Math.max(maxY, ys[i]);
+		}
+
+		long width = (long) maxX - minX + 1;
+		if (width <= length && width <= MAX_EXTENT && (long) maxY - minY <= MAX_EXTENT)
+		{
+			return columnHull(xs, ys, length, minX, (int) width);
+		}
+
+		return march(xs, ys, length);
+	}
+
+	/**
+	 * Computes the hull from the lowest and highest point of each column, as no other point can be on it.
+	 */
+	private static SimplePolygon columnHull(int[] xs, int[] ys, int length, int minX, int width)
+	{
+		int[] low = new int[width];
+		int[] high = new int[width];
+		Arrays.fill(low, Integer.MAX_VALUE);
+		Arrays.fill(high, Integer.MIN_VALUE);
+		for (int i = 0; i < length; i++)
+		{
+			// Math.min and max avoid branches, which would be unpredictable here
+			int column = xs[i] - minX;
+			low[column] = Math.min(low[column], ys[i]);
+			high[column] = Math.max(high[column], ys[i]);
+		}
+
+		// start at the lowest of the left most points, as the march does
+		SimplePolygon out = new SimplePolygon(new int[32], new int[32], 0);
+		out.pushRight(minX, low[0]);
+
+		for (int column = 0; column < width; column++)
+		{
+			if (low[column] <= high[column])
+			{
+				extend(out, 0, minX + column, high[column]);
+			}
+		}
+
+		int rightMost = out.getRight();
+		for (int column = width - 1; column >= 0; column--)
+		{
+			if (low[column] <= high[column])
+			{
+				extend(out, rightMost, minX + column, low[column]);
+			}
+		}
+
+		if (out.size() > 1)
+		{
+			// this is the first point again
+			out.popRight();
+		}
+
+		return out;
+	}
+
+	/**
+	 * Appends a point, after removing the points past {@code first} that it makes redundant.
+	 */
+	private static void extend(SimplePolygon out, int first, int px, int py)
+	{
+		int[] x = out.getX();
+		int[] y = out.getY();
+		int last = out.getRight();
+		if (x[last] == px && y[last] == py)
+		{
+			return;
+		}
+
+		while (last > first && crossProduct(x[last - 1], y[last - 1], x[last], y[last], px, py) <= 0)
+		{
+			last--;
+		}
+
+		out.setRight(last);
+		out.pushRight(px, py);
+	}
+
+	static SimplePolygon march(int[] xs, int[] ys, int length)
+	{
 		// find the left most point
 		int left = findLeftMost(xs, ys, length);
 
