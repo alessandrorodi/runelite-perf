@@ -1,5 +1,5 @@
 @echo off
-rem Usage: run.cmd [smoke^|full]
+rem Usage: run.cmd [smoke^|region^|full]
 setlocal
 cd /d "%~dp0"
 if not exist tmp mkdir tmp

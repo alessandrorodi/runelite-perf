@@ -70,6 +70,62 @@ class SyntheticScene
 		}
 	}
 
+	/** Generates zones without a GL context, for {@link #generate}. */
+	private SyntheticScene(int size, int faces, Zone[][] zones)
+	{
+		this.size = size;
+		this.faces = faces;
+		this.zones = zones;
+	}
+
+	/** The contents of {@code count} different zones, in heap memory. */
+	static ZoneData[] generate(int count, int faces, int alphaFaces)
+	{
+		SyntheticScene opaque = new SyntheticScene(count, faces, null);
+		SyntheticScene alpha = new SyntheticScene(count, alphaFaces, null);
+		ZoneData[] out = new ZoneData[count];
+		for (int i = 0; i < count; ++i)
+		{
+			Zone zone = new Zone();
+			IntBuffer vb = IntBuffer.allocate(faces * 3 * Zone.VERT_SIZE / 4);
+			opaque.fill(zone, vb, i, i);
+			IntBuffer vba = IntBuffer.allocate(alphaFaces * 3 * Zone.VERT_SIZE / 4);
+			alpha.out = new GpuIntBuffer(vba);
+			alpha.written = 0;
+			while (alpha.written < alphaFaces)
+			{
+				alpha.blob(i, i, -300, 100, alphaFaces - alpha.written);
+			}
+			for (int v = 2; v < vba.capacity(); v += Zone.VERT_SIZE / 4)
+			{
+				vba.put(v, vba.get(v) | 120 << 24); // half transparent
+			}
+			out[i] = new ZoneData(zone, vb.array(), vba.array());
+		}
+		return out;
+	}
+
+	static class ZoneData
+	{
+		final int[] opaque, alpha;
+		private final Zone layout;
+
+		private ZoneData(Zone layout, int[] opaque, int[] alpha)
+		{
+			this.layout = layout;
+			this.opaque = opaque;
+			this.alpha = alpha;
+		}
+
+		void copyLayout(Zone to)
+		{
+			to.levelOffsets = layout.levelOffsets;
+			to.rids = layout.rids;
+			to.roofStart = layout.roofStart;
+			to.roofEnd = layout.roofEnd;
+		}
+	}
+
 	void free()
 	{
 		for (Zone[] row : zones)
@@ -88,7 +144,14 @@ class SyntheticScene
 		vbo.init(GL_STATIC_DRAW);
 		vbo.map();
 		zone.init(vbo, null);
-		IntBuffer vb = vbo.vb;
+		fill(zone, vbo.vb, zx, zz);
+		zone.unmap();
+		zone.initialized = true;
+		return zone;
+	}
+
+	private void fill(Zone zone, IntBuffer vb, int zx, int zz)
+	{
 		out = new GpuIntBuffer(vb);
 		written = 0;
 
@@ -122,9 +185,6 @@ class SyntheticScene
 			zone.levelOffsets[level] = vb.position();
 		}
 		totalFaces += written;
-		zone.unmap();
-		zone.initialized = true;
-		return zone;
 	}
 
 	static int height(int x, int z)

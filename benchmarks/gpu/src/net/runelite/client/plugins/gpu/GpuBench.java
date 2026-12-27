@@ -50,7 +50,7 @@ import static org.lwjgl.opengl.GL45C.*;
  */
 public class GpuBench
 {
-	private static final float BRIGHTNESS = 0.8f;
+	static final float BRIGHTNESS = 0.8f;
 	private static final int PATH = 240; // camera positions
 	private static final String[] METRICS = {"gpu_ms", "cpu_submit_ms", "frame_ms"};
 
@@ -63,7 +63,7 @@ public class GpuBench
 	private static final StringBuilder json = new StringBuilder();
 	private static boolean identical = true;
 
-	private static class Workload
+	static class Workload
 	{
 		final String name;
 		final int width, height, samples, drawDistance, faces;
@@ -84,16 +84,17 @@ public class GpuBench
 		Locale.setDefault(Locale.ROOT); // JSON needs a decimal point on every system
 		String mode = args.length > 0 ? args[0] : "smoke";
 		boolean check = mode.equals("check"); // every full workload, but too few frames to measure
-		boolean full = mode.equals("full") || check;
+		boolean region = mode.equals("region"); // only the region change, at full length
+		boolean full = mode.equals("full") || check || region;
 		if (!full && !mode.equals("smoke"))
 		{
-			throw new IllegalArgumentException("mode must be smoke or full");
+			throw new IllegalArgumentException("mode must be smoke, region or full");
 		}
 		outDir = Paths.get(args.length > 1 ? args[1] : "results");
 		Files.createDirectories(outDir);
-		int minutes = full ? 9 : 2;
+		int minutes = region ? 8 : full ? 17 : 3;
 		deadline = System.nanoTime() + minutes * 60_000_000_000L;
-		System.out.println(mode + " run: about " + (full ? "2 to " : "1 to ") + minutes
+		System.out.println(mode + " run: about " + (region ? "4 to " : full ? "6 to " : "1 to ") + minutes
 			+ " minutes. No window opens. Results go to the results folder.");
 
 		if (!glfwInit())
@@ -117,7 +118,7 @@ public class GpuBench
 		String renderer = glGetString(GL_RENDERER);
 		boolean software = renderer.contains("llvmpipe") || renderer.contains("softpipe") || renderer.contains("GDI");
 		System.out.println("Renderer: " + renderer + (software ? " (software, not a GPU measurement)" : ""));
-		if (software && mode.equals("full"))
+		if (software && full && !check)
 		{
 			throw new IllegalStateException("a full run needs a hardware GPU");
 		}
@@ -143,7 +144,13 @@ public class GpuBench
 		int rounds = check ? 1 : full ? 16 : 3;
 		int frames = check ? 4 : full ? PATH : software ? 12 : 60;
 
-		for (boolean persistent : new boolean[]{true, false})
+		identical &= RegionChange.run(json, rounds, full, software, deadline);
+		if (region)
+		{
+			workloads = List.of();
+		}
+
+		for (boolean persistent : region ? new boolean[0] : new boolean[]{true, false})
 		{
 			boolean ok = InterfaceUpload.survivesSession(persistent);
 			checkGl();
@@ -159,7 +166,7 @@ public class GpuBench
 			scene(w, rounds, frames, shareOf(left--));
 		}
 		int[][] sizes = software && !full ? new int[][]{{960, 540}} : new int[][]{{3840, 2160}, {1920, 1080}};
-		for (int[] size : sizes)
+		for (int[] size : region ? new int[0][] : sizes)
 		{
 			upload(size[0], size[1], rounds, frames, shareOf(Math.max(1, left--)));
 		}
@@ -282,7 +289,7 @@ public class GpuBench
 	}
 
 	/** Per-frame state of GpuPlugin.preSceneDrawToplevel, the same for every variant and not timed. */
-	private static void prepare(SceneProgram program, View view, int fbo, int ubo, Workload w)
+	static void prepare(SceneProgram program, View view, int fbo, int ubo, Workload w)
 	{
 		glBindBuffer(GL_UNIFORM_BUFFER, ubo);
 		glBufferData(GL_UNIFORM_BUFFER, new float[]{view.yaw, view.pitch, view.x, view.y, view.z}, GL_DYNAMIC_DRAW);
@@ -323,7 +330,7 @@ public class GpuBench
 		indirect.draw();
 	}
 
-	private static void resolve(int from, int to, Workload w)
+	static void resolve(int from, int to, Workload w)
 	{
 		glDisable(GL_BLEND);
 		glDisable(GL_CULL_FACE);
@@ -393,7 +400,7 @@ public class GpuBench
 		}
 	}
 
-	private static List<Integer> shuffled(int n, Random random)
+	static List<Integer> shuffled(int n, Random random)
 	{
 		List<Integer> order = new ArrayList<>();
 		for (int i = 0; i < n; ++i)
@@ -404,7 +411,7 @@ public class GpuBench
 		return order;
 	}
 
-	private static int framebuffer(int width, int height, int samples)
+	static int framebuffer(int width, int height, int samples)
 	{
 		int fbo = glGenFramebuffers();
 		glBindFramebuffer(GL_FRAMEBUFFER, fbo);
@@ -424,7 +431,7 @@ public class GpuBench
 		return fbo;
 	}
 
-	private static void deleteFramebuffer(int fbo)
+	static void deleteFramebuffer(int fbo)
 	{
 		glBindFramebuffer(GL_FRAMEBUFFER, fbo);
 		for (int attachment : new int[]{GL_COLOR_ATTACHMENT0, GL_DEPTH_ATTACHMENT})
@@ -436,7 +443,7 @@ public class GpuBench
 	}
 
 	/** Top row first, as 0xAABBGGRR. */
-	private static int[] readPixels(int fbo, Workload w)
+	static int[] readPixels(int fbo, Workload w)
 	{
 		ByteBuffer buf = BufferUtils.createByteBuffer(w.width * w.height * 4);
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
@@ -459,7 +466,7 @@ public class GpuBench
 		return max;
 	}
 
-	private static void checkGl()
+	static void checkGl()
 	{
 		int err = glGetError();
 		if (err != GL_NO_ERROR)
@@ -469,7 +476,7 @@ public class GpuBench
 	}
 
 	/** Block medians per variant and round, compared with upstream's block of the same round. */
-	private static class Results
+	static class Results
 	{
 		private final String[] names;
 		private final Map<Integer, List<double[][]>> blocks = new LinkedHashMap<>();
@@ -537,7 +544,7 @@ public class GpuBench
 			return sorted[(int) Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
 		}
 
-		private static double median(double[] values)
+		static double median(double[] values)
 		{
 			double[] s = values.clone();
 			Arrays.sort(s);
@@ -550,7 +557,7 @@ public class GpuBench
 		}
 
 		/** Geometric mean of the per-round speedups with a 95% t interval. */
-		private static double[] interval(double[] logs)
+		static double[] interval(double[] logs)
 		{
 			double[] t = {0, 12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.20, 2.18, 2.16, 2.14, 2.13};
 			int n = logs.length;
