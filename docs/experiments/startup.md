@@ -12,11 +12,13 @@ Startup does most of its work on one thread, and that thread waits for things wh
 
 - It downloads, verifies and parses the plugin hub manifest only after every core plugin has loaded, although the request depends on nothing but the configuration.
 - It waits for the client config to download, and then loads every core plugin class itself.
+- It then hashes every installed hub plugin to see which need a download, hashes each again right before loading it, and opens it, one file at a time.
 
 ## Chosen solution
 
 - [#9](https://github.com/alessandrorodi/runelite-perf/pull/9) requests the manifest as soon as the configuration is loaded.
 - [#13](https://github.com/alessandrorodi/runelite-perf/pull/13) loads core plugin classes on a background thread that starts with the client. Classes are never initialized there, so static initializers run where they did before. To find the classes cheaply, it lists only the classpath roots which contain the plugin package.
+- Hub plugin jars are checked while the core plugins load, and the second check and the opening run on four threads. Every jar is still hashed right before it is opened, on the same thread. Plugins are still loaded one at a time and in the same order.
 
 ## Measurements
 
@@ -30,6 +32,10 @@ The gains come from a separate fixture: real injector, configuration and plugin 
 | Manifest | 120 hub plugins, server delay 500 ms | 2045 ms | 1534 ms | 508 ms (465 to 584) |
 | Class loading | no wait for the client config | 1583 ms | 1357 ms | 222 ms (202 to 271) |
 | Class loading | 500 ms wait for the client config | 2146 ms | 1645 ms | 490 ms (441 to 511) |
+| Hub plugin jars | 120 plugins, files open normally | 1508 ms | 1413 ms | 77 ms (42 to 115) |
+| Hub plugin jars | 120 plugins, each jar open takes 10 ms longer | 5372 ms | 1802 ms | 3596 ms (3542 to 3626) |
+
+The jar rows compare against the manifest change alone ([raw samples](../../benchmarks/results/startup-hub-jars-fixture.txt)). The 10 ms is a simulation of a machine where opening files is slow, for example because a virus scanner checks them. It assumes that several files can be opened at once without slowing each other down, which was not checked on such a machine.
 
 An independent review with its own fixture measured a smaller gain for class loading, 254 ms without a wait and 289 ms with one, on 4 cores. Expect 0.25 to 0.3 s. The manifest saving is bounded by how long the manifest takes to arrive.
 
