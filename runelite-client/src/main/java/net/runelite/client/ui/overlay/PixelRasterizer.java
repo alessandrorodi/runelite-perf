@@ -180,10 +180,11 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		if (clip != null)
 		{
 			final Rectangle rectangle = (Rectangle) clip;
-			x1 = Math.max(x1, rectangle.x + tx);
-			y1 = Math.max(y1, rectangle.y + ty);
-			x2 = Math.min(x2, rectangle.x + tx + rectangle.width);
-			y2 = Math.min(y2, rectangle.y + ty + rectangle.height);
+			x1 = (int) Math.max(x1, Math.min(x2, (long) rectangle.x + tx));
+			y1 = (int) Math.max(y1, Math.min(y2, (long) rectangle.y + ty));
+			// a clip can be as large as an int, so its other end may not fit in one
+			x2 = (int) Math.max(0, Math.min(x2, (long) rectangle.x + tx + rectangle.width));
+			y2 = (int) Math.max(0, Math.min(y2, (long) rectangle.y + ty + rectangle.height));
 		}
 		if (x1 >= x2 || y1 >= y2)
 		{

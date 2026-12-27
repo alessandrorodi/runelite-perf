@@ -114,6 +114,8 @@ public class OverlayUtilTest
 				return new Rectangle2D.Double(3.4, 5.6, 170.3, 120.9);
 			case 4:
 				return new Rectangle(-10, -10, 500, 500);
+			case 5:
+				return new Rectangle(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
 			default:
 				return new Rectangle(3, 5, 185, 145);
 		}

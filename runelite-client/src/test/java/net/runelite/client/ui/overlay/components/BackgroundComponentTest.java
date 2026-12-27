@@ -70,6 +70,7 @@ public class BackgroundComponentTest
 			final int ty = random.nextInt(40) - 20;
 			final Shape clip = random.nextInt(4) == 0 ? new Ellipse2D.Float(10, 10, 130, 100)
 				: random.nextInt(4) == 0 ? new Rectangle2D.Double(3.4, 5.6, 140.3, 100.9)
+				: random.nextInt(4) == 0 ? new Rectangle(random.nextInt(10), 0, Integer.MAX_VALUE, Integer.MAX_VALUE)
 				: new Rectangle(3, 5, 150, 110);
 			final boolean antialiasing = random.nextInt(4) != 0;
 			assertSame(type, rectangle, randomColor(), random.nextBoolean(), g ->
