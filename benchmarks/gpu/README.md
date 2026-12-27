@@ -11,7 +11,7 @@ The graphics driver may still add compiled shaders to its own cache, as for any 
 ## Run
 
     run.cmd smoke     (Windows, 1 to 2 minutes)
-    run.cmd full      (Windows, 6 to 9 minutes)
+    run.cmd full      (Windows, 2 to 9 minutes)
     ./run.sh smoke    (Linux)
 
 Leave the machine alone during a full run: other GPU or CPU work changes the numbers. The folder brings
@@ -43,6 +43,12 @@ four threads.
 - GPU time comes from `GL_TIME_ELAPSED` queries. At most two frames are in flight.
 - Before timing, four views per scene are drawn every way and compared with upstream pixel by pixel. The
   JSON reports how many pixels differ and by how much.
+
+## Results
+
+[2026-12-27, NVIDIA RTX 4090](../results/2026-12-27-gpu-offscreen.json), discussed in
+[gpu-zone-drawing.md](../../docs/experiments/gpu-zone-drawing.md). A full run took about 2 minutes there. Published
+files leave out the driver, operating system and processor count.
 
 ## Limits
 

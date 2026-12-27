@@ -93,7 +93,7 @@ public class GpuBench
 		Files.createDirectories(outDir);
 		int minutes = full ? 9 : 2;
 		deadline = System.nanoTime() + minutes * 60_000_000_000L;
-		System.out.println(mode + " run: about " + (full ? "6 to " : "1 to ") + minutes
+		System.out.println(mode + " run: about " + (full ? "2 to " : "1 to ") + minutes
 			+ " minutes. No window opens. Results go to the results folder.");
 
 		if (!glfwInit())
