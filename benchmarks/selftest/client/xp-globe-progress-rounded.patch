@@ -1,0 +1,11 @@
+--- a/net/runelite/client/plugins/xpglobes/XpGlobesOverlay.java
++++ b/net/runelite/client/plugins/xpglobes/XpGlobesOverlay.java
+@@ -153,7 +153,7 @@
+ 
+ 	private void renderProgressCircle(Graphics2D graphics, XpGlobe skillToDraw, int startXp, int goalXp, int x, int y, Rectangle bounds)
+ 	{
+-		double radiusCurrentXp = getSkillProgressRadius(startXp, skillToDraw.getCurrentXp(), goalXp);
++		double radiusCurrentXp = (int) getSkillProgressRadius(startXp, skillToDraw.getCurrentXp(), goalXp);
+ 		double radiusToGoalXp = 360; //draw a circle
+ 
+ 		Ellipse2D backgroundCircle = drawEllipse(graphics, x, y);

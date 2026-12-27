@@ -24,5 +24,6 @@ Changes relative to upstream RuneLite.
 - Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes that were verified.
 - Startup loads the classes of plugin hub plugins in the background.
 - Item icons for side panels are drawn over several client ticks, instead of freezing the game when a panel asks for many.
+- XP globes draw faster between XP drops.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.
