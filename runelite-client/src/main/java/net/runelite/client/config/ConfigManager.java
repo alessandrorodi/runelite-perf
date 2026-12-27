@@ -57,6 +57,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -145,6 +146,9 @@ public class ConfigManager
 	@Nullable
 	private String rsProfileKey;
 
+	// number of times the user has selected a profile
+	private final AtomicInteger profileSelections = new AtomicInteger();
+
 	private final Map<Type, Serializer<?>> serializers = Collections.synchronizedMap(new WeakHashMap<>());
 
 	@Inject
@@ -211,9 +215,11 @@ public class ConfigManager
 		ConfigData newData = new ConfigData(ProfileManager.profileConfigFile(newProfile));
 		Set<String> allKeys = new HashSet<>(newData.keySet());
 
+		ConfigProfile oldProfile;
 		ConfigData oldData;
 		synchronized (this)
 		{
+			oldProfile = profile;
 			oldData = configProfile;
 			profile = newProfile;
 			configProfile = newData;
@@ -253,6 +259,26 @@ public class ConfigManager
 		}
 
 		eventBus.post(new ProfileChanged());
+
+		// Settings can be changed between saving the old profile and swapping it, which may take as long as a
+		// network request. Those changes are in the old data, which isn't used anymore.
+		try (ProfileManager.Lock lock = profileManager.lock())
+		{
+			ConfigProfile old = lock.findProfile(oldProfile.getId());
+			if (old != null)
+			{
+				saveConfiguration(lock, old, oldData);
+			}
+		}
+	}
+
+	/**
+	 * Must be called when the user selects a profile, before switching to it is submitted to the executor.
+	 * A lookup of the account's default profile which is still waiting doesn't replace the user's choice then.
+	 */
+	public void profileSelected()
+	{
+		profileSelections.incrementAndGet();
 	}
 
 	public String getRSProfileKey()
@@ -1371,7 +1397,8 @@ public class ConfigManager
 	)
 	private void onClientShutdown(ClientShutdown e)
 	{
-		sendConfig();
+		// This has to be on the executor, as the profile lock can't be taken while another thread in this client has it
+		e.waitFor(executor.submit(this::sendConfig));
 	}
 
 	public void sendConfig()
@@ -1621,6 +1648,19 @@ public class ConfigManager
 
 	@Subscribe
 	private void onRuneScapeProfileChanged(RuneScapeProfileChanged ev)
+	{
+		// This runs on the client thread, and the lock may be held by another client which is syncing its config
+		final int selections = profileSelections.get();
+		executor.submit(() ->
+		{
+			if (selections == profileSelections.get())
+			{
+				switchToDefaultProfile(ev.getNewProfile());
+			}
+		});
+	}
+
+	private void switchToDefaultProfile(String rsProfileKey)
 	{
 		try (ProfileManager.Lock lock = profileManager.lock())
 		{

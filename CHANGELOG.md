@@ -21,6 +21,8 @@ Changes relative to upstream RuneLite.
 - The loot tracker panel is built when it is opened, instead of blocking input after login.
 - The plugin list in the configuration panel only updates its switches when a plugin starts or stops.
 - Saving a screenshot no longer delays other background work.
+- Login no longer waits while another client saves its settings, and an account's default profile is no longer skipped when settings are being saved.
+- Settings changed during a profile switch, or just before closing the client while another client saves, are no longer lost.
 - Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes that were verified.
 - Startup loads the classes of plugin hub plugins in the background.
 - Item icons for side panels are drawn over several client ticks, instead of freezing the game when a panel asks for many.

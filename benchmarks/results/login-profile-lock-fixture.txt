@@ -1,0 +1,43 @@
+# Default profile switch at login, 2026-12-27, Java 17, 4-core cloud VM, 5 alternating pairs of fresh JVMs.
+# base = main 79d3290, login = this change. Real ConfigManager and ProfileManager with a stub game client.
+# 'other process' and 'this process' hold the profile lock for 300 ms.
+base 1 lock free          client thread 2.66 ms, exception none, switched false
+base 1 lock free          client thread 2.28 ms, exception none, switched false
+base 1 lock other process client thread 302.66 ms, exception none, switched false
+base 1 lock this process  client thread 0.12 ms, exception OverlappingFileLockException, switched false
+login 1 lock free          client thread 0.62 ms, exception none, switched true
+login 1 lock free          client thread 0.05 ms, exception none, switched true
+login 1 lock other process client thread 0.10 ms, exception none, switched true
+login 1 lock this process  client thread 0.03 ms, exception none, switched true
+login 2 lock free          client thread 0.74 ms, exception none, switched true
+login 2 lock free          client thread 0.04 ms, exception none, switched true
+login 2 lock other process client thread 0.08 ms, exception none, switched true
+login 2 lock this process  client thread 0.03 ms, exception none, switched true
+base 2 lock free          client thread 2.55 ms, exception none, switched true
+base 2 lock free          client thread 3.41 ms, exception none, switched false
+base 2 lock other process client thread 302.00 ms, exception none, switched false
+base 2 lock this process  client thread 0.12 ms, exception OverlappingFileLockException, switched false
+base 3 lock free          client thread 2.33 ms, exception none, switched false
+base 3 lock free          client thread 2.08 ms, exception none, switched false
+base 3 lock other process client thread 302.40 ms, exception none, switched false
+base 3 lock this process  client thread 0.11 ms, exception OverlappingFileLockException, switched false
+login 3 lock free          client thread 0.66 ms, exception none, switched true
+login 3 lock free          client thread 0.04 ms, exception none, switched true
+login 3 lock other process client thread 0.06 ms, exception none, switched true
+login 3 lock this process  client thread 0.02 ms, exception none, switched true
+login 4 lock free          client thread 0.62 ms, exception none, switched true
+login 4 lock free          client thread 0.04 ms, exception none, switched true
+login 4 lock other process client thread 0.07 ms, exception none, switched true
+login 4 lock this process  client thread 0.02 ms, exception none, switched true
+base 4 lock free          client thread 3.30 ms, exception none, switched false
+base 4 lock free          client thread 1.82 ms, exception none, switched false
+base 4 lock other process client thread 302.11 ms, exception none, switched false
+base 4 lock this process  client thread 0.15 ms, exception OverlappingFileLockException, switched false
+base 5 lock free          client thread 4.99 ms, exception none, switched false
+base 5 lock free          client thread 1.89 ms, exception none, switched false
+base 5 lock other process client thread 302.14 ms, exception none, switched false
+base 5 lock this process  client thread 0.13 ms, exception OverlappingFileLockException, switched false
+login 5 lock free          client thread 0.74 ms, exception none, switched true
+login 5 lock free          client thread 0.04 ms, exception none, switched true
+login 5 lock other process client thread 0.17 ms, exception none, switched true
+login 5 lock this process  client thread 0.02 ms, exception none, switched true
