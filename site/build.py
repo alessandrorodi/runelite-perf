@@ -150,23 +150,30 @@ def combined(entry):
         SECONDS[records[k]["unit"]] * (records[k]["candidate"]["mean"] - records[k]["baseline"]["mean"])))
     count = {v: sum(r["verdict"] == v for r in records.values()) for v in ("faster", "slower", "same", "inconclusive")}
     tally = "".join(f'<div><b>{count[v]}</b><span>{t}</span></div>' for v, t in
-                    (("faster", "faster"), ("slower", "slower"), ("same", "unchanged"), ("inconclusive", "too noisy to say")))
+                    (("faster", "faster"), ("slower", "slower"), ("same", "unchanged"), ("inconclusive", "no clear difference")))
     sha = files[0][1]["variants"]["candidate"]["sha"]
+    small = [label_of(k) for k in order if records[k]["verdict"] != "slower" and (records[k]["ci95"] or [1, 1])[1] < 1]
+    leaning = f" Not counted as slower, but with an interval entirely below 1: {esc('; '.join(small))}." if small else ""
     return (f'<p>Upstream against <a href="{REPO}/commit/{sha}"><code>{sha[:9]}</code></a>, ordered by time saved per call. {esc(entry["note"])}</p>'
-            + f'<div class="tally">{tally}</div>' + table([row(records[k], label_of(k)) for k in order])
-            + source(files[0][1], files[0][0]) + noise(entry.get("noise", [])) + warmup(entry.get("warmup", []), shas))
+            + f'<div class="tally">{tally}</div>'
+            + f'<p>Faster or slower means that the whole interval is more than 3% away from no change.{leaning}</p>' + table([row(records[k], label_of(k)) for k in order])
+            + source(files[0][1], files[0][0]) + noise(entry.get("noise", []), records) + warmup(entry.get("warmup", []), shas))
 
 
-def noise(paths):
+def noise(paths, records):
     """How far apart two runs of the same version come out."""
     if not paths:
         return ""
-    results = [r for p in paths for r in load(p, "aa")["results"].values()]
+    checked = {k: r for p in paths for k, r in load(p, "aa")["results"].items()}
+    results = list(checked.values())
+    gains = [k for k, r in records.items() if r["verdict"] == "faster"]
+    unchecked = sum(k not in checked for k in gains)
     wrong = sum(r["verdict"] in ("faster", "slower") for r in results)
     most = max(max(r["speedup"], 1 / r["speedup"]) for r in results) - 1
     links = ", ".join(f'<a href="{REPO}/blob/main/benchmarks/results/{esc(p)}">{i}</a>' for i, p in enumerate(paths, 1))
     return (f"<h3>How much of this is noise</h3><p>Upstream was also compared with itself on {len(results)} of these workloads. "
-            f"The two sides differed by at most {100 * most:.1f}%, and {wrong or 'none'} of them was called faster or slower.</p>"
+            f"The two sides differed by at most {100 * most:.1f}%, and {wrong or 'none'} of them was called faster or slower. "
+            f"{unchecked} of the {len(gains)} gains above are in workloads that have not had this check yet.</p>"
             f'<p class="source">Raw data: {links}</p>')
 
 
@@ -178,12 +185,15 @@ def warmup(paths, shas):
     assert {(d["variants"]["baseline"]["sha"], d["variants"]["candidate"]["sha"]) for _, d in files} == shas, \
         "the warmup must compare the same two versions as the combined run"
     records = {k: r for _, d in files for k, r in d["results"].items()}
-    rows = [row(dict(w, unit=r["unit"], baseline={"mean": w["baseline"]}, candidate={"mean": w["candidate"]}),
-                f'{label_of(k)}, {w["start"]:g} to {w["end"]:g} s')
-            for k, r in sorted(records.items()) for w in r["windows"] if w["verdict"] == "slower"]
-    slower = sum(any(w["verdict"] == "slower" for w in r["windows"]) for r in records.values())
-    text = (f"The first four seconds of a fresh JVM were compared for {len(records)} workloads. "
-            + (f"{slower} of them were measurably slower than upstream for part of that time:" if slower else "None was measurably slower than upstream in any part of them."))
+    # The verdict "slower" needs an interval that lies more than 3% below 1. Show weaker signs of a slowdown too.
+    windows = [(k, r["unit"], w) for k, r in sorted(records.items()) for w in r["windows"]]
+    doubtful = [(k, u, w) for k, u, w in windows if w["ci95"][1] < 1 or w["speedup"] < 0.85]
+    below = sum(w["ci95"][1] < 1 for _, _, w in doubtful)
+    rows = [row(dict(w, unit=u, baseline={"mean": w["baseline"]}, candidate={"mean": w["candidate"]}),
+                f'{label_of(k)}, {w["start"]:g} to {w["end"]:g} s') for k, u, w in doubtful]
+    text = (f"The first four seconds of a fresh JVM were compared for {len(records)} workloads, each cut into six windows. "
+            f"In {below} of the {len(windows)} windows the whole interval lies below 1, so upstream may be faster there. By chance alone, about five would look like that. "
+            f"Another {len(doubtful) - below} came out more than 15% slower, but with too much noise for a verdict. All of them are listed here.")
     return f"<h3>Right after launch</h3><p>{text}</p>" + (table(rows) if rows else "") + source(files[0][1], files[0][0])
 
 

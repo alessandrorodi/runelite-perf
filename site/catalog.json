@@ -263,6 +263,16 @@
       "link": "blob/main/benchmarks/results/startup-hub-jars-fixture.txt"
     },
     {
+      "title": "Overlay layers sorted once per change (PR 32)",
+      "why": "The lab does not cover this step. In a separate startup test, adding overlays took 14 ms less with 100 overlays and 120 ms less with 300. With only the core plugins there was no measurable change.",
+      "link": "blob/main/benchmarks/results/startup-overlay-layers-fixture.txt"
+    },
+    {
+      "title": "Plugin list no longer rebuilt for every plugin that starts (PR 38)",
+      "why": "In a separate startup test, starting 250 plugins, 120 of them synthetic, took 78 ms less. With 130 plugins the result was inconclusive.",
+      "link": "blob/main/benchmarks/results/startup-plugin-list-fixture.txt"
+    },
+    {
       "title": "Chat commands and hiscore lookups off the shared worker thread (PR 5)",
       "why": "A slow web request no longer holds up unrelated background tasks. It changes waiting time, which the lab does not measure.",
       "link": "pull/5"
