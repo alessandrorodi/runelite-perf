@@ -41,13 +41,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ExecutorService;
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -55,13 +55,14 @@ import net.runelite.client.Notifier;
 import static net.runelite.client.RuneLite.SCREENSHOT_DIR;
 import net.runelite.client.config.RuneScapeProfileType;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ClientShutdown;
 import net.runelite.client.events.ScreenshotTaken;
 import net.runelite.client.ui.ClientUI;
 import net.runelite.client.ui.DrawManager;
 
 @Slf4j
 @Singleton
-@RequiredArgsConstructor(onConstructor = @__(@Inject))
 public class ImageCapture
 {
 	private static final DateFormat TIME_FORMAT = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss");
@@ -70,8 +71,37 @@ public class ImageCapture
 	private final Notifier notifier;
 	private final ClientUI clientUi;
 	private final DrawManager drawManager;
-	private final ScheduledExecutorService executor;
+	private final ExecutorService executor;
 	private final EventBus eventBus;
+
+	@Inject
+	public ImageCapture(
+		Client client,
+		Notifier notifier,
+		ClientUI clientUi,
+		DrawManager drawManager,
+		@Named("screenshotExecutor") ExecutorService executor,
+		EventBus eventBus
+	)
+	{
+		this.client = client;
+		this.notifier = notifier;
+		this.clientUi = clientUi;
+		this.drawManager = drawManager;
+		this.executor = executor;
+		this.eventBus = eventBus;
+
+		eventBus.register(this);
+	}
+
+	@Subscribe
+	private void onClientShutdown(ClientShutdown event)
+	{
+		// screenshots are saved in order, so this finishes after the ones which were already taken
+		event.waitFor(executor.submit(() ->
+		{
+		}));
+	}
 
 	/**
 	 * Take a screenshot and save it

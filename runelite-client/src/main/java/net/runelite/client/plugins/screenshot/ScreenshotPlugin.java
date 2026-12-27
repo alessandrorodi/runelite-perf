@@ -39,11 +39,12 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.inject.Inject;
+import javax.inject.Named;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
 import net.runelite.api.ChatMessageType;
@@ -173,7 +174,8 @@ public class ScreenshotPlugin extends Plugin
 	private DrawManager drawManager;
 
 	@Inject
-	private ScheduledExecutorService executor;
+	@Named("screenshotExecutor")
+	private ExecutorService executor;
 
 	@Inject
 	private KeyManager keyManager;
@@ -987,7 +989,7 @@ public class ScreenshotPlugin extends Plugin
 
 		Consumer<Image> imageCallback = (img) ->
 		{
-			// This callback is on the game thread, move to executor thread
+			// This callback is on the game thread, move to the screenshot thread
 			executor.submit(() ->
 			{
 				saveScreenshot(fileName, subDir, img);

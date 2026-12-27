@@ -165,6 +165,10 @@ public class RaidsPlugin extends Plugin
 	private ImageCapture imageCapture;
 
 	@Inject
+	@Named("screenshotExecutor")
+	private ExecutorService screenshotExecutor;
+
+	@Inject
 	private EventBus eventBus;
 
 	@Getter
@@ -820,8 +824,9 @@ public class RaidsPlugin extends Plugin
 		graphic.fillRect(0, 0, overlayDimensions.width, overlayDimensions.height);
 		overlay.render(graphic);
 
-		imageCapture.saveScreenshot(overlayImage, "CoX_scout", null, false, config.copyToClipboard());
 		graphic.dispose();
+
+		screenshotExecutor.submit(() -> imageCapture.saveScreenshot(overlayImage, "CoX_scout", null, false, config.copyToClipboard()));
 	}
 
 	/**
