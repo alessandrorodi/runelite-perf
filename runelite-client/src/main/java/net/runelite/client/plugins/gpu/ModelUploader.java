@@ -56,6 +56,7 @@ class ModelUploader
 	private final int[] alphaVertexBuffer;
 
 	private final float[] u, v;
+	private final ModelData modelData = new ModelData();
 
 	static final int MAX_VERTEX_COUNT = 6500;
 	static final int MAX_FACE_COUNT = 8192; // was 6500
@@ -242,6 +243,7 @@ class ModelUploader
 		final byte modelTransparency = model.getTransparency();
 		final byte[] bias = model.getFaceBias();
 		final byte[] textureFaces = model.getTextureFaces();
+		modelData.wrap(model);
 
 		final byte overrideAmount = model.getOverrideAmount();
 		final byte overrideHue = model.getOverrideHue();
@@ -279,7 +281,7 @@ class ModelUploader
 
 			// One call for both buffers, because putFace is large once inlined
 			final boolean alpha = ((alphaBias | color1) & 0xff000000) != 0;
-			putFace(alpha ? alphaVertexBuffer : vertexBuffer, alpha ? alphaLen : opaqueLen, model, face,
+			putFace(alpha ? alphaVertexBuffer : vertexBuffer, alpha ? alphaLen : opaqueLen, modelData, face,
 				indices1[face], indices2[face], indices3[face],
 				alphaBias | color1, alphaBias | color2, alphaBias | color3, texture,
 				textureFaces != null && textureFaces[face] != -1, modelCameraX, modelCameraY, modelCameraZ);
@@ -403,7 +405,7 @@ class ModelUploader
 		return idx < num10 ? eq10[idx] : eq11[idx - num10];
 	}
 
-	private void putFace(int[] buffer, int off, Model model, int face, int v1, int v2, int v3,
+	private void putFace(int[] buffer, int off, ModelData model, int face, int v1, int v2, int v3,
 		int abhsl1, int abhsl2, int abhsl3, int texture, boolean textureFace,
 		int modelCameraX, int modelCameraY, int modelCameraZ)
 	{
@@ -413,7 +415,9 @@ class ModelUploader
 		int su2 = 0, sv2 = 256;
 		if (textureFace)
 		{
-			computeFaceUvs(model, face, modelCameraX, modelCameraY, modelCameraZ, true, u, v);
+			computeFaceUvs(model.vertexX, model.vertexY, model.vertexZ, model.indices1, model.indices2, model.indices3,
+				model.textureFaces, model.texIndices1, model.texIndices2, model.texIndices3,
+				face, modelCameraX, modelCameraY, modelCameraZ, true, u, v);
 
 			su0 = (int) (u[0] * 256f);
 			sv0 = (int) (v[0] * 256f);
@@ -460,32 +464,39 @@ class ModelUploader
 	int uploadTempModel(Model model, int orientation, int x, int y, int z,
 		int cameraX, int cameraY, int cameraZ, IntBuffer buffer)
 	{
-		final int triangleCount = model.getFaceCount();
-		final int vertexCount = model.getVerticesCount();
+		modelData.wrap(model);
+		return uploadTempModel(modelData, orientation, x, y, z, cameraX, cameraY, cameraZ, buffer);
+	}
 
-		final float[] verticesX = model.getVerticesX();
-		final float[] verticesY = model.getVerticesY();
-		final float[] verticesZ = model.getVerticesZ();
+	int uploadTempModel(ModelData model, int orientation, int x, int y, int z,
+		int cameraX, int cameraY, int cameraZ, IntBuffer buffer)
+	{
+		final int triangleCount = model.faceCount;
+		final int vertexCount = model.vertexCount;
 
-		final int[] indices1 = model.getFaceIndices1();
-		final int[] indices2 = model.getFaceIndices2();
-		final int[] indices3 = model.getFaceIndices3();
+		final float[] verticesX = model.vertexX;
+		final float[] verticesY = model.vertexY;
+		final float[] verticesZ = model.vertexZ;
 
-		final int[] color1s = model.getFaceColors1();
-		final int[] color2s = model.getFaceColors2();
-		final int[] color3s = model.getFaceColors3();
+		final int[] indices1 = model.indices1;
+		final int[] indices2 = model.indices2;
+		final int[] indices3 = model.indices3;
 
-		final byte[] transparencies = model.getFaceTransparencies();
+		final int[] color1s = model.color1;
+		final int[] color2s = model.color2;
+		final int[] color3s = model.color3;
 
-		final short[] faceTextures = model.getFaceTextures();
+		final byte[] transparencies = model.transparencies;
 
-		final byte[] bias = model.getFaceBias();
-		final byte[] textureFaces = model.getTextureFaces();
+		final short[] faceTextures = model.textures;
 
-		final byte overrideAmount = model.getOverrideAmount();
-		final byte overrideHue = model.getOverrideHue();
-		final byte overrideSat = model.getOverrideSaturation();
-		final byte overrideLum = model.getOverrideLuminance();
+		final byte[] bias = model.bias;
+		final byte[] textureFaces = model.textureFaces;
+
+		final byte overrideAmount = model.overrideAmount;
+		final byte overrideHue = model.overrideHue;
+		final byte overrideSat = model.overrideSaturation;
+		final byte overrideLum = model.overrideLuminance;
 
 		float orientSine = 0;
 		float orientCosine = 0;
@@ -614,6 +625,16 @@ class ModelUploader
 		final int[] texIndices2 = model.getTexIndices2();
 		final int[] texIndices3 = model.getTexIndices3();
 
+		computeFaceUvs(vertexX, vertexY, vertexZ, indices1, indices2, indices3,
+			textureFaces, texIndices1, texIndices2, texIndices3,
+			face, cameraX, cameraY, cameraZ, project, u, v);
+	}
+
+	private static void computeFaceUvs(float[] vertexX, float[] vertexY, float[] vertexZ,
+		int[] indices1, int[] indices2, int[] indices3,
+		byte[] textureFaces, int[] texIndices1, int[] texIndices2, int[] texIndices3,
+		int face, float cameraX, float cameraY, float cameraZ, boolean project, float[] u, float[] v)
+	{
 		if (textureFaces != null && textureFaces[face] != -1)
 		{
 			final int triangleA = indices1[face];

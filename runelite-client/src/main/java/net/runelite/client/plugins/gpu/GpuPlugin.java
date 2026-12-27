@@ -184,6 +184,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 	}
 
 	private RenderThread[] rts;
+	private ModelUploadQueue uploadQueue; // null if there are no cores to spare for it
 
 	private SceneUploader clientUploader, mapUploader;
 
@@ -287,6 +288,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 			var rt = rts[i] = new RenderThread();
 			rt.modelUploader = new ModelUploader();
 		}
+		uploadQueue = createUploadQueue();
 		clientUploader = new SceneUploader(renderCallbackManager);
 		mapUploader = new SceneUploader(renderCallbackManager);
 		clientThread.invoke(() ->
@@ -411,6 +413,21 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 		});
 	}
 
+	private ModelUploadQueue createUploadQueue()
+	{
+		int threads = ModelUploadQueue.numWorkers(Runtime.getRuntime().availableProcessors(), config.numThreads());
+		return threads > 0 ? new ModelUploadQueue(threads) : null;
+	}
+
+	private void shutdownUploadQueue()
+	{
+		if (uploadQueue != null)
+		{
+			uploadQueue.shutdown();
+			uploadQueue = null;
+		}
+	}
+
 	private void setupGpuFlags()
 	{
 		int cpus = Runtime.getRuntime().availableProcessors();
@@ -448,6 +465,8 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 			client.setDrawCallbacks(null);
 			client.setUnlockedFps(false);
 			client.setExpandedMapLoading(0);
+
+			shutdownUploadQueue();
 
 			if (lwjglInitted)
 			{
@@ -526,6 +545,9 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 			{
 				clientThread.invokeLater(() ->
 				{
+					shutdownUploadQueue();
+					uploadQueue = createUploadQueue();
+
 					for (int i = 0; i < rts.length; ++i) // NOPMD: ForLoopCanBeForeach
 					{
 						rts[i].vaoO.free();
@@ -1175,6 +1197,10 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 		{
 			if (scene.getWorldViewId() == WorldView.TOPLEVEL)
 			{
+				if (uploadQueue != null)
+				{
+					uploadQueue.finish();
+				}
 				for (int i = 0; i < rts.length; ++i) // NOPMD: ForLoopCanBeForeach
 				{
 					rts[i].vaoO.draw();
@@ -1336,9 +1362,16 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 		{
 			RenderThread rt = rts[0];
 			VAO o = rt.vaoO.get(size);
-			ModelUploader uploader = rt.modelUploader;
-			uploader.uploadTempModel(m, orient, x, y, z,
-				ctx.cameraX, ctx.cameraY, ctx.cameraZ, o.vbo.vb);
+			if (uploadQueue != null && uploadQueue.accept(m))
+			{
+				uploadQueue.add(m, orient, x, y, z,
+					ctx.cameraX, ctx.cameraY, ctx.cameraZ, o.vbo.vb);
+			}
+			else
+			{
+				rt.modelUploader.uploadTempModel(m, orient, x, y, z,
+					ctx.cameraX, ctx.cameraY, ctx.cameraZ, o.vbo.vb);
+			}
 			o.addRange(ctx.projection, scene, 0);
 		}
 	}
