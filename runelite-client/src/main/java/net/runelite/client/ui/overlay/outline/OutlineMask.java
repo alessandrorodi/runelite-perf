@@ -52,32 +52,37 @@ class OutlineMask
 	}
 
 	/**
-	 * Pixels which are spread out, so only the ints which have any are visited
+	 * Parts of the bitset, which can contain the same pixel more than once
 	 */
-	private static class PixelSet
+	private static class PixelList
 	{
-		private final int[] bits;
-		private final int[] used; // positions in bits which are not 0
-		private int usedLength;
-
-		private PixelSet(int length)
-		{
-			bits = new int[length];
-			used = new int[length];
-		}
+		private int[] entries = new int[256]; // position in the bitset, and pixels
+		private int length;
 
 		private void add(int position, int pixels)
 		{
-			if (pixels != 0)
+			if (pixels == 0)
 			{
-				if (bits[position] == 0)
-				{
-					used[usedLength++] = position;
-				}
-				bits[position] |= pixels;
+				return;
 			}
+			if (length > 0 && entries[length - 2] == position)
+			{
+				entries[length - 1] |= pixels;
+				return;
+			}
+
+			if (length == entries.length)
+			{
+				entries = Arrays.copyOf(entries, length * 2);
+			}
+			entries[length] = position;
+			entries[length + 1] = pixels;
+			length += 2;
 		}
 	}
+
+	private static final int MAX_UNUSED_LISTS = 32;
+	private static final int MAX_UNUSED_LIST_SIZE = 4096;
 
 	private int x, y; // of the first pixel, in the image
 	private int height;
@@ -88,8 +93,8 @@ class OutlineMask
 	private int[] pixels = new int[0]; // a bit for each pixel
 	private int[] outline = new int[0];
 	private int[] row = new int[0];
-	private PixelSet[] groups = new PixelSet[0]; // pixels of each group which were not drawn yet
-	private final Deque<PixelSet> unusedSets = new ArrayDeque<>();
+	private PixelList[] groups = new PixelList[0]; // pixels of each group which were not drawn yet
+	private final Deque<PixelList> unusedLists = new ArrayDeque<>();
 
 	/**
 	 * Clear the mask, and move it to a part of the image
@@ -104,9 +109,7 @@ class OutlineMask
 		lastMask = -1 >>> (x1 - x2 & 31);
 		if (pixels.length < length)
 		{
-			pixels = new int[length * 2];
-			outline = new int[length * 2];
-			unusedSets.clear();
+			pixels = new int[length + length / 4];
 		}
 		else
 		{
@@ -152,7 +155,14 @@ class OutlineMask
 	 */
 	void draw(int[] image, int imageWidth, int outlineWidth, int color)
 	{
-		Arrays.fill(outline, 0, length, 0);
+		if (outline.length < length)
+		{
+			outline = new int[pixels.length];
+		}
+		else
+		{
+			Arrays.fill(outline, 0, length, 0);
+		}
 		for (int y = 0; y < height; ++y)
 		{
 			final int offset = y * stride;
@@ -240,8 +250,9 @@ class OutlineMask
 		final int groupStride = outlineWidth + 1;
 		if (groups.length < groupStride * groupStride)
 		{
-			groups = new PixelSet[groupStride * groupStride];
+			groups = new PixelList[groupStride * groupStride];
 		}
+		Arrays.fill(groups, null); // in case an earlier outline failed
 
 		addNeighbors(group(1, 0, outlineWidth), group(0, 1, outlineWidth));
 
@@ -252,21 +263,25 @@ class OutlineMask
 				| color.getRed() * alpha / 255 << 16
 				| color.getGreen() * alpha / 255 << 8
 				| color.getBlue() * alpha / 255;
-			final PixelSet set = group(group.dx, group.dy, outlineWidth);
+			final PixelList list = group(group.dx, group.dy, outlineWidth);
 			drawGroup(
 				image, imageWidth, src, 256 - alpha,
-				set,
+				list,
 				group(group.dx + 1, group.dy, outlineWidth),
 				group(group.dx, group.dy + 1, outlineWidth));
 			groups[group.dy * groupStride + group.dx] = null;
-			unusedSets.push(set);
+			// a few large outlines shouldn't use memory forever
+			if (list.entries.length <= MAX_UNUSED_LIST_SIZE && unusedLists.size() < MAX_UNUSED_LISTS)
+			{
+				unusedLists.push(list);
+			}
 		}
 	}
 
 	/**
 	 * @return null if the group is too far away to be drawn
 	 */
-	private PixelSet group(int dx, int dy, int outlineWidth)
+	private PixelList group(int dx, int dy, int outlineWidth)
 	{
 		if (dx * dx + dy * dy > outlineWidth * outlineWidth)
 		{
@@ -276,12 +291,12 @@ class OutlineMask
 		final int i = dy * (outlineWidth + 1) + dx;
 		if (groups[i] == null)
 		{
-			groups[i] = unusedSets.isEmpty() ? new PixelSet(pixels.length) : unusedSets.pop();
+			groups[i] = unusedLists.isEmpty() ? new PixelList() : unusedLists.pop();
 		}
 		return groups[i];
 	}
 
-	private void addNeighbors(PixelSet horizontal, PixelSet vertical)
+	private void addNeighbors(PixelList horizontal, PixelList vertical)
 	{
 		for (int y = 0; y < height; ++y)
 		{
@@ -299,16 +314,15 @@ class OutlineMask
 		}
 	}
 
-	private void drawGroup(int[] image, int imageWidth, int src, int inverseAlpha, PixelSet group, PixelSet horizontal, PixelSet vertical)
+	private void drawGroup(int[] image, int imageWidth, int src, int inverseAlpha, PixelList group, PixelList horizontal, PixelList vertical)
 	{
-		for (int j = 0; j < group.usedLength; ++j)
+		for (int j = 0; j < group.length; j += 2)
 		{
-			final int position = group.used[j];
+			final int position = group.entries[j];
 			final int row = position / stride;
 			final int column = position - row * stride;
 
-			int bits = group.bits[position] & ~pixels[position];
-			group.bits[position] = 0;
+			int bits = group.entries[j + 1] & ~pixels[position];
 			if (column == stride - 1)
 			{
 				bits &= lastMask;
@@ -352,6 +366,6 @@ class OutlineMask
 					| (src & 0xff00ff) + ((dst & 0xff00ff) * inverseAlpha >>> 8) & 0xff00ff;
 			}
 		}
-		group.usedLength = 0;
+		group.length = 0;
 	}
 }
