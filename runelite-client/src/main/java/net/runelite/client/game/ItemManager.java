@@ -37,11 +37,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.inject.Singleton;
@@ -68,6 +71,9 @@ import net.runelite.http.api.item.ItemPrice;
 @Slf4j
 public class ItemManager
 {
+	// Time to spend per client tick on images requested from other threads
+	private static final long IMAGE_LOAD_NANOS = 3_000_000L;
+
 	@Value
 	private static class ImageKey
 	{
@@ -96,6 +102,10 @@ public class ItemManager
 	private Map<Integer, ItemStats> itemStats = Collections.emptyMap();
 	private final LoadingCache<ImageKey, AsyncBufferedImage> itemImages;
 	private final LoadingCache<OutlineKey, BufferedImage> itemOutlines;
+
+	// Images requested outside of the client thread which aren't loaded yet, in order. Also guards imageLoadScheduled.
+	private final Map<AsyncBufferedImage, BooleanSupplier> pendingImages = new LinkedHashMap<>();
+	private boolean imageLoadScheduled;
 
 	// Worn items with weight reducing property have a different worn and inventory ItemID
 	private static final ImmutableMap<Integer, Integer> WORN_ITEMS = ImmutableMap.<Integer, Integer>builder().
@@ -463,7 +473,7 @@ public class ItemManager
 	private AsyncBufferedImage loadImage(int itemId, int quantity, boolean stackable)
 	{
 		AsyncBufferedImage img = new AsyncBufferedImage(clientThread, Constants.ITEM_SPRITE_WIDTH, Constants.ITEM_SPRITE_HEIGHT, BufferedImage.TYPE_INT_ARGB);
-		clientThread.invoke(() ->
+		BooleanSupplier loader = () ->
 		{
 			if (client.getGameState().ordinal() < GameState.LOGIN_SCREEN.ordinal())
 			{
@@ -478,8 +488,75 @@ public class ItemManager
 			sprite.toBufferedImage(img);
 			img.loaded();
 			return true;
-		});
+		};
+
+		if (client.isClientThread())
+		{
+			clientThread.invoke(loader);
+			return img;
+		}
+
+		// Panels can ask for hundreds of images at once. Drawing all of them in one client tick would
+		// freeze the game, so they are queued and drawn over several ticks.
+		final boolean schedule;
+		synchronized (pendingImages)
+		{
+			pendingImages.put(img, loader);
+			schedule = !imageLoadScheduled;
+			imageLoadScheduled = true;
+		}
+		if (schedule)
+		{
+			clientThread.invokeLater(this::loadPendingImages);
+		}
 		return img;
+	}
+
+	/**
+	 * Load queued images in the order they were requested, until {@link #IMAGE_LOAD_NANOS} have passed.
+	 *
+	 * @return false to continue in the next client tick, true once the queue is empty
+	 */
+	private boolean loadPendingImages()
+	{
+		if (client.getGameState().ordinal() < GameState.LOGIN_SCREEN.ordinal())
+		{
+			return false;
+		}
+
+		final long start = System.nanoTime();
+		do
+		{
+			final BooleanSupplier loader;
+			synchronized (pendingImages)
+			{
+				Iterator<BooleanSupplier> it = pendingImages.values().iterator();
+				if (!it.hasNext())
+				{
+					imageLoadScheduled = false;
+					return true;
+				}
+				loader = it.next();
+				it.remove();
+			}
+
+			try
+			{
+				// this retries the image each tick if it can't be loaded yet
+				clientThread.invoke(loader);
+			}
+			catch (ThreadDeath d)
+			{
+				throw d;
+			}
+			catch (Throwable e)
+			{
+				log.error("Error loading item image", e);
+			}
+		}
+		while (System.nanoTime() - start < IMAGE_LOAD_NANOS);
+
+		return false;
 	}
 
 	/**
@@ -512,11 +589,34 @@ public class ItemManager
 	{
 		try
 		{
-			return itemImages.get(new ImageKey(itemId, quantity, stackable));
+			AsyncBufferedImage img = itemImages.get(new ImageKey(itemId, quantity, stackable));
+			loadNow(img);
+			return img;
 		}
 		catch (ExecutionException ex)
 		{
 			return null;
+		}
+	}
+
+	/**
+	 * Callers on the client thread can use an image right away, so don't leave it in the queue
+	 */
+	private void loadNow(AsyncBufferedImage img)
+	{
+		if (!client.isClientThread())
+		{
+			return;
+		}
+
+		final BooleanSupplier loader;
+		synchronized (pendingImages)
+		{
+			loader = pendingImages.remove(img);
+		}
+		if (loader != null)
+		{
+			clientThread.invoke(loader);
 		}
 	}
 
