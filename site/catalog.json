@@ -2,17 +2,60 @@
   "combined": null,
   "merged": [
     {
+      "title": "Overlay panel backgrounds",
+      "pr": 7,
+      "what": "The box behind every panel, infobox and tooltip went through Java's antialiasing rasterizer, although its edges sit on whole pixels. It is now blended straight into the image.",
+      "per": "4 panels, text included",
+      "limits": "A second machine showed smaller gains: 1.60x with the GPU plugin on and 1.26x with it off. The GPU figure assumes that the client's interface image is premultiplied, which was inferred and not observed.",
+      "runs": [
+        {
+          "results": "overlay-panel-background.json",
+          "benchmarks": {
+            "OverlayPanels.run[changes=0,gpu=true,lines=6,panels=4]": "GPU plugin on, same text",
+            "OverlayPanels.run[changes=1,gpu=true,lines=6,panels=4]": "GPU plugin on, text changes",
+            "OverlayPanels.run[changes=0,gpu=false,lines=6,panels=4]": "GPU plugin off, same text",
+            "OverlayPanels.run[changes=1,gpu=false,lines=6,panels=4]": "GPU plugin off, text changes"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Tile markers",
+      "pr": 11,
+      "what": "Every marked tile was rasterized from scratch in each frame. Its pixel coverage is now kept while its position on screen stays the same.",
+      "per": "40 tiles",
+      "limits": "Only helps while the camera is still. With the camera turning there is no gain, and a loss of about 5% is not excluded. A shorter run of that case measured 0.86x (0.71 to 1.03), also inconclusive. How often the camera is still in real play was not measured.",
+      "runs": [
+        {
+          "results": "overlay-tile-cache.json",
+          "benchmarks": {
+            "TileMarkers.run[moving=false,tiles=40]": "Camera still"
+          }
+        },
+        {
+          "results": "overlay-tile-cache-moving.json",
+          "benchmarks": {
+            "TileMarkers.run[moving=true,tiles=40]": "Camera turning"
+          }
+        }
+      ]
+    },
+    {
       "title": "Computing highlight hulls",
       "pr": 17,
       "what": "The default NPC highlight wraps a model's screen points in a convex hull. The hull is now built from the highest and lowest point of each pixel column instead of walking around every point.",
       "per": "50 models",
-      "results": "convex-hull.json",
-      "benchmarks": {
-        "ConvexHulls.run[count=50,faces=200]": "200 faces",
-        "ConvexHulls.run[count=50,faces=1000]": "1,000 faces",
-        "ConvexHulls.run[count=50,faces=3000]": "3,000 faces"
-      },
-      "limits": "Only costs time while hull highlights are on screen. The time includes projecting the model, which did not change. It leaves out drawing the hull, which takes longer than computing it. The models are synthetic."
+      "limits": "Only costs time while hull highlights are on screen. The time includes projecting the model, which did not change. It leaves out drawing the hull, which takes longer than computing it. The models are synthetic.",
+      "runs": [
+        {
+          "results": "convex-hull.json",
+          "benchmarks": {
+            "ConvexHulls.run[count=50,faces=200]": "200 faces",
+            "ConvexHulls.run[count=50,faces=1000]": "1,000 faces",
+            "ConvexHulls.run[count=50,faces=3000]": "3,000 faces"
+          }
+        }
+      ]
     }
   ],
   "rejected": [

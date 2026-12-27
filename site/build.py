@@ -77,18 +77,19 @@ def source(data, path):
 def change(entry):
     pr = f'<a href="{REPO}/pull/{entry["pr"]}">PR {entry["pr"]}</a>'
     docs = f' · <a href="{REPO}/blob/main/{esc(entry["writeup"])}">Write-up</a>' if "writeup" in entry else ""
-    data = load(entry["results"])
-    rows = [row(data["results"][key], label) for key, label in entry["benchmarks"].items()]
+    runs = [(run["results"], load(run["results"]), run["benchmarks"]) for run in entry["runs"]]
+    rows = [row(data["results"][key], label) for _, data, shown in runs for key, label in shown.items()]
+    sources = "".join(source(data, path) for path, data, _ in runs)
     return (f'<section class="change"><h3>{esc(entry["title"])}</h3><p>{esc(entry["what"])} Times are per {esc(entry["per"])}.</p>{table(rows)}'
-            f'<p class="limit"><b>Limits:</b> {esc(entry["limits"])}</p>{source(data, entry["results"])}<p class="source">{pr}{docs}</p></section>')
+            f'<p class="limit"><b>Limits:</b> {esc(entry["limits"])}</p>{sources}<p class="source">{pr}{docs}</p></section>')
 
 
 def headline(entries):
     """The clearest win of each merged change, named with its workload so it cannot pass for the whole client."""
     best = []
     for entry in entries:
-        results = load(entry["results"])["results"]
-        wins = [(results[k]["speedup"], label) for k, label in entry["benchmarks"].items() if results[k]["verdict"] == "faster"]
+        shown = [(load(run["results"])["results"][k], label) for run in entry["runs"] for k, label in run["benchmarks"].items()]
+        wins = [(record["speedup"], label) for record, label in shown if record["verdict"] == "faster"]
         if wins:
             best.append((*max(wins), entry["title"]))
     best.sort(reverse=True)

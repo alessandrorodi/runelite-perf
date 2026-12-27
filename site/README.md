@@ -13,8 +13,9 @@ To add a merged change:
   "pr": 10,
   "what": "What was slow and what changed, in one or two sentences.",
   "per": "10 clickboxes",
-  "results": "clickbox-union.json",
-  "benchmarks": { "Clickboxes.run[count=10,faces=200]": "200 faces" },
+  "runs": [
+    { "results": "clickbox-union.json", "benchmarks": { "Clickboxes.run[count=10,faces=200]": "200 faces" } }
+  ],
   "limits": "When it does not help.",
   "writeup": "docs/experiments/clickbox-union.md"
 }
