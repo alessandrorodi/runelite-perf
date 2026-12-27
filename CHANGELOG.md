@@ -25,5 +25,6 @@ Changes relative to upstream RuneLite.
 - Startup loads the classes of plugin hub plugins in the background.
 - Item icons for side panels are drawn over several client ticks, instead of freezing the game when a panel asks for many.
 - The chatbox item search reads each item once and spreads the work out, instead of freezing the game on key presses.
+- Inventory tags with fill turned on no longer create the same images again in every frame when more than 32 tagged items are visible.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.
