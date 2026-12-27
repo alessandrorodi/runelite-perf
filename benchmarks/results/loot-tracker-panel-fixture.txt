@@ -1,0 +1,286 @@
+Loot tracker panel, fresh JVM per sample, baseline (base, main at 78f816f) and candidate (cand) alternating.
+OpenJDK 17, headless, 4-core cloud VM, mocked item manager. Times in milliseconds. 10 items per source.
+
+== 100 sources
+base closed: login 402.805
+base closed: kill 4.912
+base closed: ignore list change 157.983
+base closed: retained MB 10.15
+base open 0.010
+base opened: retained MB 10.15
+base open: kill 5.451
+base open: ignore list change 146.191
+base warm rebuild 63.653
+base warm closed rebuild 68.7491
+cand closed: login 0.802
+cand closed: kill 0.448
+cand closed: ignore list change 6.032
+cand closed: retained MB 0.05
+cand open 313.355
+cand opened: retained MB 7.97
+cand open: kill 9.984
+cand open: ignore list change 157.785
+cand warm rebuild 40.545
+cand warm closed rebuild 0.1415
+base closed: login 481.758
+base closed: kill 7.088
+base closed: ignore list change 183.496
+base closed: retained MB 10.15
+base open 0.014
+base opened: retained MB 10.15
+base open: kill 6.960
+base open: ignore list change 190.641
+base warm rebuild 88.938
+base warm closed rebuild 86.4363
+cand closed: login 0.656
+cand closed: kill 0.327
+cand closed: ignore list change 10.009
+cand closed: retained MB 0.06
+cand open 386.697
+cand opened: retained MB 7.98
+cand open: kill 7.391
+cand open: ignore list change 155.683
+cand warm rebuild 42.157
+cand warm closed rebuild 0.1401
+base closed: login 478.432
+base closed: kill 4.862
+base closed: ignore list change 185.997
+base closed: retained MB 10.16
+base open 0.014
+base opened: retained MB 10.16
+base open: kill 5.981
+base open: ignore list change 146.597
+base warm rebuild 79.736
+base warm closed rebuild 76.7699
+cand closed: login 0.924
+cand closed: kill 0.390
+cand closed: ignore list change 6.187
+cand closed: retained MB 0.05
+cand open 386.980
+cand opened: retained MB 7.98
+cand open: kill 7.305
+cand open: ignore list change 114.935
+cand warm rebuild 44.022
+cand warm closed rebuild 0.1580
+base closed: login 429.949
+base closed: kill 5.742
+base closed: ignore list change 211.820
+base closed: retained MB 10.14
+base open 0.018
+base opened: retained MB 10.14
+base open: kill 5.905
+base open: ignore list change 142.303
+base warm rebuild 76.143
+base warm closed rebuild 81.8730
+cand closed: login 0.644
+cand closed: kill 0.410
+cand closed: ignore list change 7.205
+cand closed: retained MB 0.05
+cand open 294.822
+cand opened: retained MB 7.98
+cand open: kill 8.166
+cand open: ignore list change 160.397
+cand warm rebuild 46.662
+cand warm closed rebuild 0.1730
+base closed: login 412.800
+base closed: kill 10.416
+base closed: ignore list change 202.504
+base closed: retained MB 10.14
+base open 0.013
+base opened: retained MB 10.14
+base open: kill 7.587
+base open: ignore list change 130.242
+base warm rebuild 67.034
+base warm closed rebuild 75.9275
+cand closed: login 0.837
+cand closed: kill 0.312
+cand closed: ignore list change 5.052
+cand closed: retained MB 0.06
+cand open 372.348
+cand opened: retained MB 7.98
+cand open: kill 6.951
+cand open: ignore list change 123.658
+cand warm rebuild 43.964
+cand warm closed rebuild 0.1203
+base closed: login 358.816
+base closed: kill 5.426
+base closed: ignore list change 166.023
+base closed: retained MB 10.15
+base open 0.049
+base opened: retained MB 10.15
+base open: kill 6.327
+base open: ignore list change 167.021
+base warm rebuild 71.290
+base warm closed rebuild 74.9478
+cand closed: login 0.810
+cand closed: kill 0.637
+cand closed: ignore list change 6.696
+cand closed: retained MB 0.05
+cand open 288.738
+cand opened: retained MB 7.98
+cand open: kill 8.004
+cand open: ignore list change 141.246
+cand warm rebuild 44.353
+cand warm closed rebuild 0.1572
+base closed: login 413.102
+base closed: kill 4.794
+base closed: ignore list change 157.857
+base closed: retained MB 10.18
+base open 0.011
+base opened: retained MB 10.18
+base open: kill 5.696
+base open: ignore list change 193.616
+base warm rebuild 82.240
+base warm closed rebuild 65.8451
+cand closed: login 0.635
+cand closed: kill 0.336
+cand closed: ignore list change 5.442
+cand closed: retained MB 0.06
+cand open 313.460
+cand opened: retained MB 7.98
+cand open: kill 7.512
+cand open: ignore list change 109.892
+cand warm rebuild 40.598
+cand warm closed rebuild 0.1748
+
+== 30 sources
+base closed: login 178.164
+base closed: kill 6.959
+base closed: ignore list change 80.805
+base closed: retained MB 3.20
+base open 0.011
+base opened: retained MB 3.19
+base open: kill 6.508
+base open: ignore list change 43.892
+base warm rebuild 23.004
+base warm closed rebuild 19.9170
+cand closed: login 0.635
+cand closed: kill 0.348
+cand closed: ignore list change 6.089
+cand closed: retained MB 0.05
+cand open 150.609
+cand opened: retained MB 2.56
+cand open: kill 8.431
+cand open: ignore list change 59.797
+cand warm rebuild 13.562
+cand warm closed rebuild 0.0835
+base closed: login 197.658
+base closed: kill 6.115
+base closed: ignore list change 70.883
+base closed: retained MB 3.19
+base open 0.009
+base opened: retained MB 3.19
+base open: kill 5.118
+base open: ignore list change 83.215
+base warm rebuild 20.038
+base warm closed rebuild 18.3167
+cand closed: login 0.626
+cand closed: kill 0.334
+cand closed: ignore list change 5.823
+cand closed: retained MB 0.05
+cand open 146.108
+cand opened: retained MB 2.56
+cand open: kill 9.663
+cand open: ignore list change 64.598
+cand warm rebuild 13.911
+cand warm closed rebuild 0.0676
+base closed: login 197.109
+base closed: kill 7.014
+base closed: ignore list change 100.859
+base closed: retained MB 3.17
+base open 0.011
+base opened: retained MB 3.17
+base open: kill 7.292
+base open: ignore list change 74.547
+base warm rebuild 22.449
+base warm closed rebuild 20.2424
+cand closed: login 0.705
+cand closed: kill 0.357
+cand closed: ignore list change 5.179
+cand closed: retained MB 0.05
+cand open 236.208
+cand opened: retained MB 2.56
+cand open: kill 11.139
+cand open: ignore list change 66.491
+cand warm rebuild 14.452
+cand warm closed rebuild 0.0560
+base closed: login 200.032
+base closed: kill 6.213
+base closed: ignore list change 81.366
+base closed: retained MB 3.17
+base open 0.012
+base opened: retained MB 3.17
+base open: kill 9.490
+base open: ignore list change 57.482
+base warm rebuild 19.169
+base warm closed rebuild 18.5683
+cand closed: login 0.571
+cand closed: kill 0.341
+cand closed: ignore list change 5.821
+cand closed: retained MB 0.05
+cand open 165.907
+cand opened: retained MB 2.56
+cand open: kill 11.108
+cand open: ignore list change 80.591
+cand warm rebuild 12.229
+cand warm closed rebuild 0.0603
+base closed: login 169.502
+base closed: kill 6.645
+base closed: ignore list change 76.577
+base closed: retained MB 3.20
+base open 0.011
+base opened: retained MB 3.19
+base open: kill 8.278
+base open: ignore list change 96.930
+base warm rebuild 18.187
+base warm closed rebuild 19.4644
+cand closed: login 0.556
+cand closed: kill 0.358
+cand closed: ignore list change 5.694
+cand closed: retained MB 0.05
+cand open 174.863
+cand opened: retained MB 2.56
+cand open: kill 10.671
+cand open: ignore list change 69.746
+cand warm rebuild 13.696
+cand warm closed rebuild 0.1365
+base closed: login 166.978
+base closed: kill 7.593
+base closed: ignore list change 94.855
+base closed: retained MB 3.17
+base open 0.012
+base opened: retained MB 3.17
+base open: kill 8.421
+base open: ignore list change 62.150
+base warm rebuild 24.355
+base warm closed rebuild 25.4876
+cand closed: login 0.719
+cand closed: kill 0.434
+cand closed: ignore list change 5.370
+cand closed: retained MB 0.05
+cand open 181.916
+cand opened: retained MB 2.56
+cand open: kill 11.901
+cand open: ignore list change 66.364
+cand warm rebuild 17.887
+cand warm closed rebuild 0.0894
+base closed: login 193.152
+base closed: kill 8.471
+base closed: ignore list change 102.215
+base closed: retained MB 3.17
+base open 0.011
+base opened: retained MB 3.17
+base open: kill 7.971
+base open: ignore list change 86.635
+base warm rebuild 20.927
+base warm closed rebuild 21.5835
+cand closed: login 0.657
+cand closed: kill 0.314
+cand closed: ignore list change 5.026
+cand closed: retained MB 0.05
+cand open 174.160
+cand opened: retained MB 2.56
+cand open: kill 9.955
+cand open: ignore list change 76.342
+cand warm rebuild 15.560
+cand warm closed rebuild 0.0789

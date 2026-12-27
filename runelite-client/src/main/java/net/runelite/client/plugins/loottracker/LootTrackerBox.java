@@ -49,6 +49,7 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
@@ -274,16 +275,15 @@ class LootTrackerBox extends JPanel
 		itemContainer.removeAll();
 		itemContainer.setLayout(new GridLayout(rowSize, ITEMS_PER_ROW, 1, 1));
 
-		final EmptyBorder emptyBorder = new EmptyBorder(5, 5, 5, 5);
 		Iterator<LootTrackerItem> it = items.values().iterator();
 		for (int i = 0; i < rowSize * ITEMS_PER_ROW; i++)
 		{
-			final JPanel slotContainer = new JPanel();
+			final LootTrackerItem item = it.hasNext() ? it.next() : null;
+			final JPanel slotContainer = item == null ? new JPanel() : new ItemSlot(item);
 			slotContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 
-			if (it.hasNext())
+			if (item != null)
 			{
-				final LootTrackerItem item = it.next();
 				final JLabel imageLabel = new JLabel();
 				imageLabel.setToolTipText(buildToolTip(item));
 				imageLabel.setVerticalAlignment(SwingConstants.CENTER);
@@ -305,11 +305,31 @@ class LootTrackerBox extends JPanel
 				}
 
 				slotContainer.add(imageLabel);
+			}
 
-				// Create popup menu
-				final JPopupMenu popupMenu = new JPopupMenu();
-				popupMenu.setBorder(emptyBorder);
-				slotContainer.setComponentPopupMenu(popupMenu);
+			itemContainer.add(slotContainer);
+		}
+
+		itemContainer.revalidate();
+	}
+
+	/**
+	 * The slot of an item. Its popup menu is created when it is first needed,
+	 * because creating one for each item takes a large part of the time to build the panel.
+	 */
+	@RequiredArgsConstructor
+	private class ItemSlot extends JPanel
+	{
+		private final LootTrackerItem item;
+		private JPopupMenu popupMenu;
+
+		@Override
+		public JPopupMenu getComponentPopupMenu()
+		{
+			if (popupMenu == null)
+			{
+				popupMenu = new JPopupMenu();
+				popupMenu.setBorder(new EmptyBorder(5, 5, 5, 5));
 
 				final JMenuItem toggle = new JMenuItem("Toggle item");
 				toggle.addActionListener(e ->
@@ -321,10 +341,8 @@ class LootTrackerBox extends JPanel
 				popupMenu.add(toggle);
 			}
 
-			itemContainer.add(slotContainer);
+			return popupMenu;
 		}
-
-		itemContainer.revalidate();
 	}
 
 	private static String buildToolTip(LootTrackerItem item)
