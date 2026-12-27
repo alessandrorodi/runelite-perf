@@ -320,6 +320,26 @@
       "title": "Screenshots saved on their own thread (PR 39)",
       "why": "In a separate test, another background task waited 0.24 ms instead of 191 ms at 1080p, and 0.20 ms instead of 761 ms at 4K. Saving a screenshot takes as long as before.",
       "link": "blob/main/docs/experiments/screenshots.md"
+    },
+    {
+      "title": "Largest side panels built when first opened (PR 54)",
+      "why": "In a separate test with a mocked game client, starting all plugins takes 590 ms instead of 848 ms with 250 plugins in the list, and 145 ms less with 130. The first opening, once per launch, is slower: by 90 to 100 ms for the plugin list and by about 35 ms each for the skill calculator and time tracking. The test does not cover a full startup.",
+      "link": "blob/main/docs/experiments/lazy-panels.md"
+    },
+    {
+      "title": "Item search spread over client ticks (PR 47)",
+      "why": "In a separate test with 30,000 synthetic items, the longest pause for a key press in the first search is 4.4 ms instead of 46 ms. Opening the search takes longer: 20.7 ms instead of 10.8 ms the first time. Some results appear a tick or more later. Not run in a real client.",
+      "link": "blob/main/docs/experiments/item-search.md"
+    },
+    {
+      "title": "Item icons drawn over several client ticks (PR 48)",
+      "why": "In a separate test, opening a panel tab with 194 new icons pauses the client for at most 7 ms instead of 78.5 ms. The last icon appears later, after 256 ms instead of 95 ms. Not run in a real client.",
+      "link": "blob/main/docs/experiments/item-icons.md"
+    },
+    {
+      "title": "All visible inventory tag images kept (PR 51)",
+      "why": "An estimate from one-off timings: up to 0.5 ms less per frame. It only applies with more than 32 different tagged items on screen and the fill option on, which is off by default. It can use up to 1.2 MB of memory instead of 0.15 MB.",
+      "link": "pull/51"
     }
   ],
   "frames": {
