@@ -85,6 +85,8 @@ public final class Digests
 		all.put("render-callbacks", EventWorkloads.renderCallbacks(4, 100));
 		all.put("scene-callbacks", EventWorkloads.sceneCallbacks());
 		all.put("tile-overlay", SceneWorkloads.tileOverlay(100));
+		all.put("tile-markers-still", SceneWorkloads.tileMarkers(100, false));
+		all.put("tile-markers-moving", SceneWorkloads.tileMarkers(100, true));
 		all.put("pathing", SceneWorkloads.pathing(200));
 		all.put("line-of-sight", SceneWorkloads.lineOfSight(200));
 		all.put("outlines-direct", SceneWorkloads.outlines(20, 600, 2, 0));
