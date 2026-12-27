@@ -1,0 +1,11 @@
+--- a/net/runelite/client/ui/overlay/worldmap/WorldMapOverlay.java
++++ b/net/runelite/client/ui/overlay/worldmap/WorldMapOverlay.java
+@@ -141,7 +141,7 @@
+ 			if (image != null && point != null)
+ 			{
+ 				Point drawPoint = mapWorldPointToGraphicsPoint(point);
+-				if (drawPoint == null)
++				if (drawPoint == null || !worldPoint.isSnapToEdge() && !worldMapRectangle.contains(drawPoint.getX(), drawPoint.getY()))
+ 				{
+ 					continue;
+ 				}

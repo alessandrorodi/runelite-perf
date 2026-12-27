@@ -54,7 +54,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 | 30 | [Remove double work from inventory tag fills](#30-remove-double-work-from-inventory-tag-fills) | Up to 0.5 ms per frame | Over 32 differently tagged item stacks visible, with fill turned on | Cost measured, case constructed | merged [#51](https://github.com/alessandrorodi/runelite-perf/pull/51) |
 | 31 | [Upload zones on more than one thread](#31-upload-zones-on-more-than-one-thread) | Perhaps 20 to 60 ms shorter scene loads | Region loads | Guess | untested |
 | 32 | [Draw the last clickbox plugins through the shared rasterizer](#32-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | Up to about 0.3 ms per frame for 10 large clickboxes | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Guess from related measurements | untested |
-| 33 | [Skip hidden points on the world map](#33-skip-hidden-points-on-the-world-map) | 0.14 ms per frame | World map open | Measured | in progress [#52](https://github.com/alessandrorodi/runelite-perf/pull/52) |
+| 33 | [Skip hidden points on the world map](#33-skip-hidden-points-on-the-world-map) | 0.14 ms per frame | World map open | Measured | merged [#52](https://github.com/alessandrorodi/runelite-perf/pull/52) |
 | 34 | [Blend changing shapes without storing them first](#34-blend-changing-shapes-without-storing-them-first) | 0.2 ms per frame for 50 moving tiles or hulls | Tile markers and NPC highlights while moving | Measured | in progress [#56](https://github.com/alessandrorodi/runelite-perf/pull/56) |
 | 35 | [Cache the drawing of XP globes](#35-cache-the-drawing-of-xp-globes) | 0.14 ms per frame for 4 globes | XP globes shown while training | Measured | in progress [#60](https://github.com/alessandrorodi/runelite-perf/pull/60) |
 | 36 | [Draw panel backgrounds faster](#36-draw-panel-backgrounds-faster) | 0.16 ms per frame for 4 panels with the GPU plugin | Info panels, tooltips, infoboxes | Measured | merged [#7](https://github.com/alessandrorodi/runelite-perf/pull/7) |
@@ -369,8 +369,8 @@ These call `draw` and `fill` themselves, so they miss [#11](https://github.com/a
 
 - Where: [`WorldMapOverlay`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/ui/overlay/worldmap/WorldMapOverlay.java)
 - Risk: Low, output compared pixel by pixel.
-- Effort: Done, not merged
-- Status: in progress [#52](https://github.com/alessandrorodi/runelite-perf/pull/52)
+- Effort: Done
+- Status: merged [#52](https://github.com/alessandrorodi/runelite-perf/pull/52)
 
 ### 34. Blend changing shapes without storing them first
 
