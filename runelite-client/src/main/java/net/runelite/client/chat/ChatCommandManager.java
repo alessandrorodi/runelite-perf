@@ -26,9 +26,11 @@ package net.runelite.client.chat;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.events.ChatMessage;
@@ -60,7 +62,7 @@ public class ChatCommandManager
 
 	public void registerCommand(String command, BiConsumer<ChatMessage, String> execute, BiPredicate<ChatInput, String> input)
 	{
-		commands.put(command.toLowerCase(), new ChatCommand(command, false, execute, input));
+		commands.put(command.toLowerCase(), new ChatCommand(command, null, execute, input));
 	}
 
 	public void registerCommandAsync(String command, BiConsumer<ChatMessage, String> execute)
@@ -70,7 +72,15 @@ public class ChatCommandManager
 
 	public void registerCommandAsync(String command, BiConsumer<ChatMessage, String> execute, BiPredicate<ChatInput, String> input)
 	{
-		commands.put(command.toLowerCase(), new ChatCommand(command, true, execute, input));
+		registerCommandAsync(command, execute, input, scheduledExecutorService);
+	}
+
+	/**
+	 * Register a command which is executed on the given executor, instead of the shared one
+	 */
+	public void registerCommandAsync(String command, BiConsumer<ChatMessage, String> execute, @Nullable BiPredicate<ChatInput, String> input, Executor executor)
+	{
+		commands.put(command.toLowerCase(), new ChatCommand(command, executor, execute, input));
 	}
 
 	public void unregisterCommand(String command)
@@ -106,9 +116,10 @@ public class ChatCommandManager
 			return;
 		}
 
-		if (chatCommand.isAsync())
+		Executor executor = chatCommand.getExecutor();
+		if (executor != null)
 		{
-			scheduledExecutorService.execute(() -> chatCommand.getExecute().accept(chatMessage, message));
+			executor.execute(() -> chatCommand.getExecute().accept(chatMessage, message));
 		}
 		else
 		{

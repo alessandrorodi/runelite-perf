@@ -41,11 +41,12 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ExecutorService;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import javax.inject.Named;
 import lombok.Data;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -181,7 +182,8 @@ public class ChatCommandsPlugin extends Plugin
 	private ChatCommandManager chatCommandManager;
 
 	@Inject
-	private ScheduledExecutorService executor;
+	@Named("networkExecutor")
+	private ExecutorService networkExecutor;
 
 	@Inject
 	private KeyManager keyManager;
@@ -221,24 +223,24 @@ public class ChatCommandsPlugin extends Plugin
 	{
 		keyManager.registerKeyListener(chatKeyboardListener);
 
-		chatCommandManager.registerCommandAsync(TOTAL_LEVEL_COMMAND_STRING, this::playerSkillLookup);
-		chatCommandManager.registerCommandAsync(CMB_COMMAND_STRING, this::combatLevelLookup);
+		chatCommandManager.registerCommandAsync(TOTAL_LEVEL_COMMAND_STRING, this::playerSkillLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(CMB_COMMAND_STRING, this::combatLevelLookup, null, networkExecutor);
 		chatCommandManager.registerCommand(PRICE_COMMAND_STRING, this::itemPriceLookup);
-		chatCommandManager.registerCommandAsync(LEVEL_COMMAND_STRING, this::playerSkillLookup);
-		chatCommandManager.registerCommandAsync(BOUNTY_HUNTER_HUNTER_COMMAND, this::bountyHunterHunterLookup);
-		chatCommandManager.registerCommandAsync(BOUNTY_HUNTER_ROGUE_COMMAND, this::bountyHunterRogueLookup);
-		chatCommandManager.registerCommandAsync(CLUES_COMMAND_STRING, this::clueLookup);
-		chatCommandManager.registerCommandAsync(LAST_MAN_STANDING_COMMAND, this::lastManStandingLookup);
-		chatCommandManager.registerCommandAsync(LEAGUE_POINTS_COMMAND, this::leaguePointsLookup);
-		chatCommandManager.registerCommandAsync(KILLCOUNT_COMMAND_STRING, this::killCountLookup, this::killCountSubmit);
-		chatCommandManager.registerCommandAsync(QP_COMMAND_STRING, this::questPointsLookup, this::questPointsSubmit);
-		chatCommandManager.registerCommandAsync(PB_COMMAND, this::personalBestLookup, this::personalBestSubmit);
-		chatCommandManager.registerCommandAsync(GC_COMMAND_STRING, this::gambleCountLookup, this::gambleCountSubmit);
-		chatCommandManager.registerCommandAsync(DUEL_ARENA_COMMAND, this::duelArenaLookup, this::duelArenaSubmit);
-		chatCommandManager.registerCommandAsync(SOUL_WARS_ZEAL_COMMAND, this::soulWarsZealLookup);
-		chatCommandManager.registerCommandAsync(PET_LIST_COMMAND, this::petListLookup, this::petListSubmit);
-		chatCommandManager.registerCommandAsync(CA_COMMAND, this::caLookup, this::caSubmit);
-		chatCommandManager.registerCommandAsync(CLOG_COMMAND, this::clogLookup, this::clogSubmit);
+		chatCommandManager.registerCommandAsync(LEVEL_COMMAND_STRING, this::playerSkillLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(BOUNTY_HUNTER_HUNTER_COMMAND, this::bountyHunterHunterLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(BOUNTY_HUNTER_ROGUE_COMMAND, this::bountyHunterRogueLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(CLUES_COMMAND_STRING, this::clueLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(LAST_MAN_STANDING_COMMAND, this::lastManStandingLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(LEAGUE_POINTS_COMMAND, this::leaguePointsLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(KILLCOUNT_COMMAND_STRING, this::killCountLookup, this::killCountSubmit, networkExecutor);
+		chatCommandManager.registerCommandAsync(QP_COMMAND_STRING, this::questPointsLookup, this::questPointsSubmit, networkExecutor);
+		chatCommandManager.registerCommandAsync(PB_COMMAND, this::personalBestLookup, this::personalBestSubmit, networkExecutor);
+		chatCommandManager.registerCommandAsync(GC_COMMAND_STRING, this::gambleCountLookup, this::gambleCountSubmit, networkExecutor);
+		chatCommandManager.registerCommandAsync(DUEL_ARENA_COMMAND, this::duelArenaLookup, this::duelArenaSubmit, networkExecutor);
+		chatCommandManager.registerCommandAsync(SOUL_WARS_ZEAL_COMMAND, this::soulWarsZealLookup, null, networkExecutor);
+		chatCommandManager.registerCommandAsync(PET_LIST_COMMAND, this::petListLookup, this::petListSubmit, networkExecutor);
+		chatCommandManager.registerCommandAsync(CA_COMMAND, this::caLookup, this::caSubmit, networkExecutor);
+		chatCommandManager.registerCommandAsync(CLOG_COMMAND, this::clogLookup, this::clogSubmit, networkExecutor);
 
 		clientThread.invoke(() ->
 		{
@@ -1013,7 +1015,7 @@ public class ChatCommandsPlugin extends Plugin
 
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
@@ -1100,7 +1102,7 @@ public class ChatCommandsPlugin extends Plugin
 
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
@@ -1228,7 +1230,7 @@ public class ChatCommandsPlugin extends Plugin
 		final int qp = client.getVarpValue(VarPlayerID.QP);
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
@@ -1313,7 +1315,7 @@ public class ChatCommandsPlugin extends Plugin
 
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
@@ -1380,7 +1382,7 @@ public class ChatCommandsPlugin extends Plugin
 		final int gc = client.getVarbitValue(VarbitID.BARBASSAULT_GAMBLECOUNT);
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
@@ -1478,7 +1480,7 @@ public class ChatCommandsPlugin extends Plugin
 	{
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
@@ -1556,7 +1558,7 @@ public class ChatCommandsPlugin extends Plugin
 			client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_GRANDMASTER);
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
@@ -1623,7 +1625,7 @@ public class ChatCommandsPlugin extends Plugin
 		final int clog = client.getVarpValue(VarPlayerID.COLLECTION_COUNT);
 		final String playerName = client.getLocalPlayer().getName();
 
-		executor.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{

@@ -24,8 +24,10 @@
  */
 package net.runelite.client.chat;
 
+import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import javax.annotation.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.runelite.api.events.ChatMessage;
@@ -36,7 +38,8 @@ import net.runelite.client.events.ChatInput;
 class ChatCommand
 {
 	private final String name;
-	private boolean async;
+	@Nullable
+	private final Executor executor; // null to run on the client thread
 	private final BiConsumer<ChatMessage, String> execute;
 	private final BiPredicate<ChatInput, String> input;
 }

@@ -40,9 +40,10 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import javax.inject.Named;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -154,7 +155,8 @@ public class RaidsPlugin extends Plugin
 	private ChatClient chatClient;
 
 	@Inject
-	private ScheduledExecutorService scheduledExecutorService;
+	@Named("networkExecutor")
+	private ExecutorService networkExecutor;
 
 	@Inject
 	private KeyManager keyManager;
@@ -213,7 +215,7 @@ public class RaidsPlugin extends Plugin
 		overlayManager.add(overlay);
 		updateLists();
 		clientThread.invokeLater(this::scoutRaid);
-		chatCommandManager.registerCommandAsync(LAYOUT_COMMAND, this::lookupRaid, this::submitRaid);
+		chatCommandManager.registerCommandAsync(LAYOUT_COMMAND, this::lookupRaid, this::submitRaid, networkExecutor);
 		keyManager.registerKeyListener(screenshotHotkeyListener);
 	}
 
@@ -773,7 +775,7 @@ public class RaidsPlugin extends Plugin
 		final String playerName = client.getLocalPlayer().getName();
 		List<RaidRoom> orderedRooms = raid.getOrderedRooms();
 
-		scheduledExecutorService.execute(() ->
+		networkExecutor.execute(() ->
 		{
 			try
 			{
