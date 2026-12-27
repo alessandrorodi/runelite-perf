@@ -1,0 +1,10 @@
+--- a/net/runelite/client/ui/overlay/OverlayRenderer.java
++++ b/net/runelite/client/ui/overlay/OverlayRenderer.java
+@@ -338,7 +338,6 @@
+ 
+ 			// Restore graphics2d properties prior to drawing bounds
+ 			graphics.setTransform(transform);
+-			graphics.setStroke(stroke);
+ 			graphics.setComposite(composite);
+ 			graphics.setPaint(paint);
+ 			graphics.setRenderingHints(renderingHints);
