@@ -11,6 +11,7 @@ Changes relative to upstream RuneLite.
 - The GPU plugin prepares players, NPCs and animated objects with less CPU time.
 - Fixed repeated errors filling the log once more than eight different ones had occurred.
 - Startup requests the plugin hub manifest and loads core plugin classes in the background.
+- Adding many overlays no longer sorts each overlay layer more often than needed.
 - The GPU plugin uploads the interface faster on drivers with persistent buffer mapping.
 - The splash screen opens before the HTTPS setup finishes.
 - In very crowded scenes, the GPU plugin prepares players and NPCs on spare CPU cores.

@@ -1,6 +1,6 @@
 # Roadmap
 
-Work is ordered by expected user-visible effect, not by how large a single speedup looks.
+Work is ordered by expected user-visible effect, not by how large a single speedup looks. The [top 50 list](docs/TOP-50.md) ranks every idea so far, including the rejected ones.
 
 ## Now
 
