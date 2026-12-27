@@ -1,6 +1,9 @@
 # Event bus and plugin dispatch: what was not worth changing
 
-Baseline: upstream `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`. All runs used OpenJDK 11 on one 4-core cloud VM.
+**Status:** rejected, except one draft (#2)
+**Baseline:** upstream `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
+
+All runs used OpenJDK 11 on one 4-core cloud VM.
 
 An idea had to be able to save about 1% of a 16.7 ms frame (167 µs) or of startup. Nothing measured here did. These are synthetic, offline measurements and say nothing direct about in-game FPS.
 
