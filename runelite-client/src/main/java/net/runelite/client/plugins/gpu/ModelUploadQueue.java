@@ -44,6 +44,9 @@ class ModelUploadQueue
 	// faces to collect before handing them to a worker, so that waking one up is worth it
 	private static final int BATCH_FACES = 8192;
 
+	// Below this many faces per frame the copying and the extra cpu time aren't worth it
+	static final int MIN_FRAME_FACES = 100_000;
+
 	private static final class Entry
 	{
 		final ModelCopy model = new ModelCopy();
@@ -65,6 +68,7 @@ class ModelUploadQueue
 
 	private final List<Batch> batches = new ArrayList<>();
 	private final List<FutureTask<?>> tasks = new ArrayList<>();
+	private int frameFaces, lastFrameFaces;
 	private int numBatches; // batches in use, the last one is still being filled
 
 	ModelUploadQueue(int threads)
@@ -75,6 +79,16 @@ class ModelUploadQueue
 			t.setDaemon(true);
 			return t;
 		});
+	}
+
+	/**
+	 * Whether to queue the model, or to upload it directly. Has to be called once for each model, as it
+	 * is based on the number of faces in the last frame.
+	 */
+	boolean accept(Model model)
+	{
+		frameFaces += model.getFaceCount();
+		return lastFrameFaces >= MIN_FRAME_FACES && model.getVerticesCount() <= ModelUploader.MAX_VERTEX_COUNT;
 	}
 
 	/**
@@ -155,10 +169,13 @@ class ModelUploadQueue
 	}
 
 	/**
-	 * Complete all queued uploads. This has to be called before the buffers are unmapped.
+	 * Complete all queued uploads of the frame. This has to be called before the buffers are unmapped.
 	 */
 	void finish()
 	{
+		lastFrameFaces = frameFaces;
+		frameFaces = 0;
+
 		if (numBatches > tasks.size())
 		{
 			submit(batches.get(numBatches - 1), false);

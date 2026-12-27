@@ -1362,7 +1362,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 		{
 			RenderThread rt = rts[0];
 			VAO o = rt.vaoO.get(size);
-			if (uploadQueue != null && m.getVerticesCount() <= ModelUploader.MAX_VERTEX_COUNT)
+			if (uploadQueue != null && uploadQueue.accept(m))
 			{
 				uploadQueue.add(m, orient, x, y, z,
 					ctx.cameraX, ctx.cameraY, ctx.cameraZ, o.vbo.vb);

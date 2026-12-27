@@ -2,7 +2,7 @@
 
 **Status:** in progress. Not yet reproduced by the shared lab. Builds on [staging model vertices](model-uploader-staging.md).
 **Baseline:** runelite/runelite `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
-**Result files:** [JSON](../../benchmarks/results/2026-12-27-actor-upload-threads.json)
+**Result files:** [JMH](../../benchmarks/results/2026-12-27-actor-upload-threads.json), [frame times](../../benchmarks/results/2026-12-27-actor-upload-frame-times.txt)
 
 ## Bottleneck
 
@@ -17,35 +17,65 @@ Handing the model itself to a worker was rejected without testing. The API does 
 - The client thread copies the model's arrays and reserves the exact space for its vertices in the same buffer as before.
 - Batches of about 8,192 faces go to worker threads, which write into the reserved space.
 - Before drawing, the client thread runs any batch that has not started, then waits for the rest.
-
-Because space is reserved in call order, the buffer content and draw order match a direct upload, including for actors that overlap exactly. Models with transparency still upload directly.
+- This only happens if the previous frame had at least 100,000 such faces. Smaller scenes upload directly, because the measurements below show little gain there and a large increase in CPU time.
 
 The worker count follows the existing "Threads" setting, which is 3 by default. Setting it to 0 disables this change. The copies are kept for reuse and hold an estimated 60 to 80 bytes per queued face at the peak, so about 30 MB for 450,000 faces.
 
+## Why the client can safely reuse a model
+
+The protection is a copy, not an assumption about the client. `ModelUploadQueue.add` runs inside the `drawTemp` callback. Before it returns, `ModelCopy.copy` has copied every array the upload reads, and the workers hold no reference to the client's model or arrays. Whatever the client does to the model afterwards cannot reach them. The test overwrites every source array right after queueing to check this.
+
+What remains is what direct uploads already rely on: the client does not change a model while the callback is running.
+
 ## Measurements
 
-JMH 1.37, OpenJDK 11.0.33.1, 4-core cloud VM, 3 workers, 2 forks of 4 one-second iterations. Client-thread time per frame, mean and 99.9% confidence interval, in µs.
+4-core cloud VM, OpenJDK 11.0.33.1. All configurations are interleaved in one JVM, and the output is compared with upstream after each block. The threshold was added after these runs, so they show the queue at every size.
 
-| Version | 30 actors, 1,000 faces each | 300 actors, 1,500 faces each |
-|---|---|---|
-| Upstream | 1,103 ± 276 | 19,878 ± 7,582 |
-| Staging only | 695 ± 240 | 14,622 ± 5,539 |
-| Worker threads, waiting immediately | 600 ± 22 | 4,185 ± 309 |
-| Worker threads, queueing only | 179 ± 9 | 1,776 ± 160 |
+"Wall" is the time from the first actor until all vertices are written, with the client thread doing nothing else. "CPU" is the time used by the whole process, including the JVM's own threads. Values are medians for wall and means for CPU, in ms.
 
-"Waiting immediately" is the worst case, where the client thread has nothing else to do. "Queueing only" is the best case, where the workers finish before the client thread needs the result. A real frame should fall between the two.
+**No other load**
 
-In the crowded scene that is 4.7x less client-thread time than upstream in the worst case. In the small scene, the worst case is not clearly better than staging alone.
+| Version | 30,000 faces: wall / CPU | 60,000 faces: wall / CPU | 120,000 faces: wall / CPU | 450,000 faces: wall / CPU |
+|---|---|---|---|---|
+| Upstream | 1.01 / 1.08 | 2.06 / 2.38 | 4.21 / 4.73 | 16.98 / 17.96 |
+| Staging only | 0.63 / 0.66 | 1.28 / 1.47 | 2.65 / 2.85 | 13.10 / 13.68 |
+| 1 worker | 0.58 / 1.00 | | | 8.76 / 17.64 |
+| 2 workers | 0.48 / 1.08 | | | 6.21 / 17.68 |
+| 3 workers | 0.56 / 1.25 | 0.87 / 2.29 | 1.29 / 4.15 | 4.33 / 16.43 |
+| 4 workers | 0.58 / 1.31 | | | 4.60 / 16.07 |
+| 8 workers | 0.58 / 1.29 | | | 4.88 / 15.89 |
+
+With the client thread, 3 workers already use all four cores. The rows for 4 and 8 workers therefore only show that extra threads do little harm. They say nothing about scaling on a larger CPU.
+
+**With 3 other threads uploading models the whole time**, as a stand-in for the client's own render threads (median wall time, ms):
+
+| Version | 30,000 faces | 60,000 faces | 120,000 faces | 450,000 faces |
+|---|---|---|---|---|
+| Upstream | 1.02 | 2.03 | 4.15 | 16.97 |
+| Staging only | 0.63 | 1.28 | 2.66 | 12.74 |
+| 3 workers | 0.72 | 1.41 | 2.95 | 11.51 |
+
+What this shows:
+
+- With free cores, 450,000 faces take 3.9x less wall time than upstream and 3.0x less than staging alone.
+- With no free cores, most of the gain over staging is gone, and at 120,000 faces the queue is about 11% slower than staging alone.
+- Compared with staging alone, 3 workers use 20% more CPU time at 450,000 faces and 91% more at 30,000.
+
+A separate JMH run measured the queueing step alone, without waiting for the workers: 1.78 ± 0.16 ms at 450,000 faces. That is the client-thread cost if the workers finish while the client thread does something else.
 
 ## Correctness
 
-- `ModelUploaderTest.testUploadQueue` compares the queue with a verbatim copy of the baseline over 30 frames of up to 145 random models. It overwrites each source model right after queueing it.
+- `ModelUploaderTest.testUploadQueue` compares the queue with a verbatim copy of the baseline over 30 frames of up to 145 random models.
+- Because space is reserved in call order, the buffer content and draw order match a direct upload, including for actors that overlap exactly. Models with transparency still upload directly.
 - If a worker fails on a model, its reserved space is filled with zeros, which draws nothing.
-- By reasoning only: the wiring in `GpuPlugin`, meaning when the queue is drained relative to drawing, configuration changes and shutdown. No client was launched.
+
+**Unverified, because only a real client can show it:**
+
+- That every `drawTemp` call of a frame happens on the client thread and before the opaque pass draws. The existing code already depends on both.
+- Draining the queue on shutdown and when the "Threads" setting changes. This was checked by reading only.
 
 ## Limitations
 
-- This lowers client-thread time, not total CPU time. Total work goes up slightly because of the copy.
-- The client's own render threads run at the same time and compete for cores. That was not measured, and it matters most on machines with few cores.
 - The benchmark writes to ordinary off-heap memory, not memory mapped by a graphics driver.
-- Models are synthetic, and no frame rate was measured.
+- Models are synthetic, the 100,000-face threshold comes from this one machine, and no frame rate was measured.
+- The busy-thread test is harsher than a real frame, where render threads are idle part of the time.

@@ -33,6 +33,7 @@ import java.util.Random;
 import net.runelite.api.Model;
 import net.runelite.api.Projection;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -107,6 +108,29 @@ public class ModelUploaderTest
 				queue.finish();
 				assertEquals(direct.flip(), queued.flip());
 			}
+		}
+		finally
+		{
+			queue.shutdown();
+		}
+	}
+
+	@Test
+	public void testUploadQueueAccept()
+	{
+		ModelUploadQueue queue = new ModelUploadQueue(1);
+		try
+		{
+			Model model = randomModel(ModelUploadQueue.MIN_FRAME_FACES / 2);
+			assertFalse(queue.accept(model));
+			queue.finish();
+			// the last frame was too small
+			assertFalse(queue.accept(model));
+			assertFalse(queue.accept(model));
+			queue.finish();
+			assertTrue(queue.accept(model));
+			queue.finish();
+			assertFalse(queue.accept(model));
 		}
 		finally
 		{
