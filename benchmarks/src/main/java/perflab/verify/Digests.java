@@ -113,6 +113,8 @@ public final class Digests
 		all.put("name-matching", InterfaceWorkloads.nameMatching(100, 20));
 		all.put("wildcards", InterfaceWorkloads.wildcards());
 		all.put("text-functions", InterfaceWorkloads.textFunctions());
+		Workload menuTags = InterfaceWorkloads.menuTags(100);
+		all.put("menu-tags", step -> String.join("|", (String[]) menuTags.run(step)));
 		all.put("quantities", InterfaceWorkloads.quantities(2000));
 		all.put("item-lookups", InterfaceWorkloads.itemLookups(20000));
 		all.put("item-variations", InterfaceWorkloads.itemVariations());

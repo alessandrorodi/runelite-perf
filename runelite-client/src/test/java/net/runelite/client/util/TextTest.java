@@ -24,6 +24,7 @@
  */
 package net.runelite.client.util;
 
+import java.util.Random;
 import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
@@ -41,6 +42,23 @@ public class TextTest
 		assertEquals("a < b", Text.removeTags("a < b"));
 		assertEquals("a  b", Text.removeTags("a <lt> b"));
 		assertEquals("Remove no tags", Text.removeTags("Remove no tags"));
+	}
+
+	@Test
+	public void removeTagsMatchesRegex()
+	{
+		final String[] parts = {"<", ">", "<<", "a", "<col=ff0000>", "</col>", "<lt>", "\n", "\u00a0", "$1", "\\", "\ud83d\ude00"};
+		final Random random = new Random(0);
+		for (int i = 0; i < 100_000; ++i)
+		{
+			final StringBuilder sb = new StringBuilder();
+			for (int j = random.nextInt(8); j > 0; --j)
+			{
+				sb.append(parts[random.nextInt(parts.length)]);
+			}
+			final String str = sb.toString();
+			assertEquals(str, str.replaceAll("<([^>]*)>", ""), Text.removeTags(str));
+		}
 	}
 
 	@Test

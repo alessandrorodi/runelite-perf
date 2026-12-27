@@ -94,7 +94,7 @@ jobs:
         include:
           - { shard: events, slice: core, only: 'bench\.(Event|Scheduler|ClientThread|RenderCallbacks)' }
           - { shard: scene, slice: core, only: 'bench\.(Tile|Clickboxes|ConvexHulls|Highlights|ModelOutlines|Pathing)' }
-          - { shard: interface, slice: core, only: 'bench\.(OverlayPanels|NameMatching|Quantities|ItemLookups|IconOutline)' }
+          - { shard: interface, slice: core, only: 'bench\.(OverlayPanels|NameMatching|MenuTags|Quantities|ItemLookups|IconOutline)' }
           - { shard: frame, slice: core, only: 'bench\.Frame' }
           - { shard: client, slice: client, only: 'bench\.(OverlayRendering|ConfigReads|WorldMapPoints)' }
           - { shard: upload, slice: client, only: 'bench\.ModelUpload' }

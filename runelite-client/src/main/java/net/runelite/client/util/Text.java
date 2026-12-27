@@ -81,7 +81,24 @@ public class Text
 	 */
 	public static String removeTags(String str)
 	{
-		return TAG_REGEXP.matcher(str).replaceAll("");
+		int start = str.indexOf('<');
+		int end = start == -1 ? -1 : str.indexOf('>', start);
+		if (end == -1)
+		{
+			return str;
+		}
+
+		// This is called for every menu entry in each client tick, and is several times faster than a regex
+		StringBuilder sb = new StringBuilder(str.length());
+		int pos = 0;
+		while (end != -1)
+		{
+			sb.append(str, pos, start);
+			pos = end + 1;
+			start = str.indexOf('<', pos);
+			end = start == -1 ? -1 : str.indexOf('>', start);
+		}
+		return sb.append(str, pos, str.length()).toString();
 	}
 
 	/**
