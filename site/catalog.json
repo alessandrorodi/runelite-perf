@@ -240,6 +240,16 @@
       "link": "blob/main/docs/experiments/startup.md"
     },
     {
+      "title": "HTTP client set up while the splash screen opens (PR 30)",
+      "why": "The lab does not cover this step. In a separate startup test the splash screen appeared 261 ms sooner, but opening it and setting up HTTPS together took only 94 ms less. On systems where the random number generator is slow to start, the gain is larger.",
+      "link": "blob/main/benchmarks/results/startup-http-client-fixture.txt"
+    },
+    {
+      "title": "Plugin hub jars checked in the background (PR 29)",
+      "why": "No measurable change when files open quickly. In a separate startup test with 120 plugins it saved 1.24 s, but only when each file was made to take 10 ms longer to open.",
+      "link": "blob/main/benchmarks/results/startup-hub-jars-fixture.txt"
+    },
+    {
       "title": "Chat commands and hiscore lookups off the shared worker thread (PR 5)",
       "why": "A slow web request no longer holds up unrelated background tasks. It changes waiting time, which the lab does not measure.",
       "link": "pull/5"
