@@ -10,10 +10,10 @@ Making [RuneLite](https://github.com/runelite/runelite) faster, and proving it. 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmarks-dark.svg">
-  <img src="docs/charts/benchmarks-light.svg" alt="Speedup of 56 benchmarks over upstream RuneLite: 41 are faster, none is slower and 15 are inconclusive. Single operations gain between 1.2x and 61x. Five of seven whole test frames and all six plugin loading benchmarks are inconclusive.">
+  <img src="docs/charts/benchmarks-light.svg" alt="Speedup of 56 benchmarks over upstream RuneLite: 41 are faster, none is slower and 15 are inconclusive. Most single operations gain between 1.2x and 61x, four are inconclusive. Five of seven whole test frames and all six plugin loading benchmarks are inconclusive.">
 </picture>
 
-Each dot is one synthetic benchmark, run on Java 17 against [upstream of 25 December 2026](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9). It covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), and changes merged later are measured separately [below](#what-changed). The ratios above 16x come from stress cases with 256 or more settings, which a real session may never reach.
+Each dot is one synthetic benchmark, run on Java 17 against [upstream of 25 December 2026](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9). It covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), and changes merged later are measured separately [below](#what-changed). The ratios above 16x come from stress cases that read 256 or more settings, for the largest one from several threads at once, which a real session may never reach.
 
 [Will I notice?](#will-i-notice) · [What changed](#what-changed) · [What did not work](#what-did-not-work) · [How it is measured](#how-it-is-measured) · [Run the lab](#run-the-lab) · [Contribute](#contribute)
 
@@ -43,12 +43,13 @@ The chart shows `a58514c7`, before highlight shapes ([#28](https://github.com/al
 |---|--:|---|---|
 | Matching NPC names ([#12](https://github.com/alessandrorodi/runelite-perf/pull/12)) | 6.3x to 8.0x | Matches wildcards directly instead of compiling a regex each time | When NPCs spawn or the list changes, not on every frame |
 | Tile markers ([#11](https://github.com/alessandrorodi/runelite-perf/pull/11)) | 5.4x | Keeps the pixels of a tile until it moves on screen | Only while the camera is still |
-| Highlight shapes ([#28](https://github.com/alessandrorodi/runelite-perf/pull/28)) | 1.4x to 2.4x for tiles, 1.75x for hulls | Computes pixel coverage without Java2D and keeps it for shapes that repeat | Measured against `main` with #11, not upstream. Hulls gain if they hold for 5 frames, not if they change on every frame |
-| Clickbox outlines ([#10](https://github.com/alessandrorodi/runelite-perf/pull/10)) | 3.1x to 5.6x | Each edge visits only the rows it covers | While an overlay draws clickboxes |
+| Highlight shapes ([#28](https://github.com/alessandrorodi/runelite-perf/pull/28)) | 1.4x to 2.4x | Computes pixel coverage without Java2D and keeps it for shapes that repeat | Moving tiles gain 1.4x to 1.5x. Shapes that hold for 5 frames gain more: 2.4x for tiles, 1.75x for hulls. Hulls that change on every frame gain nothing. Measured against `main` with #11, not upstream |
+| Clickbox outlines ([#10](https://github.com/alessandrorodi/runelite-perf/pull/10)) | 3.1x to 5.6x | Each edge visits only the rows it covers | Computing only, while an overlay draws clickboxes. With drawing included it is 2.9x |
 | Reading settings ([#4](https://github.com/alessandrorodi/runelite-perf/pull/4)) | 3.2x to 4.3x | One cache slot per setting instead of a shared cache of 256 | About 13 µs per pass over 165 settings, measured on Java 11 |
 | Highlight hulls ([#17](https://github.com/alessandrorodi/runelite-perf/pull/17)) | 2.5x to 4.0x | Builds the hull from the outer points of each pixel column | Computing only. With drawing included it is 1.3x |
 | Overlay panels ([#7](https://github.com/alessandrorodi/runelite-perf/pull/7)) | 1.3x to 1.8x | Blends backgrounds straight into the image | Every panel, infobox and tooltip. More with the GPU plugin on |
 | Moving models ([#3](https://github.com/alessandrorodi/runelite-perf/pull/3), [#25](https://github.com/alessandrorodi/runelite-perf/pull/25)) | 1.2x to 2.0x | Collects vertices in an array and copies them once | GPU plugin on. Measured with 500 faces per model |
+| Large crowds ([#6](https://github.com/alessandrorodi/runelite-perf/pull/6)) | 2.2x to 3.3x | Uploads actors on up to 3 worker threads | From about 100,000 actor faces, on a CPU with spare cores. Off by default with 4 logical processors. Measured against `main` with #25, not upstream, and not run in a real client yet |
 | Interface upload ([#23](https://github.com/alessandrorodi/runelite-perf/pull/23)) | 1.6x to 2.1x | Reuses one mapped buffer instead of allocating one per frame | GPU plugin on, with a driver that supports it. Not on macOS |
 
 The same work also [fixed a settings cache that could return an outdated value](https://github.com/alessandrorodi/runelite-perf/pull/4), [stopped repeated errors from flooding the log](https://github.com/alessandrorodi/runelite-perf/pull/21) and [kept slow web lookups from holding up other background tasks](https://github.com/alessandrorodi/runelite-perf/pull/5).
@@ -73,7 +74,7 @@ Work that used to wait its turn now runs in the background while the client star
   <img src="docs/charts/startup-light.svg" alt="Parts of startup: splash screen shown after 0.57 s, now 0.30 s. Core plugin loading 1.58 s, now 1.36 s. Plugin hub loading 1.61 s, now 1.51 s.">
 </picture>
 
-These three savings overlap and cannot be added up. The plugin hub test assumes a server that answers in 50 ms. With 2 cores, loading classes early showed no clear gain. The lab's own plugin loading benchmarks start too late to see any of this, which is why they are inconclusive in the first chart. [Write-up](docs/experiments/startup.md)
+The splash screen shows about 0.26 s sooner, but startup itself gains only about 0.09 s from that change, because the first download still waits for the same setup. The three savings overlap and cannot be added up. The plugin hub test assumes a server that answers in 50 ms. With 2 cores, loading classes early showed no clear gain. The lab's own plugin loading benchmarks start too late to see any of this, which is why they are inconclusive in the first chart. [Write-up](docs/experiments/startup.md)
 
 ## What did not work
 
