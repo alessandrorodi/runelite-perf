@@ -24,25 +24,39 @@
  */
 package net.runelite.client.externalplugins;
 
+import com.google.common.hash.Hashing;
+import com.google.common.util.concurrent.Futures;
 import com.google.gson.Gson;
 import com.google.inject.Guice;
 import com.google.inject.name.Names;
 import com.google.inject.testing.fieldbinder.Bind;
 import com.google.inject.testing.fieldbinder.BoundFieldModule;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.util.Collections;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.util.VerificationException;
 import okhttp3.OkHttpClient;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
@@ -53,6 +67,9 @@ import org.mockito.junit.MockitoJUnitRunner;
 @RunWith(MockitoJUnitRunner.class)
 public class ExternalPluginManagerTest
 {
+	@Rule
+	public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
 	@Mock
 	@Bind
 	private ConfigManager configManager;
@@ -100,6 +117,7 @@ public class ExternalPluginManagerTest
 	public void testPrefetchedManifestIsUsedOnce() throws Exception
 	{
 		install("a,b");
+		first.setJars(Collections.emptyList());
 		when(externalPluginClient.downloadManifestLite()).thenReturn(first, second);
 
 		ExternalPluginManager manager = create(false);
@@ -157,6 +175,65 @@ public class ExternalPluginManagerTest
 	{
 		create(true).prefetchManifest();
 		assertNoRequest();
+	}
+
+	@Test
+	public void testBackgroundCheckResultIsUsed() throws Exception
+	{
+		PluginHubManifest.JarData jar = mock(PluginHubManifest.JarData.class);
+		assertTrue(ExternalPluginManager.isDownloaded(jar, Collections.singletonMap(jar, Futures.immediateFuture(true))));
+		assertFalse(ExternalPluginManager.isDownloaded(jar, Collections.singletonMap(jar, Futures.immediateFuture(false))));
+		verify(jar, never()).isValid();
+	}
+
+	@Test
+	public void testChecksJarWithoutBackgroundResult() throws Exception
+	{
+		File file = createJar("{}");
+		PluginHubManifest.JarData jar = jarData(file, hash(file));
+
+		assertTrue(ExternalPluginManager.isDownloaded(jar, null));
+		assertTrue(ExternalPluginManager.isDownloaded(jar, Collections.emptyMap()));
+		assertTrue(ExternalPluginManager.isDownloaded(jar,
+			Collections.singletonMap(jar, Futures.immediateFailedFuture(new IOException()))));
+
+		Files.write(file.toPath(), new byte[]{1}, StandardOpenOption.APPEND);
+		assertFalse(ExternalPluginManager.isDownloaded(jar, null));
+
+		assertTrue(file.delete());
+		assertFalse(ExternalPluginManager.isDownloaded(jar, null));
+	}
+
+	private File createJar(String stub) throws IOException
+	{
+		File file = temporaryFolder.newFile();
+		try (JarOutputStream out = new JarOutputStream(new FileOutputStream(file)))
+		{
+			out.putNextEntry(new JarEntry("runelite_plugin.json"));
+			out.write(stub.getBytes(StandardCharsets.UTF_8));
+		}
+		return file;
+	}
+
+	private static String hash(File file) throws IOException
+	{
+		return PluginHubManifest.HASH_ENCODER.encodeToString(
+			Hashing.sha256().hashBytes(Files.readAllBytes(file.toPath())).asBytes());
+	}
+
+	private static PluginHubManifest.JarData jarData(File file, String hash)
+	{
+		PluginHubManifest.JarData jar = new PluginHubManifest.JarData()
+		{
+			@Override
+			File getJarFile()
+			{
+				return file;
+			}
+		};
+		jar.setInternalName("a");
+		jar.setJarHash(hash);
+		return jar;
 	}
 
 	private static <T extends Throwable> T expect(Class<T> type, Callable<?> callable)

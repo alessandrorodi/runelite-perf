@@ -20,7 +20,13 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 11
+          java-version: |
+            17
+            11
+      # Saves downloaded dependencies on main. Pull requests start from that copy.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Use a mirror of Maven Central
+        run: mkdir -p ~/.gradle/init.d && cp ci/maven-mirror.init.gradle ~/.gradle/init.d/
       - name: Merge upstream
         run: |
           git config user.name ci
