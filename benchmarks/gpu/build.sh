@@ -15,8 +15,8 @@ upstream() { git -C "$here" show "$baseline:runelite-client/src/main/$1"; }
 for f in Zone VBO VAO Mat4 Shader ShaderException GpuIntBuffer ModelUploader template/Template; do
 	upstream "java/$pkg/$f.java" > "$out/work/src/$pkg/$f.java"
 done
-# the candidate under test comes from the working tree
-cp "$here/../../runelite-client/src/main/java/$pkg/InterfaceBuffer.java" "$out/work/src/$pkg/"
+# the candidates under test come from the working tree
+cp "$here/../../runelite-client/src/main/java/$pkg/"{InterfaceBuffer,ScreenshotReader}.java "$out/work/src/$pkg/"
 for f in vert frag hsl_to_rgb colorblind; do
 	upstream "resources/$pkg/$f.glsl" > "$out/work/classes/$pkg/$f.glsl"
 done
@@ -30,7 +30,7 @@ for j in lwjgl lwjgl-opengl lwjgl-glfw; do
 	unzip -qojd "$out/natives" "$jars/$j-3.3.2-natives-$platform.jar" "*.$lib"
 done
 rm -rf "$out/work" "$out/jre"
-"$jdk/bin/jlink" --module-path "$target/jmods" --add-modules java.base,java.logging,jdk.unsupported \
+"$jdk/bin/jlink" --module-path "$target/jmods" --add-modules java.base,java.desktop,java.logging,jdk.unsupported \
 	--strip-debug --no-header-files --no-man-pages --output "$out/jre"
 if [ "$platform" = windows ]; then
 	cp "$here/run.cmd" "$out/"

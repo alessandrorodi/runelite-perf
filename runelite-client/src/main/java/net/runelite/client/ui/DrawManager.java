@@ -25,6 +25,7 @@
 package net.runelite.client.ui;
 
 import java.awt.Image;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -40,6 +41,7 @@ public class DrawManager
 {
 	private final List<Runnable> everyFrame = new CopyOnWriteArrayList<>();
 	private final Queue<Consumer<Image>> nextFrame = new ConcurrentLinkedQueue<>();
+	private final Queue<Consumer<Image>> nextFrameImage = new ConcurrentLinkedQueue<>();
 
 	public void registerEveryFrameListener(Runnable everyFrameListener)
 	{
@@ -59,7 +61,25 @@ public class DrawManager
 		nextFrame.add(nextFrameListener);
 	}
 
+	/**
+	 * Request an image of the next frame, like {@link #requestNextFrameListener}, but without making the client wait
+	 * for the image. The consumer may be called a few frames later, and on any thread.
+	 */
+	public void requestNextFrameImage(Consumer<Image> consumer)
+	{
+		nextFrameImage.add(consumer);
+	}
+
 	public void processDrawComplete(Supplier<Image> imageSupplier)
+	{
+		processDrawComplete(imageSupplier, consumer -> consumer.accept(imageSupplier.get()));
+	}
+
+	/**
+	 * @param imageSupplier returns an image of the frame
+	 * @param imageReader passes an image of the frame to a consumer, later and on any thread
+	 */
+	public void processDrawComplete(Supplier<Image> imageSupplier, Consumer<Consumer<Image>> imageReader)
 	{
 		for (Runnable everyFrameListener : everyFrame)
 		{
@@ -104,6 +124,44 @@ public class DrawManager
 				log.error("Error in draw consumer", e);
 			}
 			nextFrameListener = nextFrame.poll();
+		}
+
+		processNextFrameImage(imageReader);
+	}
+
+	private void processNextFrameImage(Consumer<Consumer<Image>> imageReader)
+	{
+		if (nextFrameImage.isEmpty())
+		{
+			return;
+		}
+
+		List<Consumer<Image>> consumers = new ArrayList<>();
+		for (Consumer<Image> consumer; (consumer = nextFrameImage.poll()) != null; )
+		{
+			consumers.add(consumer);
+		}
+
+		try
+		{
+			imageReader.accept(image ->
+			{
+				for (Consumer<Image> consumer : consumers)
+				{
+					try
+					{
+						consumer.accept(image);
+					}
+					catch (Exception e)
+					{
+						log.error("Error in draw consumer", e);
+					}
+				}
+			});
+		}
+		catch (Exception ex)
+		{
+			log.warn("error getting screenshot", ex);
 		}
 	}
 }

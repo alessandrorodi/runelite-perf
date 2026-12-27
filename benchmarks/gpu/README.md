@@ -37,6 +37,9 @@ Interface upload: upstream's new buffer per frame, against the plugin's `Interfa
 tree, with persistent mapping and with its fallback. The first published results used a prototype of it,
 with one and with four threads.
 
+Screenshots: upstream's blocking read, against the plugin's `ScreenshotReader` from the working tree. One frame
+of these results is a frame with a screenshot and the three frames after it.
+
 ## Method
 
 - Every variant draws the same camera path. Blocks of frames are interleaved in a shuffled order, and

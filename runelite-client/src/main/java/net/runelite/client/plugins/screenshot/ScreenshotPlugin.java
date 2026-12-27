@@ -856,7 +856,7 @@ public class ScreenshotPlugin extends Plugin
 			Consumer<Image> consumer;
 			while ((consumer = consumers.poll()) != null)
 			{
-				drawManager.requestNextFrameListener(consumer);
+				drawManager.requestNextFrameImage(consumer);
 			}
 		}
 	}
@@ -989,7 +989,7 @@ public class ScreenshotPlugin extends Plugin
 
 		Consumer<Image> imageCallback = (img) ->
 		{
-			// This callback is on the game thread, move to the screenshot thread
+			// This callback can be on the game thread, move to the screenshot thread
 			executor.submit(() ->
 			{
 				saveScreenshot(fileName, subDir, img);
@@ -1016,7 +1016,7 @@ public class ScreenshotPlugin extends Plugin
 		}
 		else
 		{
-			drawManager.requestNextFrameListener(imageCallback);
+			drawManager.requestNextFrameImage(imageCallback);
 		}
 	}
 

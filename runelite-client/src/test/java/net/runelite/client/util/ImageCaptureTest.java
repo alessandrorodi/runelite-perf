@@ -110,4 +110,26 @@ public class ImageCaptureTest
 		assertEquals(2, savedOn.size());
 		assertNotSame(Thread.currentThread(), savedOn.get(0));
 	}
+
+	/**
+	 * The gpu plugin creates images on the same thread, before each of them is saved
+	 */
+	@Test(timeout = 10_000)
+	public void testImagesCreatedInBackground() throws Exception
+	{
+		for (int i = 0; i < 3; ++i)
+		{
+			imageCapture.takeScreenshot(null, "image " + i, false, false, false);
+			drawManager.processDrawComplete(() -> null, consumer ->
+				executor.submit(() -> consumer.accept(new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB))));
+			// the others are still waiting for their image when the client closes
+			saving.await();
+		}
+
+		ClientShutdown shutdown = new ClientShutdown();
+		eventBus.post(shutdown);
+		finishSaving.countDown();
+		shutdown.waitForAllConsumers(Duration.ofSeconds(10));
+		assertEquals(3, savedOn.size());
+	}
 }
