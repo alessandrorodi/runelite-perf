@@ -8,6 +8,7 @@ Run it again after changing which files or benchmarks a chart shows, and commit 
 """
 import html
 import importlib.util
+import json
 import math
 import os
 import statistics
@@ -24,9 +25,8 @@ THEMES = {
     "dark": dict(surface="#0d1117", ink="#f0f6fc", muted="#9198a1", grid="#21262d", axis="#484f58", main="#338ced", upstream="#6e7681"),
 }
 WIDTH = 800
-COMBINED = [f"2026-12-27-combined-{part}.json" for part in ("frame", "shapes", "overlays", "upload", "renderer", "startup")]
 
-GROUPS = [  # label, prefix of the benchmark names
+GROUPS = [  # label, prefixes of the benchmark names
     ("Whole test frames", "Frame"),
     ("Reading settings", "ConfigReads"),
     ("Matching NPC names", "NameMatching"),
@@ -38,6 +38,10 @@ GROUPS = [  # label, prefix of the benchmark names
     ("Overlay renderer", "OverlayRendering"),
     ("Overlay panels", "OverlayPanels"),
     ("Plugin loading", "Startup"),
+    ("Model outlines", "ModelOutlines"),
+    ("Tile shapes and paths", ("TileOverlay", "TilePolys", "Pathing")),
+    ("Items, icons and numbers", ("ItemLookups", "IconOutline", "Quantities")),
+    ("Events and callbacks", ("Event", "SchedulerTick", "ClientThreadDrain", "RenderCallbacks")),
 ]
 OPERATIONS = [
     ("10 clickboxes, 1,000 faces each", "Clickboxes.run[count=10,faces=1000]"),
@@ -113,7 +117,10 @@ def log_scale(low, high, left, right):
 
 
 def combined():
-    return {k: r for path in COMBINED for k, r in page.load(path)["results"].items()}
+    """The same upstream-against-main run as on the results page."""
+    with open(os.path.join(HERE, "..", "..", "site", "catalog.json")) as fh:
+        files = json.load(fh)["combined"]["results"]
+    return {k: r for path in files for k, r in page.load(path)["results"].items()}
 
 
 def benchmarks(theme):
@@ -131,10 +138,10 @@ def benchmarks(theme):
         placed = []
         for r in group:  # dots that would overlap move to a lane above or below
             x = at(r["speedup"])
-            lane = next(n for n in (0, 1, -1, 2, -2, 3, -3) if all(abs(x - px) > 11 or n != pn for px, pn in placed))
+            lane = next(n for n in sorted(range(-9, 10), key=abs) if all(abs(x - px) > 10 or n != pn for px, pn in placed))
             placed.append((x, lane))
         lanes = max(abs(n) for _, n in placed)
-        height = 30 + 20 * lanes
+        height = 28 + 17 * lanes
         rows.append((label, group, placed, y + height / 2))
         y += height
     assert seen == len(records), "every benchmark must be in exactly one group"
@@ -142,10 +149,10 @@ def benchmarks(theme):
     for label, group, placed, middle in rows:
         chart.text(0, middle + 5, label)
         for r, (x, lane) in zip(group, placed):
-            chart.dot(x, middle + 11 * lane, r["verdict"] == "faster")
+            chart.dot(x, middle + 9.5 * lane, r["verdict"] == "faster", 5)
         chart.text(WIDTH, middle + 5, f'{sum(r["verdict"] == "faster" for r in group)} of {len(group)}', fill="muted", anchor="end")
     chart.text(WIDTH, 72, "Faster", fill="muted", anchor="end")
-    chart.text(0, y + 46, "* The first version of this change. A later version replaced it, see the table below.", size=13, fill="muted")
+    chart.text(0, y + 46, "* The first version of this change. A later version replaced it.", size=13, fill="muted")
     return chart.svg(y + 54)
 
 
