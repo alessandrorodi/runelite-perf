@@ -229,15 +229,7 @@ class PluginListPanel extends PluginPanel
 
 	void refresh()
 	{
-		// update enabled / disabled status of all items
-		pluginList.forEach(listItem ->
-		{
-			final Plugin plugin = listItem.getPluginConfig().getPlugin();
-			if (plugin != null)
-			{
-				listItem.setPluginEnabled(pluginManager.isPluginActive(plugin));
-			}
-		});
+		updateEnabledStates();
 
 		int scrollBarPosition = scrollPane.getVerticalScrollBar().getValue();
 
@@ -246,6 +238,21 @@ class PluginListPanel extends PluginPanel
 		validate();
 
 		scrollPane.getVerticalScrollBar().setValue(scrollBarPosition);
+	}
+
+	/**
+	 * Update the enabled / disabled status of all items. This doesn't affect which items are shown, or their order.
+	 */
+	private void updateEnabledStates()
+	{
+		pluginList.forEach(listItem ->
+		{
+			final Plugin plugin = listItem.getPluginConfig().getPlugin();
+			if (plugin != null)
+			{
+				listItem.setPluginEnabled(pluginManager.isPluginActive(plugin));
+			}
+		});
 	}
 
 	void openWithFilter(String filter)
@@ -348,7 +355,12 @@ class PluginListPanel extends PluginPanel
 	@Subscribe
 	public void onPluginChanged(PluginChanged event)
 	{
-		SwingUtilities.invokeLater(this::refresh);
+		SwingUtilities.invokeLater(() ->
+		{
+			// startup gets here once per plugin, so don't lay out the list again
+			updateEnabledStates();
+			searchBar.requestFocusInWindow();
+		});
 	}
 
 	@Override

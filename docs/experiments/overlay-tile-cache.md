@@ -1,6 +1,6 @@
 # Tile outlines
 
-**Status:** accepted
+**Status:** accepted, since replaced by [highlight shapes](shape-rasterizer.md), which keeps coverage from the second draw
 **Baseline:** upstream `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
 **Result files:** [both cases](../../benchmarks/results/overlay-tile-cache.md) ([JSON](../../benchmarks/results/overlay-tile-cache.json)), [moving camera with 20 JVMs](../../benchmarks/results/overlay-tile-cache-moving.md) ([JSON](../../benchmarks/results/overlay-tile-cache-moving.json))
 

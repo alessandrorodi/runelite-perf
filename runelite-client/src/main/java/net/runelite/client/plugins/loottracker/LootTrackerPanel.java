@@ -131,6 +131,11 @@ class LootTrackerPanel extends PluginPanel
 	private String currentView;
 	private LootRecordType currentType;
 
+	// whether the panel is open in the sidebar
+	private boolean active;
+	// the boxes and totals are out of date, and are rebuilt when the panel is opened
+	private boolean rebuildPending;
+
 	static
 	{
 		final BufferedImage singleLootImg = ImageUtil.loadImageResource(LootTrackerPlugin.class, "single_loot_icon.png");
@@ -190,6 +195,22 @@ class LootTrackerPanel extends PluginPanel
 		// Add error pane
 		errorPanel.setContent("Loot tracker", "You have not received any loot yet.");
 		add(errorPanel);
+	}
+
+	@Override
+	public void onActivate()
+	{
+		active = true;
+		if (rebuildPending)
+		{
+			rebuild();
+		}
+	}
+
+	@Override
+	public void onDeactivate()
+	{
+		active = false;
 	}
 
 	/**
@@ -406,6 +427,15 @@ class LootTrackerPanel extends PluginPanel
 			return;
 		}
 
+		if (rebuildPending)
+		{
+			if (isShown(aggRecord))
+			{
+				showMainView();
+			}
+			return;
+		}
+
 		LootTrackerBox box = buildBox(groupLoot ? aggRecord : sessRecord);
 		if (box != null)
 		{
@@ -503,11 +533,26 @@ class LootTrackerPanel extends PluginPanel
 
 	/**
 	 * Rebuilds all the boxes from scratch using existing listed records, depending on the grouping mode.
+	 * While the panel is closed this waits until it is opened.
 	 */
 	void rebuild()
 	{
+		// Session records are dropped once there are too many, but their boxes stay until the next rebuild,
+		// so without grouping a later rebuild could show fewer boxes.
+		if (!active && groupLoot)
+		{
+			rebuildPending = true;
+			if (aggregateRecords.values().stream().anyMatch(this::isShown))
+			{
+				showMainView();
+			}
+			return;
+		}
+
+		// this can run other queued updates of the panel, which the code below then includes
 		SwingUtil.fastRemoveAll(logsContainer);
 		boxes.clear();
+		rebuildPending = false;
 
 		if (groupLoot)
 		{
@@ -530,20 +575,32 @@ class LootTrackerPanel extends PluginPanel
 	}
 
 	/**
+	 * Whether the record is part of the current view and is not hidden
+	 */
+	private boolean isShown(LootTrackerRecord record)
+	{
+		return record.matches(currentView, currentType)
+			&& !(hideIgnoredItems && plugin.isEventIgnored(record.getTitle()));
+	}
+
+	/**
+	 * Replaces the message for an empty panel. It does not return when the loot is removed.
+	 */
+	private void showMainView()
+	{
+		remove(errorPanel);
+		actionsPanel.setVisible(true);
+		overallPanel.setVisible(true);
+	}
+
+	/**
 	 * This method decides what to do with a new record, if a similar log exists, it will
 	 * add its items to it, updating the log's overall price and kills. If not, a new log will be created
 	 * to hold this entry's information.
 	 */
 	private LootTrackerBox buildBox(LootTrackerRecord record)
 	{
-		// If this record is not part of current view, return
-		if (!record.matches(currentView, currentType))
-		{
-			return null;
-		}
-
-		final boolean isIgnored = plugin.isEventIgnored(record.getTitle());
-		if (hideIgnoredItems && isIgnored)
+		if (!isShown(record))
 		{
 			return null;
 		}
@@ -562,14 +619,11 @@ class LootTrackerPanel extends PluginPanel
 			}
 		}
 
-		// Show main view
-		remove(errorPanel);
-		actionsPanel.setVisible(true);
-		overallPanel.setVisible(true);
+		showMainView();
 
 		// Create box
 		final LootTrackerBox box = new LootTrackerBox(itemManager, record,
-			hideIgnoredItems, config.priceType(), config.showPriceType(), plugin::toggleItem, plugin::toggleEvent, isIgnored);
+			hideIgnoredItems, config.priceType(), config.showPriceType(), plugin::toggleItem, plugin::toggleEvent, plugin.isEventIgnored(record.getTitle()));
 
 		// Use the existing popup menu or create a new one
 		JPopupMenu popupMenu = box.getComponentPopupMenu();

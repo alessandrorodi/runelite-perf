@@ -57,7 +57,7 @@ public class OverlayUtil
 
 	public static void renderPolygon(Graphics2D graphics, Shape poly, Color color, Color fillColor, Stroke borderStroke)
 	{
-		if (PolygonRasterizer.render(graphics, poly, color, fillColor, borderStroke))
+		if (ShapeRasterizer.render(graphics, poly, color, fillColor, borderStroke))
 		{
 			graphics.setColor(fillColor);
 			return;
@@ -191,18 +191,8 @@ public class OverlayUtil
 	{
 		if (area != null)
 		{
-			if (area.contains(mousePosition.getX(), mousePosition.getY()))
-			{
-				graphics.setColor(borderHoverColor);
-			}
-			else
-			{
-				graphics.setColor(borderColor);
-			}
-
-			graphics.draw(area);
-			graphics.setColor(fillColor);
-			graphics.fill(area);
+			final Color color = area.contains(mousePosition.getX(), mousePosition.getY()) ? borderHoverColor : borderColor;
+			renderPolygon(graphics, area, color, fillColor, graphics.getStroke());
 		}
 	}
 

@@ -7,9 +7,13 @@ on:
   pull_request:
     branches: [ main ]
     paths: [ 'site/**', 'benchmarks/results/**', '.github/workflows/pages.yml' ]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
 
 jobs:
   build:
@@ -22,14 +26,12 @@ jobs:
           path: site/dist
 
   deploy:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
-    # Fails until Pages is enabled in the repository settings. Remove this line afterwards.
-    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

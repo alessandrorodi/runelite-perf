@@ -42,8 +42,7 @@ import lombok.Setter;
 import net.runelite.client.util.ReflectUtil;
 
 /**
- * Loads a plugin from the bytes of its jar, so that everything it loads was covered by the check of those bytes,
- * whatever happens to the file later.
+ * Loads a plugin from the bytes of its jar which were verified
  */
 class PluginHubClassLoader extends URLClassLoader implements ReflectUtil.PrivateLookupableClassLoader
 {

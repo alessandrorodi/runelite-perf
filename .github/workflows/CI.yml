@@ -43,5 +43,8 @@ jobs:
         with:
           gradle-version: wrapper
 
+      - name: Use a mirror of Maven Central
+        run: mkdir -p ~/.gradle/init.d && cp ci/maven-mirror.init.gradle ~/.gradle/init.d/
+
       - name: Build and Test
         run: ./ci/build.sh

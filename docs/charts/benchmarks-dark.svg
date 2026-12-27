@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 906" width="800" height="906" fill="none" role="img" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"><title>41 of 83 benchmarks are faster, none is slower, 42 are inconclusive</title>
+<text x="0.0" y="20.0" font-size="18" font-weight="600" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">41 of 83 benchmarks are faster, none is slower, 42 are inconclusive</text>
+<text x="0.0" y="43.0" font-size="14" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Speedup of each benchmark over upstream RuneLite, logarithmic scale</text>
+<circle cx="6.0" cy="67.0" r="5.5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="18.0" y="72.0" font-size="14" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Faster than upstream</text>
+<circle cx="192.0" cy="67.0" r="4.5" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<text x="204.0" y="72.0" font-size="14" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Inconclusive</text>
+<path d="M225.0 92.0L225.0 852.0" stroke="#484f58" stroke-width="1.5"/>
+<text x="225.0" y="872.0" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">1x</text>
+<path d="M302.5 92.0L302.5 852.0" stroke="#21262d" stroke-width="1"/>
+<text x="302.5" y="872.0" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">2x</text>
+<path d="M380.0 92.0L380.0 852.0" stroke="#21262d" stroke-width="1"/>
+<text x="380.0" y="872.0" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">4x</text>
+<path d="M457.5 92.0L457.5 852.0" stroke="#21262d" stroke-width="1"/>
+<text x="457.5" y="872.0" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">8x</text>
+<path d="M535.0 92.0L535.0 852.0" stroke="#21262d" stroke-width="1"/>
+<text x="535.0" y="872.0" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">16x</text>
+<path d="M612.5 92.0L612.5 852.0" stroke="#21262d" stroke-width="1"/>
+<text x="612.5" y="872.0" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">32x</text>
+<path d="M690.0 92.0L690.0 852.0" stroke="#21262d" stroke-width="1"/>
+<text x="690.0" y="872.0" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">64x</text>
+<text x="0.0" y="128.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Whole test frames</text>
+<circle cx="219.8" cy="123.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="224.8" cy="113.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="225.6" cy="132.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="228.7" cy="104.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="235.8" cy="123.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="239.6" cy="113.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="289.6" cy="123.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="128.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">2 of 7</text>
+<text x="0.0" y="173.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Reading settings</text>
+<circle cx="347.1" cy="168.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="362.2" cy="168.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="385.5" cy="168.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="409.5" cy="168.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="557.5" cy="168.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="581.6" cy="168.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="685.1" cy="168.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="173.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">7 of 7</text>
+<text x="0.0" y="201.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Matching NPC names</text>
+<circle cx="431.1" cy="196.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="458.2" cy="196.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="201.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">2 of 2</text>
+<text x="0.0" y="229.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Clickbox outlines</text>
+<circle cx="350.5" cy="224.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="393.6" cy="224.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="418.0" cy="224.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="229.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">3 of 3</text>
+<text x="0.0" y="257.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Tile markers</text>
+<circle cx="219.3" cy="252.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="414.3" cy="252.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="257.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">1 of 2</text>
+<text x="0.0" y="285.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Computing hulls</text>
+<circle cx="326.8" cy="280.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="367.0" cy="280.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="380.2" cy="280.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="285.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">3 of 3</text>
+<text x="0.0" y="321.5" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Drawing highlights</text>
+<circle cx="220.8" cy="316.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="224.4" cy="307.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="253.7" cy="316.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="255.4" cy="307.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="343.9" cy="316.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="346.2" cy="307.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="321.5" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">4 of 6</text>
+<text x="0.0" y="366.5" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Uploading moving models*</text>
+<circle cx="235.7" cy="361.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="244.2" cy="352.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="246.6" cy="361.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="249.1" cy="371.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="263.9" cy="361.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="264.4" cy="352.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="265.9" cy="371.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="274.3" cy="361.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="274.4" cy="352.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="277.4" cy="371.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="289.6" cy="361.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="304.9" cy="361.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="366.5" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">11 of 12</text>
+<text x="0.0" y="420.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Overlay renderer</text>
+<circle cx="289.6" cy="415.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="292.0" cy="405.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="294.5" cy="424.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="295.0" cy="396.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="420.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">4 of 4</text>
+<text x="0.0" y="473.5" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Overlay panels</text>
+<circle cx="255.7" cy="468.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="258.4" cy="459.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="291.4" cy="468.5" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<circle cx="292.5" cy="459.0" r="5" fill="#338ced" stroke="#0d1117" stroke-width="1.5"/>
+<text x="800.0" y="473.5" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">4 of 4</text>
+<text x="0.0" y="527.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Plugin loading</text>
+<circle cx="221.4" cy="522.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="226.7" cy="512.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="228.2" cy="531.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="229.2" cy="503.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="232.0" cy="522.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="233.5" cy="541.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<text x="800.0" y="527.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">0 of 6</text>
+<text x="0.0" y="580.5" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Model outlines</text>
+<circle cx="219.7" cy="575.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="222.4" cy="566.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="223.9" cy="585.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="230.7" cy="575.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<text x="800.0" y="580.5" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">0 of 4</text>
+<text x="0.0" y="642.5" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Tile shapes and paths</text>
+<circle cx="221.1" cy="637.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="223.1" cy="628.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="224.6" cy="647.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="226.0" cy="618.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="228.1" cy="656.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="229.6" cy="609.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<text x="800.0" y="642.5" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">0 of 6</text>
+<text x="0.0" y="704.5" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Items, icons and numbers</text>
+<circle cx="222.1" cy="699.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="223.3" cy="690.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="228.6" cy="709.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<text x="800.0" y="704.5" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">0 of 3</text>
+<text x="0.0" y="792.0" font-size="14" font-weight="400" text-anchor="start" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" paint-order="stroke">Events and callbacks</text>
+<circle cx="221.2" cy="787.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="221.7" cy="777.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="221.9" cy="796.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="223.2" cy="768.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="223.3" cy="806.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="223.6" cy="758.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="223.7" cy="815.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="225.3" cy="749.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="225.5" cy="825.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="225.6" cy="739.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="225.9" cy="834.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="227.9" cy="730.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="231.4" cy="787.0" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<circle cx="235.9" cy="777.5" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<text x="800.0" y="792.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">0 of 14</text>
+<text x="800.0" y="72.0" font-size="14" font-weight="400" text-anchor="end" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">Faster</text>
+<text x="0.0" y="898.0" font-size="13" font-weight="400" text-anchor="start" fill="#9198a1" stroke="#0d1117" stroke-width="4" paint-order="stroke">* The first version of this change. A later version replaced it.</text>
+</svg>
