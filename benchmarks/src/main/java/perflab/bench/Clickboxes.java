@@ -47,7 +47,7 @@ public class Clickboxes extends WorkloadState
 	@Setup
 	public void setup()
 	{
-		workload = SceneWorkloads.clickboxes(count, faces);
+		workload = SceneWorkloads.clickboxes(count, faces, true);
 	}
 
 	@Benchmark

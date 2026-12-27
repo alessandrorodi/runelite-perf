@@ -31,6 +31,7 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.Shape;
 import java.awt.Stroke;
+import java.awt.image.BufferedImage;
 import java.util.Random;
 import net.runelite.api.NPC;
 import net.runelite.api.Perspective;
@@ -77,13 +78,13 @@ public final class SceneWorkloads
 	/**
 	 * Project tiles to screen polygons while the camera turns.
 	 */
-	public static Workload tilePolys(int tiles)
+	public static Workload tilePolys(int tiles, boolean gpu)
 	{
-		SimClient client = SimClient.create(1920, 1080, true);
+		SimClient client = SimClient.create(1920, 1080, gpu);
 		LocalPoint[] points = points(client.getTopLevelWorldView(), tiles, 1);
 		return step ->
 		{
-			client.orbit(step * CAMERA_STEP);
+			client.view(step, CAMERA_STEP);
 			long sum = 0;
 			for (LocalPoint p : points)
 			{
@@ -112,7 +113,7 @@ public final class SceneWorkloads
 		Stroke stroke = new BasicStroke(2);
 		return step ->
 		{
-			client.orbit(step * CAMERA_STEP);
+			client.view(step, CAMERA_STEP);
 			Graphics2D g = Canvas.graphics(client.canvas());
 			for (LocalPoint p : points)
 			{
@@ -130,15 +131,16 @@ public final class SceneWorkloads
 	/**
 	 * Compute the hover shape of {@code count} models.
 	 */
-	public static Workload clickboxes(int count, int faces)
+	public static Workload clickboxes(int count, int faces, boolean gpu)
 	{
-		SimClient client = SimClient.create(1920, 1080, true);
+		SimClient client = SimClient.create(1920, 1080, gpu);
 		WorldView wv = client.getTopLevelWorldView();
 		LocalPoint[] points = points(wv, count, 5);
 		SimModel model = SimModel.create(faces, 1);
 		return step ->
 		{
-			client.orbit(step * CAMERA_STEP);
+			client.view(step, CAMERA_STEP);
+			model.animate(step);
 			Shape[] shapes = new Shape[count];
 			for (int i = 0; i < count; i++)
 			{
@@ -158,9 +160,10 @@ public final class SceneWorkloads
 		ModelOutlineRenderer renderer = Reflect.construct(ModelOutlineRenderer.class, client);
 		return step ->
 		{
-			client.orbit(step * CAMERA_STEP);
+			client.view(step, CAMERA_STEP);
 			for (NPC npc : npcs)
 			{
+				((SimModel) npc.getModel()).animate(step);
 				renderer.drawOutline(npc, width, Color.CYAN, feather);
 			}
 			return client.canvas();
@@ -181,18 +184,63 @@ public final class SceneWorkloads
 		}
 		return step ->
 		{
-			int open = 0;
+			long open = 0;
 			for (WorldArea a : areas)
 			{
 				for (int d = 0; d < 9; d++)
 				{
-					if (a.canTravelInDirection(wv, d % 3 - 1, d / 3 - 1))
-					{
-						open++;
-					}
+					open = open * 31 + (a.canTravelInDirection(wv, d % 3 - 1, d / 3 - 1) ? 1 : 2);
 				}
 			}
 			return open;
+		};
+	}
+
+	/**
+	 * Check sight lines between pairs of areas.
+	 */
+	public static Workload lineOfSight(int count)
+	{
+		WorldView wv = SimClient.create(1, 1, true).getTopLevelWorldView();
+		WorldArea[] areas = new WorldArea[count + 1];
+		Random rnd = new Random(10);
+		for (int i = 0; i <= count; i++)
+		{
+			areas[i] = new WorldArea(3240 + rnd.nextInt(16), 3240 + rnd.nextInt(16), 1 + i % 3, 1 + i % 3, 0);
+		}
+		return step ->
+		{
+			long visible = 0;
+			for (int i = 0; i < count; i++)
+			{
+				visible = visible * 31 + (areas[i].hasLineOfSightTo(wv, areas[i + 1]) ? 1 : 2);
+			}
+			return visible;
+		};
+	}
+
+	/**
+	 * Find where text and images attached to tiles belong on screen.
+	 */
+	public static Workload labelPositions(int tiles, boolean gpu)
+	{
+		SimClient client = SimClient.create(1920, 1080, gpu);
+		LocalPoint[] points = points(client.getTopLevelWorldView(), tiles, 2);
+		BufferedImage icon = new BufferedImage(24, 18, BufferedImage.TYPE_INT_ARGB);
+		return step ->
+		{
+			client.view(step, CAMERA_STEP);
+			Graphics2D g = client.canvas().createGraphics();
+			StringBuilder out = new StringBuilder();
+			for (int i = 0; i < points.length; i++)
+			{
+				out.append(Perspective.getTileHeight(client, points[i], 0)).append(' ')
+					.append(Perspective.localToCanvas(client, points[i], 0, i)).append(' ')
+					.append(Perspective.getCanvasTextLocation(client, g, points[i], "Label " + i, i)).append(' ')
+					.append(Perspective.getCanvasImageLocation(client, points[i], icon, i)).append('\n');
+			}
+			g.dispose();
+			return out.toString();
 		};
 	}
 }

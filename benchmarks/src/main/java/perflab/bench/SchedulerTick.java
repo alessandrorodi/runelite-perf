@@ -44,7 +44,7 @@ public class SchedulerTick extends WorkloadState
 	@Setup
 	public void setup()
 	{
-		workload = EventWorkloads.schedulerTick(methods);
+		workload = EventWorkloads.schedulerTick(methods, 0);
 	}
 
 	@Benchmark

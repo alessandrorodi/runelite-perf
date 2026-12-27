@@ -23,36 +23,29 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package perflab.bench;
+package net.runelite.client.plugins.gpu;
 
-import java.util.concurrent.TimeUnit;
-import org.openjdk.jmh.annotations.Benchmark;
-import org.openjdk.jmh.annotations.BenchmarkMode;
-import org.openjdk.jmh.annotations.Mode;
-import org.openjdk.jmh.annotations.OutputTimeUnit;
-import org.openjdk.jmh.annotations.Param;
-import org.openjdk.jmh.annotations.Setup;
-import perflab.workload.InterfaceWorkloads;
+import java.nio.IntBuffer;
+import net.runelite.api.Model;
+import net.runelite.api.Projection;
 
-@BenchmarkMode(Mode.AverageTime)
-@OutputTimeUnit(TimeUnit.MICROSECONDS)
-public class StaticPanels extends WorkloadState
+/**
+ * Opens the package-private uploader to the lab.
+ */
+public final class LabUploader
 {
-	@Param({"1", "25"})
-	public int panels;
+	private final ModelUploader uploader = new ModelUploader();
+	private final GpuPlugin.RenderThread thread = new GpuPlugin.RenderThread();
 
-	@Param({"8"})
-	public int lines;
-
-	@Setup
-	public void setup()
+	public void temp(Model model, int orientation, int x, int y, int z, int[] camera, IntBuffer out)
 	{
-		workload = InterfaceWorkloads.staticPanels(panels, lines);
+		uploader.uploadTempModel(model, orientation, x, y, z, camera[0], camera[1], camera[2], out);
 	}
 
-	@Benchmark
-	public Object run() throws Throwable
+	public void sorted(Projection projection, Model model, int orientation, int x, int y, int z, int[] camera,
+		IntBuffer opaque, IntBuffer alpha, boolean prioritySort)
 	{
-		return next();
+		uploader.uploadSortedModel(thread, projection, model, orientation, x, y, z, camera[0], camera[1], camera[2],
+			opaque, alpha, prioritySort);
 	}
 }

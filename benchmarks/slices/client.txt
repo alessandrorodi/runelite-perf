@@ -1,0 +1,4 @@
+# The whole client, for code that cannot be cut out of it, such as plugin startup.
+# Also needs repo.runelite.net.
+include core
+everything

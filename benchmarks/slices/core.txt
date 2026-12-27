@@ -11,6 +11,7 @@ net.runelite.api.coords.LocalPoint
 net.runelite.api.events.BeforeRender
 net.runelite.api.events.ClientTick
 net.runelite.api.events.GameTick
+net.runelite.api.events.NpcSpawned
 net.runelite.client.callback.ClientThread
 net.runelite.client.callback.RenderCallbackManager
 net.runelite.client.eventbus.EventBus
@@ -19,6 +20,7 @@ net.runelite.client.task.Scheduler
 net.runelite.client.ui.overlay.OverlayUtil
 net.runelite.client.ui.overlay.components.LineComponent
 net.runelite.client.ui.overlay.components.PanelComponent
+net.runelite.client.ui.overlay.components.TextComponent
 net.runelite.client.ui.overlay.outline.ModelOutlineRenderer
 net.runelite.client.util.ColorUtil
 net.runelite.client.util.ImageUtil

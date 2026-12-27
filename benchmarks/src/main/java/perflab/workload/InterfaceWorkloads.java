@@ -26,17 +26,23 @@
 package perflab.workload;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import net.runelite.client.game.ItemVariationMapping;
+import net.runelite.client.ui.overlay.components.ComponentOrientation;
 import net.runelite.client.ui.overlay.components.LineComponent;
 import net.runelite.client.ui.overlay.components.PanelComponent;
+import net.runelite.client.ui.overlay.components.TextComponent;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.QuantityFormatter;
 import net.runelite.client.util.Text;
@@ -84,7 +90,7 @@ public final class InterfaceWorkloads
 
 	static void draw(BufferedImage image, List<PanelComponent> panels)
 	{
-		Graphics2D g = image.createGraphics();
+		Graphics2D g = Canvas.graphics(image);
 		g.setFont(FONT);
 		for (PanelComponent panel : panels)
 		{
@@ -94,15 +100,44 @@ public final class InterfaceWorkloads
 	}
 
 	/**
-	 * Render information panels whose content did not change since the last frame.
+	 * Change one line of text in each of the first {@code changes} panels, as timers and counters do.
 	 */
-	public static Workload staticPanels(int panels, int lines)
+	static void update(List<PanelComponent> panels, int step, int changes)
 	{
-		BufferedImage image = new BufferedImage(1920, 1080, BufferedImage.TYPE_INT_ARGB);
+		for (int i = 0; i < changes; i++)
+		{
+			PanelComponent panel = panels.get(i);
+			LineComponent line = (LineComponent) panel.getChildren().get(step % panel.getChildren().size());
+			line.setRight(Integer.toString(step * 7 + i));
+		}
+	}
+
+	/**
+	 * Render information panels the way OverlayRenderer does: antialiased, once per frame, onto the
+	 * premultiplied interface layer the GPU plugin clears each frame, or onto an opaque
+	 * software-rendered scene. {@code changes} panels got new text since the last frame.
+	 */
+	public static Workload overlayPanels(int panels, int lines, int changes, boolean gpu)
+	{
+		BufferedImage image = new BufferedImage(1920, 1080, gpu ? BufferedImage.TYPE_INT_ARGB_PRE : BufferedImage.TYPE_INT_RGB);
+		int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+		if (!gpu)
+		{
+			Random rnd = new Random(1);
+			for (int i = 0; i < pixels.length; i++)
+			{
+				pixels[i] = rnd.nextInt() & 0xffffff;
+			}
+		}
+		int[] background = pixels.clone();
 		List<PanelComponent> all = panels(panels, lines);
 		draw(image, all); // the first render only measures the children
+		// restore only the rows panels touch, to keep the copy small next to the drawing
+		int rows = Math.min(1080, 10 + (panels + 9) / 10 * 200) * 1920;
 		return step ->
 		{
+			System.arraycopy(background, 0, pixels, 0, rows);
+			update(all, step, changes);
 			draw(image, all);
 			return image;
 		};
@@ -125,10 +160,11 @@ public final class InterfaceWorkloads
 		}
 		return step ->
 		{
-			int hits = 0;
+			long hits = 0;
 			for (String s : raw)
 			{
 				String name = Text.standardize(s);
+				hits *= 31;
 				for (String p : patternList)
 				{
 					if (WildcardMatcher.matches(p, name))
@@ -145,7 +181,7 @@ public final class InterfaceWorkloads
 	public static Workload quantities(int count)
 	{
 		Random rnd = new Random(4);
-		int[] values = rnd.ints(count, 0, Integer.MAX_VALUE).map(v -> v >> v % 24).toArray();
+		int[] values = rnd.ints(count).map(v -> v >> (v & 0xffff) % 24).toArray();
 		return step ->
 		{
 			StringBuilder sb = new StringBuilder();
@@ -183,5 +219,97 @@ public final class InterfaceWorkloads
 		g.fillOval(size / 6, size / 6, size * 2 / 3, size * 2 / 3);
 		g.dispose();
 		return step -> ImageUtil.outlineImage(icon, Color.RED, true);
+	}
+
+	/**
+	 * Restyle one panel in every way a plugin can between frames.
+	 */
+	public static Workload panelStyles()
+	{
+		BufferedImage image = new BufferedImage(600, 400, BufferedImage.TYPE_INT_ARGB);
+		LineComponent line = LineComponent.builder().left("Left <col=ff0000>red").right("Right").build();
+		LineComponent other = LineComponent.builder().left("Second line").right("2").build();
+		TextComponent outlined = new TextComponent();
+		PanelComponent panel = new PanelComponent();
+		panel.getChildren().add(line);
+		panel.getChildren().add(other);
+		Color[] colors = {Color.WHITE, Color.RED, Color.GREEN};
+		return step ->
+		{
+			line.setLeft("Left <col=ff" + (10 + step % 80) + "00>text " + step % 7);
+			line.setLeftColor(colors[step % 3]);
+			line.setRightColor(colors[(step + 1) % 3]);
+			line.setRightFont(step % 2 == 0 ? null : FONT.deriveFont(24f));
+			panel.setPreferredSize(new Dimension(90 + step % 5 * 30, 0));
+			panel.setPreferredLocation(new Point(step % 11, step % 13));
+			panel.setBackgroundColor(new Color(step % 200, 40, 40, 120));
+			panel.setOrientation(step % 4 == 0 ? ComponentOrientation.HORIZONTAL : ComponentOrientation.VERTICAL);
+			panel.setGap(new Point(step % 3, step % 4));
+			Arrays.fill(((DataBufferInt) image.getRaster().getDataBuffer()).getData(), 0);
+			draw(image, Collections.singletonList(panel));
+			Graphics2D g = image.createGraphics();
+			g.setFont(FONT);
+			outlined.setText("Outlined " + step);
+			outlined.setOutline(step % 2 == 0);
+			outlined.setPosition(300, 100 + step % 50);
+			outlined.render(g);
+			g.dispose();
+			return image;
+		};
+	}
+
+	/**
+	 * The other text helpers, over names with markup, escapes and unusual characters.
+	 */
+	public static Workload textFunctions()
+	{
+		String[] in = {"", "Plain", "<col=ff0000>Red</col> name", "a<lt>b<gt>c", "<img=3>Iron\u00a0Man", "under_score name",
+			"A<br>B", "caf\u00e9 \u2603", "<u>x</u><str>y</str>", "a, b ,,c"};
+		return step ->
+		{
+			String s = in[step % in.length];
+			return String.join("|", Text.removeTags(s), Text.removeFormattingTags(s), Text.unescapeJagex(s), Text.escapeJagex(s),
+				Text.standardize(s), Text.toJagexName(s), Text.sanitize(s), Text.sanitizeMultilineText(s),
+				Text.fromCSV(s).toString(), Text.toCSV(Text.fromCSV(s)));
+		};
+	}
+
+	/**
+	 * Every image helper on one small translucent picture.
+	 */
+	public static Workload imageFunctions()
+	{
+		BufferedImage in = new BufferedImage(20, 14, BufferedImage.TYPE_INT_ARGB);
+		Random rnd = new Random(8);
+		for (int i = 0; i < 20 * 14; i++)
+		{
+			in.setRGB(i % 20, i / 20, i % 20 < 3 ? 0 : rnd.nextInt());
+		}
+		return step ->
+		{
+			switch (step % 10)
+			{
+				case 0:
+					return ImageUtil.resizeImage(in, 33, 21);
+				case 1:
+					return ImageUtil.resizeCanvas(in, 30, 10);
+				case 2:
+					return ImageUtil.flipImage(in, true, step % 4 < 2);
+				case 3:
+					return ImageUtil.recolorImage(in, new Color(step % 256, 20, 200));
+				case 4:
+					return ImageUtil.luminanceOffset(in, step % 90 - 40);
+				case 5:
+					return ImageUtil.luminanceScale(in, 0.7f);
+				case 6:
+					return ImageUtil.alphaOffset(in, -30);
+				case 7:
+					return ImageUtil.fillImage(in, Color.PINK);
+				case 8:
+					return ImageUtil.rotateImage(in, 0.4);
+				default:
+					return ImageUtil.outlineImage(in, Color.BLUE, false);
+			}
+		};
 	}
 }

@@ -31,6 +31,7 @@ import java.util.concurrent.ConcurrentMap;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.dynamic.loading.ClassLoadingStrategy;
 import net.bytebuddy.implementation.ExceptionMethod;
+import net.bytebuddy.implementation.StubMethod;
 import net.bytebuddy.matcher.ElementMatchers;
 
 /**
@@ -57,6 +58,31 @@ public final class Stubs
 		catch (ReflectiveOperationException e)
 		{
 			throw new IllegalStateException("cannot instantiate " + partial, e);
+		}
+	}
+
+	/**
+	 * A subclass of {@code base} whose {@code type} methods do nothing and return null or zero. For
+	 * code that only needs something to hold on to, such as plugin constructors.
+	 */
+	public static <T> T inert(Class<?> base, Class<T> type)
+	{
+		try
+		{
+			return type.cast(new ByteBuddy()
+				.subclass(base)
+				.implement(type)
+				.method(ElementMatchers.isAbstract())
+				.intercept(StubMethod.INSTANCE)
+				.make()
+				.load(Stubs.class.getClassLoader(), ClassLoadingStrategy.Default.INJECTION)
+				.getLoaded()
+				.getDeclaredConstructor()
+				.newInstance());
+		}
+		catch (ReflectiveOperationException e)
+		{
+			throw new IllegalStateException(e);
 		}
 	}
 

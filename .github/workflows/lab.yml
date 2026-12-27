@@ -47,6 +47,10 @@ jobs:
   smoke:
     needs: refs
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [ core, client ]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,8 +62,13 @@ jobs:
       - name: Check that outputs match and every benchmark runs
         working-directory: benchmarks
         run: |
-          ./lab compare --profile smoke --repo "$GITHUB_WORKSPACE" \
+          ./lab compare --slice ${{ matrix.slice }} --profile smoke --repo "$GITHUB_WORKSPACE" \
             --baseline '${{ needs.refs.outputs.baseline }}' --candidate '${{ needs.refs.outputs.candidate }}'
+      - name: Check that planted bugs are caught
+        working-directory: benchmarks
+        run: |
+          ./lab selftest --slice ${{ matrix.slice }} --repo "$GITHUB_WORKSPACE" \
+            --baseline "$(git merge-base origin/master origin/main)"
 
   compare:
     needs: [ refs, smoke ]
@@ -71,10 +80,13 @@ jobs:
       matrix:
         # Each shard times both refs on its own machine, so its ratios stand alone.
         include:
-          - { shard: events, only: 'bench\.(Event|Scheduler|ClientThread|RenderCallbacks)' }
-          - { shard: scene, only: 'bench\.(Tile|Clickboxes|ModelOutlines|Pathing)' }
-          - { shard: interface, only: 'bench\.(StaticPanels|NameMatching|Quantities|ItemLookups|IconOutline)' }
-          - { shard: frame, only: 'bench\.Frame' }
+          - { shard: events, slice: core, only: 'bench\.(Event|Scheduler|ClientThread|RenderCallbacks)' }
+          - { shard: scene, slice: core, only: 'bench\.(Tile|Clickboxes|ModelOutlines|Pathing)' }
+          - { shard: interface, slice: core, only: 'bench\.(OverlayPanels|NameMatching|Quantities|ItemLookups|IconOutline)' }
+          - { shard: frame, slice: core, only: 'bench\.Frame' }
+          - { shard: client, slice: client, only: 'bench\.(OverlayRendering|ConfigReads)' }
+          - { shard: upload, slice: client, only: 'bench\.ModelUpload' }
+          - { shard: startup, slice: client, only: 'cold\.' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,7 +98,7 @@ jobs:
       - name: Compare
         working-directory: benchmarks
         run: |
-          ./lab compare --repo "$GITHUB_WORKSPACE" --only '${{ matrix.only }}' --out "work/${{ matrix.shard }}" \
+          ./lab compare --slice ${{ matrix.slice }} --repo "$GITHUB_WORKSPACE" --only '${{ matrix.only }}' --out "work/${{ matrix.shard }}" \
             --baseline '${{ needs.refs.outputs.baseline }}' --candidate '${{ needs.refs.outputs.candidate }}'
           cat "work/${{ matrix.shard }}.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

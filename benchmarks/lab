@@ -5,11 +5,14 @@
   ./lab aa      --baseline <ref>          measure this machine's noise floor (ref against itself)
   ./lab verify  --baseline <ref> --candidate <ref>    check both refs produce identical outputs
   ./lab measure --baseline <ref>          record one ref, with no comparison
+  ./lab selftest --baseline <ref>         check that `verify` catches every bug in selftest/<slice>
 
 A ref is a commit, tag or branch of --repo (default: upstream RuneLite). Prefix a ref with a
 path or URL and '#' to take it from another repository: ../my-checkout#my-branch
 """
 import argparse
+import concurrent.futures
+import copy
 import datetime
 import hashlib
 import json
@@ -24,8 +27,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(HERE, "work")
+SELFTEST = os.path.join(HERE, "selftest")
 UPSTREAM = "https://github.com/runelite/runelite.git"
-SOURCE_ROOTS = ["runelite-client/src/main/java", "runelite-api/src/main/java"]
+SOURCE_ROOTS = ["runelite-client/src/main/java", "runelite-api/src/main/java", "runelite-jshell/src/main/java"]
 RESOURCE_ROOT = "runelite-client/src/main/resources"
 
 # rounds: independent JVMs per variant. Iterations are per JVM, in seconds.
@@ -34,8 +38,12 @@ PROFILES = {
     "standard": dict(rounds=5, wi=5, w=0.5, i=5, r=0.5),
     "full": dict(rounds=10, wi=5, w=1, i=5, r=1),
 }
+# Classes in perflab.cold time a first call, so they get no warmup and several JVMs per round.
+COLD_FORKS = {"smoke": 1, "standard": 2, "full": 5}
 # Fixed heap and collector, so neither adapts differently between variants.
 JVM_ARGS = ["-Xms1g", "-Xmx1g", "-XX:+UseG1GC", "-Djava.awt.headless=true"]
+# The client leaves threads running, and JMH would wait 30 seconds for them after every JVM.
+EXIT_ARGS = ["-Djmh.shutdownTimeout=1", "-Djmh.shutdownTimeout.step=1"]
 # A difference below this is never called a change, however tight its interval.
 MIN_EFFECT = 0.03
 # Two-sided 95% critical values of Student's t for 1 to 20 degrees of freedom.
@@ -81,8 +89,11 @@ class Variant:
         run(["git", "-C", self.git, "fetch", "-q", "--no-tags", "--depth", "1", self.repo, self.ref])
         return out(["git", "-C", self.git, "rev-parse", "FETCH_HEAD"])
 
-    def build(self, slice_name):
+    def build(self, slice_name, patch=None):
         self.dir = os.path.join(WORK, "variants", self.sha[:16] + "-" + harness_hash(slice_name))
+        if patch:
+            with open(patch, "rb") as fh:
+                self.dir += "-" + hashlib.sha256(fh.read()).hexdigest()[:12]
         lib = os.path.join(self.dir, "out", "lib")
         if os.path.exists(os.path.join(self.dir, "ok")):
             return
@@ -96,24 +107,30 @@ class Variant:
             sys.exit("git archive failed for " + self.sha)
         count = extract_slice(tree, os.path.join(self.dir, "src"), slice_name)
         shutil.rmtree(tree)
+        if patch:
+            run(["patch", "-s", "-p1", "-d", os.path.join(self.dir, "src", "java"), "-i", patch])
         print(f"building {self.sha[:9]} ({count} classes)", flush=True)
         run([os.path.join(HERE, "gradlew"), "-q", "-p", HERE, "--project-cache-dir", os.path.join(self.dir, "gradle"),
              "-PvariantSrc=" + os.path.join(self.dir, "src"), "-PvariantOut=" + os.path.join(self.dir, "out"),
-             "installVariant"], stdout=sys.stderr)
+             "-Pslice=" + slice_name, "installVariant"], stdout=sys.stderr)
         assert os.path.isdir(lib)
         open(os.path.join(self.dir, "ok"), "w").close()
 
     def java(self, args, main, *rest):
         lib = os.path.join(self.dir, "out", "lib")
         cp = os.pathsep.join(os.path.join(lib, f) for f in sorted(os.listdir(lib)))
-        return [args.java, *JVM_ARGS, "-cp", cp, main, *rest]
+        # RuneLite resolves its settings folder from user.home. Point it away from a real one.
+        home = os.path.join(WORK, "home")
+        os.makedirs(home, exist_ok=True)
+        return [args.java, *JVM_ARGS, *EXIT_ARGS, "-Duser.home=" + home, "-cp", cp, main, *rest]
 
 
 def harness_hash(slice_name):
-    h = hashlib.sha256()
-    files = [os.path.join(HERE, "build.gradle.kts"), os.path.join(HERE, "slices", slice_name + ".txt")]
-    for d, _, names in os.walk(os.path.join(HERE, "src")):
-        files += [os.path.join(d, n) for n in names]
+    h = hashlib.sha256(slice_name.encode())
+    files = [os.path.join(HERE, "build.gradle.kts")]
+    for part in ("src", "slices"):
+        for d, _, names in os.walk(os.path.join(HERE, part)):
+            files += [os.path.join(d, n) for n in names]
     for f in sorted(files):
         h.update(os.path.relpath(f, HERE).encode())
         with open(f, "rb") as fh:
@@ -139,13 +156,24 @@ def extract_slice(tree, dest, slice_name):
                     packages.setdefault(cls.rpartition(".")[0], {})[n[:-5]] = cls
 
     roots, resources = [], []
-    with open(os.path.join(HERE, "slices", slice_name + ".txt")) as fh:
-        for line in fh:
-            line = line.split("#")[0].strip()
-            if line.startswith("resource "):
-                resources.append(line.split()[1])
-            elif line:
-                roots.append(line)
+    whole = False
+    pending = [slice_name]
+    while pending:
+        with open(os.path.join(HERE, "slices", pending.pop() + ".txt")) as fh:
+            for line in fh:
+                line = line.split("#")[0].strip()
+                if line == "everything":
+                    whole = True
+                elif line.startswith("include "):
+                    pending.append(line.split()[1])
+                elif line.startswith("resource "):
+                    resources.append(line.split()[1])
+                elif line:
+                    roots.append(line)
+    if whole:
+        roots = list(index)
+        shutil.copytree(os.path.join(tree, RESOURCE_ROOT), os.path.join(dest, "resources"), dirs_exist_ok=True)
+        resources = []
     missing = [r for r in roots if r not in index]
     if missing:
         sys.exit("classes missing from this ref: " + ", ".join(missing))
@@ -186,9 +214,21 @@ def extract_slice(tree, dest, slice_name):
 
 def jmh(variant, args, result):
     p = PROFILES[args.profile]
-    cmd = variant.java(args, "org.openjdk.jmh.Main", args.only or ".*", "-f", "1",
-                       "-wi", str(p["wi"]), "-w", f"{int(p['w'] * 1000)}ms",
-                       "-i", str(p["i"]), "-r", f"{int(p['r'] * 1000)}ms",
+    warm = ["-e", r"\.cold\.", "-f", "1", "-wi", str(p["wi"]), "-w", f"{int(p['w'] * 1000)}ms",
+            "-i", str(p["i"]), "-r", f"{int(p['r'] * 1000)}ms"]
+    cold = ["-e", r"\.bench\.", "-f", str(COLD_FORKS[args.profile]), "-wi", "0", "-i", "1"]
+    listed = out(variant.java(args, "org.openjdk.jmh.Main", "-l", args.only or ".*"), env=clean_env()).splitlines()
+    entries = []
+    for name, options in (("bench", warm), ("cold", cold)):
+        if any(f".{name}." in line for line in listed):
+            entries += run_jmh(variant, args, options, result.replace(".json", f"-{name}.json"))
+    if not entries:
+        sys.exit("no benchmark matches --only")
+    return entries
+
+
+def run_jmh(variant, args, options, result):
+    cmd = variant.java(args, "org.openjdk.jmh.Main", args.only or ".*", *options,
                        "-prof", "gc", "-foe", "true", "-rf", "json", "-rff", result)
     for param in args.param or []:
         cmd += ["-p", param]
@@ -386,6 +426,32 @@ def verify(args):
         sys.exit(1)
 
 
+def selftest(args):
+    """Plant each of the slice's bugs in turn. A check that cannot see one proves nothing about it."""
+    folder = os.path.join(SELFTEST, args.slice)
+    patches = sorted(f for f in os.listdir(folder) if f.endswith(".patch"))
+    clean = Variant(args.baseline, args.repo)
+    clean.build(args.slice)
+    expected = digests(args, clean)
+    if digests(args, clean) != expected:
+        sys.exit("the same ref gave two different outputs, so the workloads are not deterministic")
+
+    def check(name):
+        planted = copy.copy(clean)
+        planted.build(args.slice, os.path.join(folder, name))
+        actual = digests(args, planted)
+        return [k for k in expected if actual.get(k) != expected[k]]
+
+    with concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+        found = dict(zip(patches, pool.map(check, patches)))
+    for name, caught in found.items():
+        print(f"{'caught' if caught else 'MISSED'} {name[:-6]}" + (": " + ", ".join(caught) if caught else ""))
+    missed = [n for n, caught in found.items() if not caught]
+    print(f"{len(found) - len(missed)} of {len(found)} planted bugs caught")
+    if missed:
+        sys.exit(1)
+
+
 def find_java():
     # RuneLite targets Java 11, so prefer it when it is installed.
     home = os.environ.get("LAB_JAVA_HOME") or next(
@@ -396,7 +462,7 @@ def find_java():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["compare", "aa", "verify", "measure"])
+    p.add_argument("command", choices=["compare", "aa", "verify", "measure", "selftest"])
     p.add_argument("--baseline", required=True)
     p.add_argument("--candidate")
     p.add_argument("--repo", default=UPSTREAM)
@@ -411,7 +477,12 @@ def main():
     args = p.parse_args()
     if args.command in ("compare", "verify") and not args.candidate:
         p.error("--candidate is required")
-    verify(args) if args.command == "verify" else bench(args, args.command)
+    if args.command == "verify":
+        verify(args)
+    elif args.command == "selftest":
+        selftest(args)
+    else:
+        bench(args, args.command)
 
 
 if __name__ == "__main__":

@@ -34,6 +34,11 @@ import net.runelite.api.Model;
  */
 public abstract class SimModel implements Model
 {
+	protected static final int POSES = 4;
+
+	private final float[][][] poses = new float[POSES][][];
+	private final AABB[] boxes = new AABB[POSES];
+	private int id;
 	private float[] vx;
 	private float[] vy;
 	private float[] vz;
@@ -46,9 +51,20 @@ public abstract class SimModel implements Model
 
 	public static SimModel create(int faces, long seed)
 	{
-		SimModel m = Stubs.create(SimModel.class);
-		m.generate(faces, new Random(seed));
+		return create(SimModel.class, faces, seed);
+	}
+
+	protected static <T extends SimModel> T create(Class<T> type, int faces, long seed)
+	{
+		T m = Stubs.create(type);
+		((SimModel) m).id = (int) seed;
+		((SimModel) m).generate(faces, new Random(seed));
 		return m;
+	}
+
+	public int id()
+	{
+		return id;
 	}
 
 	private void generate(int targetFaces, Random rnd)
@@ -90,7 +106,32 @@ public abstract class SimModel implements Model
 				f = face(f, b, c, d, rnd);
 			}
 		}
-		aabb = new Box(vx, vy, vz);
+		float[][] rest = {vx.clone(), vy.clone(), vz.clone()};
+		for (int p = 0; p < POSES; p++)
+		{
+			poses[p] = new float[3][vertices];
+			for (int v = 0; v < vertices; v++)
+			{
+				poses[p][0][v] = rest[0][v] + (v + p) % 3 * p;
+				poses[p][1][v] = rest[1][v] - (v + p) % 5 * p;
+				poses[p][2][v] = rest[2][v] + (v + p) % 4 * p;
+			}
+			boxes[p] = new Box(poses[p]);
+		}
+		animate(0);
+	}
+
+	/**
+	 * Move to another pose by overwriting the vertex arrays, as the client does with its own.
+	 * The model and its arrays keep their identity, which is what catches a cache keyed on them.
+	 */
+	public void animate(int step)
+	{
+		int p = step & POSES - 1;
+		System.arraycopy(poses[p][0], 0, vx, 0, vx.length);
+		System.arraycopy(poses[p][1], 0, vy, 0, vy.length);
+		System.arraycopy(poses[p][2], 0, vz, 0, vz.length);
+		aabb = boxes[p];
 	}
 
 	private int face(int f, int a, int b, int c, Random rnd)

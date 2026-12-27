@@ -29,7 +29,7 @@ A run covers dozens of benchmarks, so expect an occasional false verdict at 95%.
 ## Limits
 
 - Workloads are generated. They cover realistic shapes and sizes, but nobody has yet shown how closely they match a live session.
-- Drawing uses Java's software renderer, as RuneLite's overlays do. There are no GPU measurements yet, and software OpenGL timings will not be presented as GPU performance.
+- Drawing uses Java's software renderer, as RuneLite's overlays do. There are no GPU measurements yet, and software OpenGL timings will not be presented as GPU performance. `ModelUpload` writes to ordinary memory, while the client writes to memory mapped by the graphics driver, which can behave differently.
 - The `Frame` benchmarks combine several operations to compare their weight. They leave out game logic, scene upload and GPU time, so they are not frame times.
 - Measurements use a fixed 1 GB heap and G1, not the settings RuneLite's launcher passes.
 
@@ -42,5 +42,9 @@ A run covers dozens of benchmarks, so expect an occasional false verdict at 95%.
 | Plugin events, broken handlers, plugin toggling | `EventPost`, `EventToggle`, `EventRegisterAll`, `SchedulerTick`, `ClientThreadDrain` |
 | Entity visibility checks | `RenderCallbacks` |
 | Tiles, hover shapes, outlines, collision | `TilePolys`, `TileOverlay`, `Clickboxes`, `ModelOutlines`, `Pathing` |
-| Panels, names, numbers, items, icons | `StaticPanels`, `NameMatching`, `Quantities`, `ItemLookups`, `IconOutline` |
-| Plugin startup, overlay renderer, GPU upload, scene loading, configuration changes, projectiles | Not covered yet |
+| Panels, names, numbers, items, icons | `OverlayPanels`, `NameMatching`, `Quantities`, `ItemLookups`, `IconOutline` |
+| Overlays through the real renderer, including broken ones | `OverlayRendering` (client slice) |
+| Reading settings, also while they change and from three threads | `ConfigReads`, `ConfigReadsThreaded` (client slice) |
+| Filling GPU vertex buffers with moving models | `ModelUpload` (client slice) |
+| Plugin loading in a fresh JVM, with 0, 50 and 120 extra plugins | `StartupCorePlugins`, `StartupTotal` (client slice) |
+| Scene loading, projectiles, plugin `startUp` methods | Not covered yet |

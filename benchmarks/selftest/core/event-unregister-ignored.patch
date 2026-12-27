@@ -1,0 +1,11 @@
+--- a/net/runelite/client/eventbus/EventBus.java
++++ b/net/runelite/client/eventbus/EventBus.java
+@@ -204,7 +204,7 @@
+ 
+ 		subscribers = ImmutableMultimap.copyOf(Iterables.filter(
+ 			subscribers.entries(),
+-			e -> sub != e.getValue()
++			e -> e.getValue() != null
+ 		));
+ 	}
+ 

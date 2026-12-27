@@ -33,9 +33,13 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.BooleanSupplier;
 import net.runelite.api.Client;
 import net.runelite.api.Renderable;
+import net.runelite.api.Scene;
+import net.runelite.api.Tile;
+import net.runelite.api.TileObject;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.NpcSpawned;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.callback.RenderCallback;
 import net.runelite.client.callback.RenderCallbackManager;
@@ -46,6 +50,7 @@ import net.runelite.client.task.Scheduler;
 import perflab.sim.Reflect;
 import perflab.sim.SimClient;
 import perflab.sim.SimModel;
+import perflab.sim.Stubs;
 
 public final class EventWorkloads
 {
@@ -255,7 +260,7 @@ public final class EventWorkloads
 
 	public static class Scheduled
 	{
-		private final Counter counter;
+		protected final Counter counter;
 
 		public Scheduled(Counter counter)
 		{
@@ -269,10 +274,28 @@ public final class EventWorkloads
 		}
 	}
 
+	public static class Due extends Scheduled
+	{
+		private final int id;
+
+		public Due(Counter counter, int id)
+		{
+			super(counter);
+			this.id = id;
+		}
+
+		// A negative period has always elapsed, whatever the clock's resolution.
+		@Schedule(period = -1, unit = ChronoUnit.DAYS)
+		public void always()
+		{
+			super.counter.mix(id);
+		}
+	}
+
 	/**
-	 * A scheduler tick on which nothing is due, which is what almost every tick is.
+	 * A scheduler tick on which {@code due} methods run. On almost every real tick none do.
 	 */
-	public static Workload schedulerTick(int methods)
+	public static Workload schedulerTick(int methods, int due)
 	{
 		Counter counter = new Counter();
 		Scheduler scheduler = Reflect.construct(Scheduler.class, (ScheduledExecutorService) null);
@@ -280,6 +303,13 @@ public final class EventWorkloads
 		{
 			scheduler.register(new Scheduled(counter));
 		}
+		for (int i = 0; i < due; i++)
+		{
+			scheduler.register(new Due(counter, i));
+		}
+		Due removed = new Due(counter, -7);
+		scheduler.register(removed);
+		scheduler.unregister(removed);
 		return step ->
 		{
 			scheduler.tick();
@@ -295,23 +325,48 @@ public final class EventWorkloads
 		Client client = SimClient.create(1, 1, false);
 		ClientThread thread = new ClientThread();
 		Reflect.set(thread, "client", client);
-		long[] done = new long[1];
+		Counter counter = new Counter();
 		return step ->
 		{
 			for (int i = 0; i < tasks; i++)
 			{
+				int id = i;
 				int[] left = {i % 4 == 0 ? 2 : 1};
 				thread.invokeLater((BooleanSupplier) () ->
 				{
-					done[0]++;
+					counter.mix(id);
 					return --left[0] == 0;
 				});
 			}
 			DRAIN.invokeExact(thread);
 			DRAIN.invokeExact(thread);
-			long result = done[0];
-			done[0] = 0;
-			return result;
+			return counter.value;
+		};
+	}
+
+	/**
+	 * The client thread entry points the queue benchmark leaves out: immediate and end-of-tick
+	 * tasks, and a task that throws.
+	 */
+	public static Workload clientThreadPaths()
+	{
+		ClientThread thread = new ClientThread();
+		Reflect.set(thread, "client", SimClient.create(1, 1, false));
+		MethodHandle tickEnd = Reflect.method(ClientThread.class, "invokeTickEnd");
+		Counter counter = new Counter();
+		return step ->
+		{
+			thread.invokeAtTickEnd(() -> counter.mix(1));
+			thread.invokeLater(() -> counter.mix(2));
+			thread.invoke(() -> counter.mix(3));
+			thread.invokeLater((Runnable) () ->
+			{
+				throw new IllegalStateException("simulated task bug");
+			});
+			thread.invokeLater(() -> counter.mix(4));
+			DRAIN.invokeExact(thread);
+			tickEnd.invokeExact(thread);
+			return counter.value;
 		};
 	}
 
@@ -332,38 +387,140 @@ public final class EventWorkloads
 		}
 		return step ->
 		{
-			int drawn = 0;
+			long drawn = 0;
 			for (Renderable r : renderables)
 			{
-				if (manager.addEntity(r, false))
-				{
-					drawn++;
-				}
+				drawn = drawn * 31 + (manager.addEntity(r, false) ? 1 : 2);
 			}
 			return drawn;
 		};
 	}
 
-	private static RenderCallback callback(int kind)
+	/**
+	 * Callbacks for tiles and objects, and removal of a callback.
+	 */
+	public static Workload sceneCallbacks()
 	{
-		if (kind % 2 == 0)
-		{
-			return new RenderCallback()
-			{
-				@Override
-				public boolean addEntity(Renderable renderable, boolean ui)
-				{
-					return renderable != null;
-				}
-			};
-		}
-		return new RenderCallback()
+		RenderCallbackManager manager = new RenderCallbackManager();
+		Scene scene = Stubs.inert(Object.class, Scene.class);
+		Tile[] tiles = {Stubs.inert(Object.class, Tile.class), Stubs.inert(Object.class, Tile.class)};
+		TileObject[] objects = {Stubs.inert(Object.class, TileObject.class), Stubs.inert(Object.class, TileObject.class)};
+		RenderCallback hideFirst = new RenderCallback()
 		{
 			@Override
-			public boolean addEntity(Renderable renderable, boolean ui)
+			public boolean drawTile(Scene s, Tile tile)
 			{
-				return !ui;
+				return s != scene || tile != tiles[0];
 			}
+
+			@Override
+			public boolean drawObject(Scene s, TileObject object)
+			{
+				return s != scene || object != objects[0];
+			}
+		};
+		manager.register(callback(0));
+		return step ->
+		{
+			StringBuilder out = new StringBuilder();
+			for (int pass = 0; pass < 3; pass++)
+			{
+				if (pass == 1)
+				{
+					manager.register(hideFirst);
+				}
+				if (pass == 2)
+				{
+					manager.unregister(hideFirst);
+				}
+				for (int i = 0; i < 2; i++)
+				{
+					out.append(manager.drawTile(scene, tiles[i])).append(manager.drawObject(scene, objects[i]));
+				}
+			}
+			return out.toString();
+		};
+	}
+
+	private static RenderCallback callback(int kind)
+	{
+		// two classes, so the call site is not monomorphic
+		return kind % 2 == 0 ? new HideMultiples(kind + 5) : new HideRemainder(kind + 6);
+	}
+
+	private static final class HideMultiples implements RenderCallback
+	{
+		private final int divisor;
+
+		private HideMultiples(int divisor)
+		{
+			this.divisor = divisor;
+		}
+
+		@Override
+		public boolean addEntity(Renderable renderable, boolean ui)
+		{
+			return ((SimModel) renderable).id() % divisor != 0;
+		}
+	}
+
+	private static final class HideRemainder implements RenderCallback
+	{
+		private final int divisor;
+
+		private HideRemainder(int divisor)
+		{
+			this.divisor = divisor;
+		}
+
+		@Override
+		public boolean addEntity(Renderable renderable, boolean ui)
+		{
+			return ui || ((SimModel) renderable).id() % divisor != 1;
+		}
+	}
+
+	public static class PluginChild extends PluginA
+	{
+		public PluginChild(Counter counter)
+		{
+			super(counter);
+		}
+
+		@Subscribe(priority = 5)
+		public void onNpcSpawned(NpcSpawned e)
+		{
+			counter.mix(50);
+		}
+	}
+
+	/**
+	 * Everything the bus offers besides posting to annotated methods: function subscribers with
+	 * priorities, inherited handlers, both kinds of removal, and events nobody handles.
+	 */
+	public static Workload lifecycle()
+	{
+		Counter counter = new Counter();
+		EventBus bus = strictBus();
+		bus.register(new PluginB(counter));
+		PluginChild child = new PluginChild(counter);
+		NpcSpawned spawned = new NpcSpawned(null);
+		return step ->
+		{
+			EventBus.Subscriber low = bus.register(ClientTick.class, e -> counter.mix(11), -9);
+			EventBus.Subscriber high = bus.register(ClientTick.class, e -> counter.mix(12), 9);
+			bus.register(child);
+			bus.post(new ClientTick());
+			bus.post(spawned);
+			bus.unregister(high);
+			bus.post(new ClientTick());
+			bus.unregister(child);
+			bus.post(spawned);
+			bus.post(new ClientTick());
+			bus.unregister(low);
+			bus.post(new ClientTick());
+			bus.post(new GameTick());
+			return counter.value;
 		};
 	}
 }

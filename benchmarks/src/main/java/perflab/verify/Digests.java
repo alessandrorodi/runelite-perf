@@ -32,6 +32,7 @@ import java.awt.geom.PathIterator;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.LinkedHashMap;
@@ -54,32 +55,68 @@ public final class Digests
 	{
 	}
 
-	public static void main(String[] args) throws Throwable
+	public static void main(String[] args)
+	{
+		try
+		{
+			printAll();
+			System.out.flush();
+			System.exit(0); // the client's executors would keep the JVM alive
+		}
+		catch (Throwable t)
+		{
+			t.printStackTrace();
+			System.exit(1);
+		}
+	}
+
+	private static void printAll() throws Throwable
 	{
 		Map<String, Workload> all = new LinkedHashMap<>();
 		all.put("event-post", EventWorkloads.post(50, 0));
 		all.put("event-post-throwing", EventWorkloads.post(50, 5));
 		all.put("event-toggle", EventWorkloads.toggle(50));
 		all.put("event-register-all", EventWorkloads.registerAll(50));
-		all.put("scheduler-tick", EventWorkloads.schedulerTick(20));
+		all.put("event-lifecycle", EventWorkloads.lifecycle());
+		all.put("scheduler", EventWorkloads.schedulerTick(20, 5));
 		all.put("client-thread", EventWorkloads.clientThread(101));
+		all.put("client-thread-paths", EventWorkloads.clientThreadPaths());
 		all.put("render-callbacks", EventWorkloads.renderCallbacks(4, 100));
-		all.put("tile-polys", SceneWorkloads.tilePolys(500));
+		all.put("scene-callbacks", EventWorkloads.sceneCallbacks());
 		all.put("tile-overlay", SceneWorkloads.tileOverlay(100));
-		all.put("clickboxes-small", SceneWorkloads.clickboxes(20, 200));
-		all.put("clickboxes-large", SceneWorkloads.clickboxes(4, 3000));
+		all.put("pathing", SceneWorkloads.pathing(200));
+		all.put("line-of-sight", SceneWorkloads.lineOfSight(200));
 		all.put("outlines-direct", SceneWorkloads.outlines(20, 600, 2, 0));
 		all.put("outlines-feathered", SceneWorkloads.outlines(20, 600, 6, 4));
 		all.put("outlines-wide", SceneWorkloads.outlines(5, 600, 20, 0));
-		all.put("pathing", SceneWorkloads.pathing(200));
-		all.put("static-panels", InterfaceWorkloads.staticPanels(20, 8));
+		for (boolean gpu : new boolean[]{true, false})
+		{
+			String mode = gpu ? "gpu" : "cpu";
+			all.put("panels-" + mode, InterfaceWorkloads.overlayPanels(20, 8, 6, gpu));
+			all.put("tile-polys-" + mode, SceneWorkloads.tilePolys(500, gpu));
+			all.put("labels-" + mode, SceneWorkloads.labelPositions(100, gpu));
+			all.put("clickboxes-small-" + mode, SceneWorkloads.clickboxes(20, 200, gpu));
+			all.put("clickboxes-large-" + mode, SceneWorkloads.clickboxes(4, 3000, gpu));
+		}
+		all.put("panel-styles", InterfaceWorkloads.panelStyles());
 		all.put("name-matching", InterfaceWorkloads.nameMatching(100, 20));
+		all.put("text-functions", InterfaceWorkloads.textFunctions());
 		all.put("quantities", InterfaceWorkloads.quantities(2000));
 		all.put("item-lookups", InterfaceWorkloads.itemLookups(20000));
 		all.put("icon-outline", InterfaceWorkloads.iconOutline(36));
+		all.put("image-functions", InterfaceWorkloads.imageFunctions());
 		for (String scenario : new String[]{"idle", "crowd", "overlays", "camera"})
 		{
 			all.put("frame-" + scenario, FrameWorkloads.frame(scenario, 0));
+		}
+		try
+		{
+			Class<?> client = Class.forName("perflab.workload.ClientWorkloads");
+			client.getMethod("addTo", Map.class).invoke(null, all);
+		}
+		catch (ClassNotFoundException e)
+		{
+			// this slice does not include the full client
 		}
 		for (Map.Entry<String, Workload> e : all.entrySet())
 		{
@@ -131,6 +168,15 @@ public final class Digests
 					bytes.putInt(it.currentSegment(c)).putDouble(c[0]).putDouble(c[1]);
 					digest.update(bytes.array());
 				}
+			}
+		}
+		else if (value instanceof IntBuffer[])
+		{
+			for (IntBuffer buffer : (IntBuffer[]) value)
+			{
+				ByteBuffer bytes = ByteBuffer.allocate(buffer.position() * 4 + 4);
+				bytes.putInt(buffer.position()).asIntBuffer().put((IntBuffer) buffer.duplicate().flip());
+				digest.update(bytes.array());
 			}
 		}
 		else

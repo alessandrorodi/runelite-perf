@@ -44,7 +44,7 @@ public class TilePolys extends WorkloadState
 	@Setup
 	public void setup()
 	{
-		workload = SceneWorkloads.tilePolys(tiles);
+		workload = SceneWorkloads.tilePolys(tiles, true);
 	}
 
 	@Benchmark

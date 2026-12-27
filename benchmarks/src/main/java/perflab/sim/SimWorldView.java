@@ -29,7 +29,9 @@ import java.util.Random;
 import net.runelite.api.CollisionData;
 import net.runelite.api.CollisionDataFlag;
 import net.runelite.api.Constants;
+import net.runelite.api.Point;
 import net.runelite.api.Scene;
+import net.runelite.api.Tile;
 import net.runelite.api.WorldView;
 
 /**
@@ -66,6 +68,8 @@ public abstract class SimWorldView implements WorldView
 			{
 				flags[rnd.nextInt(SIZE)][rnd.nextInt(SIZE)] |= CollisionDataFlag.BLOCK_MOVEMENT_FULL
 					| CollisionDataFlag.BLOCK_LINE_OF_SIGHT_FULL;
+				flags[rnd.nextInt(SIZE)][rnd.nextInt(SIZE)] |= CollisionDataFlag.BLOCK_MOVEMENT_EAST
+					| CollisionDataFlag.BLOCK_LINE_OF_SIGHT_EAST;
 			}
 			wv.collision[z] = () -> flags;
 		}
@@ -160,11 +164,48 @@ public abstract class SimWorldView implements WorldView
 	public abstract static class SimScene implements Scene
 	{
 		private byte[][][] extendedSettings;
+		private Tile[][][] tiles;
+
+		@Override
+		public Tile[][][] getTiles()
+		{
+			if (tiles == null)
+			{
+				tiles = new Tile[Constants.MAX_Z][SIZE][SIZE];
+				for (int x = 0; x < SIZE; x++)
+				{
+					for (int y = 0; y < SIZE; y++)
+					{
+						SimTile tile = Stubs.create(SimTile.class);
+						tile.location = new Point(x, y);
+						tiles[0][x][y] = tile;
+					}
+				}
+			}
+			return tiles;
+		}
 
 		@Override
 		public byte[][][] getExtendedTileSettings()
 		{
 			return extendedSettings;
+		}
+	}
+
+	public abstract static class SimTile implements Tile
+	{
+		private Point location;
+
+		@Override
+		public int getPlane()
+		{
+			return 0;
+		}
+
+		@Override
+		public Point getSceneLocation()
+		{
+			return location;
 		}
 	}
 }

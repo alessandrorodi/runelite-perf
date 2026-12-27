@@ -25,12 +25,15 @@
  */
 package perflab.sim;
 
+import java.awt.Dimension;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.api.MainBufferProvider;
 import net.runelite.api.WorldView;
+import net.runelite.api.widgets.Widget;
 
 /**
  * Camera, viewport and canvas state. Nothing here starts, loads or talks to a game client.
@@ -45,6 +48,7 @@ public abstract class SimClient implements Client
 	private int cameraY;
 	private int cameraZ;
 	private int pitch;
+	private int scale;
 	private int yaw;
 	private boolean gpu;
 	private SimWorldView worldView;
@@ -60,17 +64,21 @@ public abstract class SimClient implements Client
 		c.buffer = Stubs.create(Buffer.class);
 		c.buffer.image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 		c.buffer.pixels = ((DataBufferInt) c.buffer.image.getRaster().getDataBuffer()).getData();
-		c.orbit(0);
+		c.view(0, 0);
 		return c;
 	}
 
 	/**
-	 * Point the camera at the middle of the scene from the given yaw, in 1/16384ths of a turn.
+	 * Point the camera at the middle of the scene. Yaw advances by {@code turn} 1/16384ths of a
+	 * circle per step. Pitch and zoom repeat every 16 steps, so that any run of iterations sees
+	 * the same mix of views.
 	 */
-	public void orbit(int yaw)
+	public void view(int step, int turn)
 	{
-		this.yaw = yaw & 0x3fff;
-		this.pitch = 3000;
+		double phase = 2 * Math.PI * (step & 15) / 16;
+		this.yaw = step * turn & 0x3fff;
+		this.pitch = (int) (3000 + 700 * Math.sin(phase));
+		this.scale = (int) (700 + 200 * Math.cos(phase));
 		double back = 2200 * Math.cos(pitch * UNIT14);
 		cameraX = (int) (52 * 128 + back * Math.sin(this.yaw * UNIT14));
 		cameraY = (int) (52 * 128 - back * Math.cos(this.yaw * UNIT14));
@@ -86,6 +94,66 @@ public abstract class SimClient implements Client
 	public boolean isClientThread()
 	{
 		return true;
+	}
+
+	@Override
+	public String getLauncherDisplayName()
+	{
+		return null;
+	}
+
+	@Override
+	public GameState getGameState()
+	{
+		return GameState.LOGGED_IN;
+	}
+
+	@Override
+	public boolean isResized()
+	{
+		return true;
+	}
+
+	@Override
+	public boolean isMenuOpen()
+	{
+		return false;
+	}
+
+	@Override
+	public boolean isWidgetSelected()
+	{
+		return false;
+	}
+
+	@Override
+	public int getTopLevelInterfaceId()
+	{
+		return 0;
+	}
+
+	@Override
+	public Widget getWidget(int componentId)
+	{
+		return null;
+	}
+
+	@Override
+	public int getCanvasWidth()
+	{
+		return width;
+	}
+
+	@Override
+	public int getCanvasHeight()
+	{
+		return height;
+	}
+
+	@Override
+	public Dimension getRealDimensions()
+	{
+		return new Dimension(width, height);
 	}
 
 	@Override
@@ -169,31 +237,31 @@ public abstract class SimClient implements Client
 	@Override
 	public int getScale()
 	{
-		return 700;
+		return scale;
 	}
 
 	@Override
 	public int getViewportWidth()
 	{
-		return width;
+		return width - 90;
 	}
 
 	@Override
 	public int getViewportHeight()
 	{
-		return height;
+		return height - 60;
 	}
 
 	@Override
 	public int getViewportXOffset()
 	{
-		return 0;
+		return 7;
 	}
 
 	@Override
 	public int getViewportYOffset()
 	{
-		return 0;
+		return 23;
 	}
 
 	@Override

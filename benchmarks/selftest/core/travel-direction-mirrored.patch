@@ -1,0 +1,13 @@
+--- a/net/runelite/api/coords/WorldArea.java
++++ b/net/runelite/api/coords/WorldArea.java
+@@ -261,8 +261,8 @@
+ 	public boolean canTravelInDirection(WorldView wv, int dx, int dy,
+ 										Predicate<? super WorldPoint> extraCondition)
+ 	{
+-		dx = Integer.signum(dx);
+-		dy = Integer.signum(dy);
++		dx = -Integer.signum(dx);
++		dy = -Integer.signum(dy);
+ 
+ 		if (dx == 0 && dy == 0)
+ 		{

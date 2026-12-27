@@ -12,7 +12,7 @@ The RuneLite modules (`runelite-client`, `runelite-api`, `cache` and the build p
 
 ```
 lab                       fetches refs, builds variants, runs rounds, computes statistics
-slices/core.txt           entry-point classes to extract from each ref
+slices/                   which classes to extract from each ref
 src/main/java/perflab/
   sim/                    stand-ins for game state: client, world, NPCs, models
   workload/               deterministic operations on RuneLite classes
@@ -20,7 +20,9 @@ src/main/java/perflab/
   verify/                 hashes workload output for the equivalence check
 ```
 
-**A slice, not the whole client.** The lab copies the listed classes and follows their references. A build takes seconds, and a candidate can move or split classes without a change to the lab.
+**A slice, not the whole client.** The lab copies the listed classes and follows their references. A build takes seconds, and a candidate can move or split classes without a change to the lab. The `client` slice takes everything, for code that cannot be cut out. It loads plugins but never starts them, and it never starts the client.
+
+**Planted bugs.** `selftest/` holds patches that each break RuneLite in one way. The lab must notice every one. A benchmark whose output check misses a bug cannot support a speedup claim.
 
 **Simulated state without mocks.** RuneLite's interfaces have hundreds of methods. Each `Sim` class implements the ones the workloads use, and the rest are generated to throw. The JIT inlines them like ordinary classes. A mocking library would dominate the timings.
 

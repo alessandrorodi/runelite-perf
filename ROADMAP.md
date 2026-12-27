@@ -4,7 +4,7 @@ Work is ordered by expected user-visible effect, not by how large a single speed
 
 ## Now
 
-- Extend the lab to code that needs the full client: plugin startup, the overlay renderer and GPU upload buffers.
+- Extend the lab to scene loading and plugin `startUp` methods.
 - Measure the first optimization candidates against the baseline.
 
 ## Next

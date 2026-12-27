@@ -40,6 +40,7 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
 import net.runelite.client.ui.overlay.outline.ModelOutlineRenderer;
 import perflab.sim.Reflect;
 import perflab.sim.SimClient;
+import perflab.sim.SimModel;
 
 /**
  * One synthetic client frame: events, projected tiles, model outlines and panels on one canvas.
@@ -90,7 +91,7 @@ public final class FrameWorkloads
 			{
 				survivors[(step * 7 + (i & 63)) & 4095] = new byte[1024];
 			}
-			client.orbit(step * turn);
+			client.view(step, turn);
 			events.run(step);
 			Graphics2D g = Canvas.graphics(client.canvas());
 			for (LocalPoint p : points)
@@ -104,8 +105,10 @@ public final class FrameWorkloads
 			g.dispose();
 			for (NPC npc : npcs)
 			{
+				((SimModel) npc.getModel()).animate(step);
 				renderer.drawOutline(npc, 2, Color.CYAN, 0);
 			}
+			InterfaceWorkloads.update(panelList, step, panels);
 			InterfaceWorkloads.draw(client.canvas(), panelList);
 			return client.canvas();
 		};

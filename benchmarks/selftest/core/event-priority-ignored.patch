@@ -1,0 +1,11 @@
+--- a/net/runelite/client/eventbus/EventBus.java
++++ b/net/runelite/client/eventbus/EventBus.java
+@@ -174,7 +174,7 @@
+ 		builder.orderValuesBy(Comparator.comparingDouble(Subscriber::getPriority).reversed()
+ 			.thenComparing(s -> s.object.getClass().getName()));
+ 
+-		Subscriber sub = new Subscriber(subFn, null, priority, (Consumer<Object>) subFn);
++		Subscriber sub = new Subscriber(subFn, null, 0, (Consumer<Object>) subFn);
+ 		builder.put(clazz, sub);
+ 
+ 		subscribers = builder.build();

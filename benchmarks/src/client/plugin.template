@@ -1,0 +1,196 @@
+//// Plugin@ID@.java
+package perflab.plugins.p@ID@;
+
+import com.google.inject.Provides;
+import javax.inject.Inject;
+import net.runelite.api.Client;
+import net.runelite.api.events.BeforeRender;
+import net.runelite.api.events.ClientTick;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.NpcSpawned;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+
+@PluginDescriptor(name = "Synthetic @ID@")
+public class Plugin@ID@ extends Plugin
+{
+	@Inject
+	private Client client;
+
+	@Inject
+	private EventBus eventBus;
+
+	@Inject
+	private Config@ID@ config;
+
+	@Inject
+	private Service@ID@ service;
+
+	@Provides
+	Config@ID@ provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(Config@ID@.class);
+	}
+
+	@Override
+	protected void startUp()
+	{
+		service.start(config.enabled() ? config.size() : 0);
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		service.start(0);
+	}
+
+	@Subscribe
+	public void onClientTick(ClientTick e)
+	{
+		service.add(1);
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick e)
+	{
+		service.add(2);
+	}
+
+	@Subscribe
+	public void onNpcSpawned(NpcSpawned e)
+	{
+		service.add(4);
+	}
+
+	@Subscribe
+	public void onBeforeRender(BeforeRender e)
+	{
+		service.add(3);
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged e)
+	{
+		if (e.getGroup().equals("synthetic@ID@"))
+		{
+			service.start(config.size());
+		}
+	}
+
+	@Override
+	public String toString()
+	{
+		return getName() + "=" + service.value();
+	}
+}
+//// Service@ID@.java
+package perflab.plugins.p@ID@;
+
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import net.runelite.api.Client;
+
+@Singleton
+public class Service@ID@
+{
+	private final Client client;
+	private final Config@ID@ config;
+	private int value;
+
+	@Inject
+	private Service@ID@(Client client, Config@ID@ config)
+	{
+		this.client = client;
+		this.config = config;
+	}
+
+	void start(int value)
+	{
+		this.value = value + config.name().length();
+	}
+
+	void add(int amount)
+	{
+		value += amount;
+	}
+
+	int value()
+	{
+		return value;
+	}
+}
+//// Config@ID@.java
+package perflab.plugins.p@ID@;
+
+import java.awt.Color;
+import net.runelite.client.config.Config;
+import net.runelite.client.config.ConfigGroup;
+import net.runelite.client.config.ConfigItem;
+
+@ConfigGroup("synthetic@ID@")
+public interface Config@ID@ extends Config
+{
+	@ConfigItem(keyName = "enabled", name = "Enabled", description = "")
+	default boolean enabled()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "size", name = "Size", description = "")
+	default int size()
+	{
+		return 1@ID@;
+	}
+
+	@ConfigItem(keyName = "name", name = "Name", description = "")
+	default String name()
+	{
+		return "synthetic @ID@";
+	}
+
+	@ConfigItem(keyName = "color", name = "Color", description = "")
+	default Color color()
+	{
+		return Color.CYAN;
+	}
+
+	@ConfigItem(keyName = "opacity", name = "Opacity", description = "")
+	default double opacity()
+	{
+		return 0.5;
+	}
+
+	@ConfigItem(keyName = "outline", name = "Outline", description = "")
+	default boolean outline()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "option0", name = "Option 0", description = "")
+	default int option0()
+	{
+		return 7;
+	}
+
+	@ConfigItem(keyName = "option1", name = "Option 1", description = "")
+	default boolean option1()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "option2", name = "Option 2", description = "")
+	default String option2()
+	{
+		return "x";
+	}
+
+	@ConfigItem(keyName = "option3", name = "Option 3", description = "")
+	default Color option3()
+	{
+		return Color.RED;
+	}
+}
