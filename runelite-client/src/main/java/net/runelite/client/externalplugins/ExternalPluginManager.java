@@ -45,6 +45,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -72,6 +73,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ExternalPluginsChanged;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginClassPreloader;
 import net.runelite.client.plugins.PluginInstantiationException;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.SplashScreen;
@@ -91,7 +93,7 @@ public class ExternalPluginManager
 	/**
 	 * Reading jars mostly waits for files to open, so this doesn't depend on the number of processors
 	 */
-	private static final int READ_THREADS = 4;
+	private static final int JAR_THREADS = 4;
 	private static Class<? extends Plugin>[] builtinExternals = null;
 
 	@Inject
@@ -197,8 +199,7 @@ public class ExternalPluginManager
 	{
 		Set<String> installed = new HashSet<>(installedIDs);
 		Map<PluginHubManifest.JarData, Future<byte[]>> jars = new HashMap<>();
-		ExecutorService pool = Executors.newFixedThreadPool(READ_THREADS,
-			new ThreadFactoryBuilder().setNameFormat("Plugin hub jar %d").setDaemon(true).build());
+		ExecutorService pool = createJarPool();
 		for (PluginHubManifest.JarData jarData : manifest.getJars())
 		{
 			if (installed.contains(jarData.getInternalName()))
@@ -208,6 +209,48 @@ public class ExternalPluginManager
 		}
 		pool.shutdown();
 		return jars;
+	}
+
+	private static ExecutorService createJarPool()
+	{
+		return Executors.newFixedThreadPool(JAR_THREADS,
+			new ThreadFactoryBuilder().setNameFormat("Plugin hub jar %d").setDaemon(true).build());
+	}
+
+	/**
+	 * Open a jar. Nothing from the jar is run.
+	 *
+	 * @param jar the checked contents of the jar, or null if it was just downloaded
+	 * @return null if the jar isn't valid
+	 */
+	@Nullable
+	PluginHubClassLoader openJar(PluginHubManifest.JarData jarData, @Nullable byte[] jar) throws IOException
+	{
+		if (jar == null)
+		{
+			jar = jarData.readValid();
+		}
+		return jar == null ? null : new PluginHubClassLoader(jarData, jar, gson);
+	}
+
+	/**
+	 * Load the classes of an opened plugin without initializing them, so nothing from the jar is run
+	 */
+	private static void preloadClasses(Future<PluginHubClassLoader> future)
+	{
+		try
+		{
+			PluginHubClassLoader cl = future.get();
+			if (cl != null)
+			{
+				PluginClassPreloader.preloadExternal(cl, Arrays.asList(cl.getStub().getPlugins()));
+			}
+		}
+		catch (InterruptedException | ExecutionException | RuntimeException e)
+		{
+			// loading the plugin hits the same error and reports it
+			log.debug("unable to preload external plugin classes", e);
+		}
 	}
 
 	@Nullable
@@ -447,17 +490,40 @@ public class ExternalPluginManager
 				pluginManager.remove(p);
 			}
 
+			// open the jars in the background, but load the plugins from them one at a time and in order
+			Map<PluginHubManifest.JarData, Future<PluginHubClassLoader>> opened = new LinkedHashMap<>();
+			ExecutorService pool = createJarPool();
 			for (PluginHubManifest.JarData jarData : add)
 			{
 				byte[] jar = jars.remove(jarData);
-				if (jar == null)
+				opened.put(jarData, pool.submit(() -> openJar(jarData, jar)));
+			}
+			// once those are all taken, get ahead of the loading and starting of the plugins
+			for (Future<PluginHubClassLoader> future : opened.values())
+			{
+				pool.submit(() -> preloadClasses(future));
+			}
+			pool.shutdown();
+
+			for (PluginHubManifest.JarData jarData : add)
+			{
+				PluginHubClassLoader cl = null;
+				Throwable openFailure = null;
+				try
 				{
-					// it was just downloaded
-					jar = jarData.readValid();
+					cl = opened.get(jarData).get();
+				}
+				catch (InterruptedException e)
+				{
+					openFailure = e;
+				}
+				catch (ExecutionException e)
+				{
+					openFailure = e.getCause();
 				}
 
 				// I think this can't happen, but just in case
-				if (jar == null)
+				if (cl == null && openFailure == null)
 				{
 					log.warn("Invalid plugin for validated manifest: {}", jarData);
 					continue;
@@ -468,7 +534,11 @@ public class ExternalPluginManager
 				List<Plugin> newPlugins = null;
 				try
 				{
-					PluginHubClassLoader cl = new PluginHubClassLoader(jarData, jar, gson);
+					if (openFailure != null)
+					{
+						throw openFailure;
+					}
+
 					if (Arrays.stream(cl.getStub().getPlugins()).anyMatch(builtinExternalClasses::contains))
 					{
 						log.debug("Skipping loading \"{}\" from hub as a conflicting builtin external is present", jarData.getInternalName());

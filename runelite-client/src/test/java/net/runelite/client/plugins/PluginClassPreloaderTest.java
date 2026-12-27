@@ -25,11 +25,17 @@
 package net.runelite.client.plugins;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.common.io.ByteStreams;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -95,5 +101,49 @@ public class PluginClassPreloaderTest
 		// check that initialization is observable
 		new Nested();
 		assertEquals(ImmutableSet.of("Nested"), INITIALIZED);
+	}
+
+	@Test
+	public void testExternalOnlyLoadsClassesFromThePlugin()
+	{
+		ClassLoader parent = getClass().getClassLoader();
+		Set<Class<?>> own = ImmutableSet.of(Root.class, FieldType.class, Nested.class, ConstructorType.class);
+		ClassLoader plugin = new ClassLoader(parent)
+		{
+			@Override
+			protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
+			{
+				if (own.stream().noneMatch(c -> c.getName().equals(name)))
+				{
+					return super.loadClass(name, resolve);
+				}
+
+				Class<?> loaded = findLoadedClass(name);
+				if (loaded != null)
+				{
+					return loaded;
+				}
+
+				try (InputStream in = parent.getResourceAsStream(name.replace('.', '/') + ".class"))
+				{
+					byte[] bytes = ByteStreams.toByteArray(in);
+					return defineClass(name, bytes, 0, bytes.length);
+				}
+				catch (IOException e)
+				{
+					throw new ClassNotFoundException(name, e);
+				}
+			}
+		};
+
+		Set<Class<?>> loaded = PluginClassPreloader.preloadExternal(plugin, Collections.singletonList(Root.class.getName()));
+
+		// the return and parameter types come from the parent
+		assertEquals(own.stream().map(Class::getName).collect(Collectors.toSet()),
+			loaded.stream().map(Class::getName).collect(Collectors.toSet()));
+		for (Class<?> clazz : loaded)
+		{
+			assertSame(plugin, clazz.getClassLoader());
+		}
 	}
 }
