@@ -41,6 +41,10 @@ import net.runelite.client.util.ImageUtil;
 
 class InventoryTagsOverlay extends WidgetItemOverlay
 {
+	// Has to be more than the different items which are visible at once, which are up to 39 for the inventory and
+	// the worn items. Otherwise drawing them in order removes each one from the caches before it is drawn again.
+	private static final int MAX_ITEMS = 256;
+
 	private final ItemManager itemManager;
 	private final InventoryTagsPlugin plugin;
 	private final InventoryTagsConfig config;
@@ -64,11 +68,11 @@ class InventoryTagsOverlay extends WidgetItemOverlay
 		);
 		fillCache = CacheBuilder.newBuilder()
 			.concurrencyLevel(1)
-			.maximumSize(32)
+			.maximumSize(MAX_ITEMS)
 			.build();
 		tagCache = CacheBuilder.newBuilder()
 			.concurrencyLevel(1)
-			.maximumSize(39)
+			.maximumSize(MAX_ITEMS)
 			.build();
 	}
 

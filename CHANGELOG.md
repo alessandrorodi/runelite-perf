@@ -21,5 +21,6 @@ Changes relative to upstream RuneLite.
 - Startup checks which plugin hub plugins need a download while core plugins load. Every hash check is kept.
 - The plugin list in the configuration panel only updates its switches when a plugin starts or stops.
 - Saving a screenshot no longer delays other background work.
+- Inventory tags with fill turned on no longer create the same images again in every frame when more than 32 tagged items are visible.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.

@@ -325,7 +325,7 @@ The fill cache holds 32 images, but the inventory and worn items can show 39. Go
 - Where: [`InventoryTagsOverlay:67`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/inventorytags/InventoryTagsOverlay.java#L67)
 - Risk: None
 - Effort: One line
-- Status: untested
+- Status: in review
 
 ### 29. Skip hidden points on the world map
 
