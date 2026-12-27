@@ -80,6 +80,7 @@ class ShapeCoverage
 	private long[] touched = new long[0]; // pixels which have a delta
 
 	private final PixelCoverage coverage = new PixelCoverage();
+	private boolean computed;
 
 	/**
 	 * @return false if the shape is not supported
@@ -138,7 +139,8 @@ class ShapeCoverage
 		{
 			if (sortEdges())
 			{
-				computeCoverage();
+				coverage.clear();
+				computed = false;
 				return true;
 			}
 		}
@@ -151,6 +153,11 @@ class ShapeCoverage
 	Rectangle getBounds()
 	{
 		return new Rectangle(minX, minY, maxX - minX, maxY - minY);
+	}
+
+	boolean isInside(int x1, int y1, int x2, int y2)
+	{
+		return minX >= x1 && minY >= y1 && maxX <= x2 && maxY <= y2;
 	}
 
 	private void addLine(double x1, double y1, double x2, double y2)
@@ -292,38 +299,113 @@ class ShapeCoverage
 	 */
 	PixelCoverage getCoverage()
 	{
+		if (!computed)
+		{
+			computed = true;
+			final int width = startRows();
+			for (int y = 0; y < maxY - minY; ++y)
+			{
+				addRow(y);
+				addRuns(y + minY, width);
+			}
+		}
 		return coverage;
 	}
 
-	private void computeCoverage()
+	/**
+	 * Blend a color into the pixels of an image, which has to contain all of the shape. This gives the same result as
+	 * blending {@link #getCoverage()}, without storing it first.
+	 *
+	 * @param origin index of the pixel at 0, 0
+	 * @param colors the premultiplied color for each coverage from 0 to 255
+	 */
+	void blend(int[] pixels, int origin, int stride, int mask, int[] colors)
 	{
-		coverage.clear();
+		final int width = startRows();
+		for (int y = 0; y < maxY - minY; ++y)
+		{
+			if (counts[y] != 0)
+			{
+				addRow(y);
+				blendRow(pixels, origin + (y + minY) * stride + minX, width, mask, colors);
+			}
+		}
+	}
+
+	/**
+	 * @return the width of the rows
+	 */
+	private int startRows()
+	{
 		final int width = maxX - minX + 2;
 		if (deltas.length < width)
 		{
 			deltas = new int[width];
 			touched = new long[(width >> 6) + 1];
 		}
+		return width;
+	}
 
-		for (int y = 0; y < maxY - minY; ++y)
+	/**
+	 * Compute the changes of the coverage in a row of pixels
+	 */
+	private void addRow(int y)
+	{
+		if (mixed[y])
 		{
-			if (mixed[y])
-			{
-				addMixedRows(y);
-			}
-			else
-			{
-				final int start = y * capacity;
-				final int count = counts[y];
-				for (int i = 0; i < count; ++i)
-				{
-					activeX[i] = rowX[start + i];
-					activeEdges[i] = rowEdges[start + i];
-				}
-				addRows(count, ROWS);
-			}
-			addRuns(y + minY, width);
+			addMixedRows(y);
+			return;
 		}
+
+		final int start = y * capacity;
+		final int count = counts[y];
+		for (int i = 0; i < count; ++i)
+		{
+			activeX[i] = rowX[start + i];
+			activeEdges[i] = rowEdges[start + i];
+		}
+		addRows(count, ROWS);
+	}
+
+	private void blendRow(int[] pixels, int row, int width, int mask, int[] colors)
+	{
+		int covered = 0;
+		int x = 0;
+		for (int i = 0; i <= width >> 6; ++i)
+		{
+			long bits = touched[i];
+			touched[i] = 0;
+			while (bits != 0)
+			{
+				// the coverage is the same up to the next pixel which was changed
+				final int next = (i << 6) + Long.numberOfTrailingZeros(bits);
+				if (covered != 0 && x != next)
+				{
+					PixelRasterizer.blendRun(pixels, row + x, row + next, colors[toAlpha(covered)], mask);
+				}
+
+				x = next;
+				bits >>>= next;
+				do
+				{
+					covered += deltas[x];
+					deltas[x] = 0;
+					PixelRasterizer.blendPixel(pixels, row + x, colors[toAlpha(covered)], mask);
+					++x;
+					bits >>>= 1;
+				}
+				while ((bits & 1) != 0);
+				bits <<= x;
+			}
+		}
+	}
+
+	/**
+	 * Java rounds the coverage up from three quarters
+	 */
+	private static int toAlpha(int covered)
+	{
+		return covered * 255 + FULL / 4 >> ROW_BITS + SAMPLE_BITS;
 	}
 
 	/**
@@ -495,8 +577,7 @@ class ShapeCoverage
 				}
 
 				deltas[x] = 0;
-				// Java rounds the coverage up from three quarters
-				final int alpha = (covered * 255 + FULL / 4) / FULL;
+				final int alpha = toAlpha(covered);
 				if (alpha != 0)
 				{
 					coverage.add(minX + from, minX + x, y, alpha);

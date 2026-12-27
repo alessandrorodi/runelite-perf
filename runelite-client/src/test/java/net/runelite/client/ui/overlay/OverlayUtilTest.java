@@ -76,12 +76,39 @@ public class OverlayUtilTest
 			final Stroke stroke = random.nextInt(3) == 0 ? new BasicStroke(random.nextInt(40) / 8f) : new BasicStroke(2);
 			final int tx = random.nextInt(60) - 30;
 			final int ty = random.nextInt(60) - 30;
-			final Shape clip = random.nextInt(4) == 0 ? new Ellipse2D.Float(10, 10, 170, 130) : new Rectangle(3, 5, 185, 145);
+			final Shape clip = randomClip();
 			assertSame(IMAGE_TYPES[i % IMAGE_TYPES.length], polygon, randomColor(), randomColor(), stroke, g ->
 			{
 				g.setClip(clip);
 				g.translate(tx, ty);
 			});
+		}
+	}
+
+	private Shape randomClip()
+	{
+		switch (random.nextInt(8))
+		{
+			case 0:
+				return new Ellipse2D.Float(10, 10, 170, 130);
+			case 1:
+			{
+				// shapes are drawn in several parts, next to each other
+				final Path2D.Float path = new Path2D.Float();
+				path.append(new Rectangle(3, 5, 80, 145), false);
+				path.append(new Rectangle(90, 5, 98, 145), false);
+				return path;
+			}
+			case 2:
+			{
+				// or below each other
+				final Path2D.Float path = new Path2D.Float();
+				path.append(new Rectangle(3, 5, 185, 60), false);
+				path.append(new Rectangle(3, 72, 185, 78), false);
+				return path;
+			}
+			default:
+				return new Rectangle(3, 5, 185, 145);
 		}
 	}
 
@@ -97,7 +124,12 @@ public class OverlayUtilTest
 			final Stroke stroke = random.nextInt(3) == 0 ? new BasicStroke(random.nextInt(40) / 8f) : new BasicStroke(2);
 			final int tx = random.nextInt(20) - 10;
 			final int ty = random.nextInt(20) - 10;
-			assertSame(IMAGE_TYPES[i % 2], shape, randomColor(), randomColor(), stroke, g -> g.translate(tx, ty));
+			assertSame(IMAGE_TYPES[i % 2], shape, randomColor(), randomColor(), stroke, g ->
+			{
+				// without a clip everything is left to Java2D
+				g.setClip(0, 0, WIDTH, HEIGHT);
+				g.translate(tx, ty);
+			});
 		}
 	}
 

@@ -73,9 +73,12 @@ final class ShapeRasterizer extends PixelRasterizer
 	private static final boolean SAME_AS_JAVA = compareWithJava();
 	private static final int MIN_DRAWS = SAME_AS_JAVA ? 2 : 4; // until the coverage of a shape is kept
 
+	private static final int COLORS_BITS = 4;
+	private static final int[][] colorCache = new int[1 << COLORS_BITS][];
+
 	private static BufferedImage scratch;
 
-	private final PixelCoverage outlineCoverage, insideCoverage;
+	private final PixelCoverage outlineCoverage, insideCoverage; // null for the shape which was loaded last
 	private final int color, fillColor; // premultiplied
 
 	private ShapeRasterizer(PixelCoverage outlineCoverage, PixelCoverage insideCoverage, Color color, Color fillColor)
@@ -137,8 +140,8 @@ final class ShapeRasterizer extends PixelRasterizer
 		}
 
 		new ShapeRasterizer(
-			cached ? entry.outline : outline.getCoverage(),
-			cached ? entry.inside : inside.getCoverage(),
+			entry.outline,
+			entry.inside,
 			color,
 			fillColor)
 			.draw(graphics, bounds.x, bounds.y, bounds.width, bounds.height);
@@ -170,6 +173,11 @@ final class ShapeRasterizer extends PixelRasterizer
 			return false;
 		}
 
+		return outline.load(createStrokedShape(shape, stroke).getPathIterator(null));
+	}
+
+	private static Shape createStrokedShape(Shape shape, BasicStroke stroke)
+	{
 		// Java2D moves points to the center of a pixel before it applies the stroke
 		final Path2D.Double path = new Path2D.Double();
 		final double[] coords = new double[6];
@@ -191,7 +199,7 @@ final class ShapeRasterizer extends PixelRasterizer
 					break;
 			}
 		}
-		return outline.load(stroke.createStrokedShape(path).getPathIterator(null));
+		return stroke.createStrokedShape(path);
 	}
 
 	private static Rectangle loadedBounds()
@@ -202,8 +210,44 @@ final class ShapeRasterizer extends PixelRasterizer
 	@Override
 	protected void rasterize()
 	{
-		blend(outlineCoverage, color);
-		blend(insideCoverage, fillColor);
+		if (outlineCoverage != null)
+		{
+			blend(outlineCoverage, color);
+			blend(insideCoverage, fillColor);
+			return;
+		}
+
+		blend(outline, color);
+		blend(inside, fillColor);
+	}
+
+	private void blend(ShapeCoverage coverage, int src)
+	{
+		if (!blend(coverage, getColors(src)))
+		{
+			blend(coverage.getCoverage(), src);
+		}
+	}
+
+	/**
+	 * @return the color multiplied with each coverage from 0 to 255
+	 */
+	private static int[] getColors(int src)
+	{
+		final int i = (src * 0x9e3779b9) >>> 32 - COLORS_BITS;
+		int[] colors = colorCache[i];
+		if (colors == null)
+		{
+			colors = colorCache[i] = new int[256];
+		}
+		if (colors[255] != src)
+		{
+			for (int j = 0; j < colors.length; ++j)
+			{
+				colors[j] = scale(src, j);
+			}
+		}
+		return colors;
 	}
 
 	private void blend(PixelCoverage coverage, int src)
@@ -431,7 +475,7 @@ final class ShapeRasterizer extends PixelRasterizer
 			}
 
 			// The stroke can extend further than its width at sharp corners
-			bounds.add(stroke.createStrokedShape(path).getBounds());
+			bounds.add(createStrokedShape(path, stroke).getBounds());
 			bounds.grow(2, 2);
 			final int right = bounds.x + bounds.width, bottom = bounds.y + bounds.height;
 			if (bounds.width > MAX_SIZE || bounds.height > MAX_SIZE

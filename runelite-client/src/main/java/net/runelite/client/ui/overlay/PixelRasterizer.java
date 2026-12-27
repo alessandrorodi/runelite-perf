@@ -224,12 +224,25 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		}
 
 		final int from = origin + y * stride + x1;
-		final int to = from + x2 - x1;
+		blendRun(pixels, from, from + x2 - x1, src, mask);
+	}
+
+	static void blendPixel(int[] pixels, int i, int src, int mask)
+	{
+		final int pixel = pixels[i];
+		pixels[i] = src + scale(pixel, 255 - (src >>> 24)) & mask;
+	}
+
+	/**
+	 * Blend a premultiplied color into consecutive pixels
+	 */
+	static void blendRun(int[] pixels, int from, int to, int src, int mask)
+	{
 		final int dstAlpha = 255 - (src >>> 24);
 		if (from + 1 == to)
 		{
 			// most runs at the edges of a shape are a single pixel, which isn't worth a vectorized loop
-			pixels[from] = src + scale(pixels[from], dstAlpha) & mask;
+			blendPixel(pixels, from, src, mask);
 			return;
 		}
 		if (dstAlpha == 0)
@@ -240,7 +253,7 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 
 		// Overlays are mostly drawn on parts of the interface which are still empty, so look for rows
 		// which are a single color. Rows which aren't usually differ within the first few pixels.
-		if (x2 - x1 >= MIN_SOLID_LENGTH && Arrays.equals(pixels, from, to - 1, pixels, from + 1, to))
+		if (to - from >= MIN_SOLID_LENGTH && Arrays.equals(pixels, from, to - 1, pixels, from + 1, to))
 		{
 			blendRow(pixels, from, from + 1, src & mask, dstAlpha, mask);
 			Arrays.fill(pixels, from + 1, to, pixels[from]);
@@ -249,6 +262,21 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		{
 			blendRow(pixels, from, to, src & mask, dstAlpha, mask);
 		}
+	}
+
+	/**
+	 * Blend shapes without storing their coverage first
+	 *
+	 * @return false if nothing was drawn, because the shape is partially clipped
+	 */
+	protected final boolean blend(ShapeCoverage shape, int[] colors)
+	{
+		if (!shape.isInside(clipX1, clipY1, clipX2, clipY2))
+		{
+			return false;
+		}
+		shape.blend(pixels, origin, stride, mask, colors);
+		return true;
 	}
 
 	/**

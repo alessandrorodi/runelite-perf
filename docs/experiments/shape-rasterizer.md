@@ -2,7 +2,7 @@
 
 **Status:** accepted
 **Baseline:** `main` at `a58514c7`, which already has [tile outlines](overlay-tile-cache.md) kept between frames
-**Result files:** [highlights](../../benchmarks/results/shape-highlights.md) ([JSON](../../benchmarks/results/shape-highlights.json)), [tile markers](../../benchmarks/results/shape-tiles.md) ([JSON](../../benchmarks/results/shape-tiles.json))
+**Result files:** [shapes which change](../../benchmarks/results/direct-shapes.md) ([JSON](../../benchmarks/results/direct-shapes.json)), [highlights](../../benchmarks/results/shape-highlights.md) ([JSON](../../benchmarks/results/shape-highlights.json)), [tile markers](../../benchmarks/results/shape-tiles.md) ([JSON](../../benchmarks/results/shape-tiles.json))
 
 ## Bottleneck
 
@@ -50,3 +50,30 @@ All 49 output digests are identical. `OverlayUtilTest` compares five draws of ea
 - On Java 21, which RuneLite uses on Windows on ARM, only shapes that stay in place for four frames gain.
 - Clickboxes which change in every frame show no clear gain in the independent review (warm, 5.55 ms upstream, 6.06 ms on `main` and 5.46 ms with this change for 50).
 - On Java 21, some unusual clipped shapes differ from upstream from the fourth draw on. The review found 87 in 45,282 draws of deliberately strange shapes, and none in 217,000 draws of tiles, hulls, clickboxes and rectangle areas. Java2D strokes some shapes differently when they are clipped, and coverage is taken without a clip, which is the likely cause.
+
+## Shapes which change every frame
+
+A shape was still stored as runs of coverage before it was drawn, although a shape which changes in every frame is never drawn from them again. Now such a shape is blended while its coverage is computed, and runs are only made when a shape repeats. The colour is multiplied by each possible coverage once, and kept for the last 16 colours.
+
+Java 17, 8 JVMs per version, against `main` at `4efc2670`, which has the version above:
+
+| Benchmark | Still | Baseline | Candidate | Speedup | 95% interval |
+|---|--:|--:|--:|--:|--:|
+| Frame with many overlays | 1 | 7729 µs | 6732 µs | 1.15x | 1.07 to 1.23 |
+| Frame with a moving camera | 1 | 4031 µs | 3532 µs | 1.14x | 1.07 to 1.21 |
+| 10 tile overlays | 1 | 321 µs | 263 µs | 1.22x | 1.17 to 1.28 |
+| 200 tile overlays | 1 | 6161 µs | 5521 µs | 1.12x | 1.04 to 1.20 |
+| 50 tiles | 1 | 1589 µs | 1370 µs | 1.16x | 1.12 to 1.20 |
+| 50 hulls | 1 | 2952 µs | 2703 µs | 1.09x | 1.04 to 1.14 |
+
+Clickboxes, the crowded and idle frames, and shapes which hold for 5 frames show no clear difference. All 53 output digests are identical.
+
+What was tried and left out: reading the canvas ahead (no effect), handling the 8 samples of an edge without a loop (about 3%), and a special case for empty pixels (no gain).
+
+### Fixed: Java 21 and shapes off whole pixels
+
+Java 21 takes strokes from Java2D. The area to read was measured from the shape before Java2D moves its points to pixel centres, so a sharp corner could reach outside of it. It was then cut off, or drawn with the next shape. This happened to 332 of 20,000 random shapes, and to none after the fix. Tiles and hulls use whole coordinates and were not affected. It is a likely cause of the 87 different draws listed above, but those were not repeated.
+
+### Fixed: checks which did not check
+
+`OverlayUtilTest` compared random shapes without setting a clip. Shapes without a clip are left to Java2D, so that test compared Java2D with itself. The independent review above used its own comparison. The test now sets the same kind of clip as the overlay renderer, and passes for 40,000 iterations on each of Java 11, 17 and 21.
