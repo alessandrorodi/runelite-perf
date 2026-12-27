@@ -34,11 +34,12 @@ What remains is what direct uploads already rely on: the client does not change 
 
 | Actors | Free cores | All cores busy |
 |---|---|---|
-| 30, below the threshold, so staging only | 2.51x (2.16 to 2.91) | 2.38x (1.87 to 3.04) |
-| 150 | 4.65x (4.19 to 5.15) | 2.34x (1.98 to 2.77) |
-| 450 | 6.75x (6.23 to 7.31), 19.5 to 2.9 ms | 2.03x (1.87 to 2.21), 19.4 to 9.5 ms |
+| 30, below the threshold, so staging only | 2.31x (1.81 to 2.94) | 2.33x (1.72 to 3.16) |
+| 150 | 4.78x (4.08 to 5.60) | 2.12x (1.69 to 2.66) |
+| 450 | 6.62x (5.80 to 7.54), 21.1 to 3.2 ms | 2.01x (1.53 to 2.63), 21.5 to 10.6 ms |
 
-The actors share 8 models that are animated again before each upload, so this also checks the copying. That makes the
+The actors share 8 models that are animated again before each upload, so this also checks the copying: with one array deliberately shared instead of copied, `./lab verify` reports a
+difference. That makes the
 workload kinder to the CPU cache than the one below, where every actor has its own arrays. These are wall times. The
 extra CPU time is in the tables below. Here, "busy" threads only spin and do not compete for memory.
 
