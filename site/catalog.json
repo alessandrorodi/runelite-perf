@@ -1,0 +1,21 @@
+{
+  "combined": null,
+  "merged": [],
+  "rejected": [
+    {
+      "title": "Sorted arrays in the event bus",
+      "why": "Registration is faster, but it saves less than 0.1 s once per launch, and no gain in sending events was confirmed.",
+      "link": "pull/2"
+    },
+    {
+      "title": "Cached subscriber factories",
+      "why": "Only helps when the same plugin is switched on and off repeatedly. First registration, the startup case, did not improve.",
+      "link": "blob/main/docs/experiments/event-bus-and-plugins.md"
+    },
+    {
+      "title": "A new scheduler",
+      "why": "The current one costs 0.33 µs every 600 ms, so there is nothing worth saving.",
+      "link": "blob/main/docs/experiments/event-bus-and-plugins.md"
+    }
+  ]
+}
