@@ -67,6 +67,11 @@ public class RaidsPluginTest
 
 	@Mock
 	@Bind
+	@Named("screenshotExecutor")
+	ExecutorService screenshotExecutor;
+
+	@Mock
+	@Bind
 	ChatColorConfig chatColorConfig;
 
 	@Mock

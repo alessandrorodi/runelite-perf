@@ -1,0 +1,51 @@
+Wait of another background task submitted right after a screenshot, and time until the screenshot is saved.
+Baseline (before, main at aa1e202) and candidate (after) alternating, a fresh JVM per line. OpenJDK 17, 4-core cloud VM, synthetic frame, mocked client.
+
+before 1920x1080 shot 1: other task waits 211.18 ms, saved after 213 ms
+1920x1080 shot 2: other task waits 198.34 ms, saved after 199 ms
+1920x1080 shot 3: other task waits 192.33 ms, saved after 193 ms
+1920x1080 shot 4: other task waits 185.29 ms, saved after 185 ms
+after 1920x1080 shot 1: other task waits 2.46 ms, saved after 218 ms
+1920x1080 shot 2: other task waits 0.17 ms, saved after 189 ms
+1920x1080 shot 3: other task waits 0.11 ms, saved after 186 ms
+1920x1080 shot 4: other task waits 0.47 ms, saved after 185 ms
+before 3840x2160 shot 1: other task waits 781.28 ms, saved after 783 ms
+3840x2160 shot 2: other task waits 738.54 ms, saved after 739 ms
+3840x2160 shot 3: other task waits 778.81 ms, saved after 779 ms
+3840x2160 shot 4: other task waits 746.56 ms, saved after 747 ms
+after 3840x2160 shot 1: other task waits 0.98 ms, saved after 1049 ms
+3840x2160 shot 2: other task waits 0.17 ms, saved after 738 ms
+3840x2160 shot 3: other task waits 0.16 ms, saved after 756 ms
+3840x2160 shot 4: other task waits 0.13 ms, saved after 740 ms
+before 1920x1080 shot 1: other task waits 219.02 ms, saved after 222 ms
+1920x1080 shot 2: other task waits 189.56 ms, saved after 190 ms
+1920x1080 shot 3: other task waits 185.57 ms, saved after 186 ms
+1920x1080 shot 4: other task waits 177.25 ms, saved after 178 ms
+after 1920x1080 shot 1: other task waits 0.45 ms, saved after 208 ms
+1920x1080 shot 2: other task waits 0.22 ms, saved after 187 ms
+1920x1080 shot 3: other task waits 0.12 ms, saved after 193 ms
+1920x1080 shot 4: other task waits 0.17 ms, saved after 261 ms
+before 3840x2160 shot 1: other task waits 827.26 ms, saved after 830 ms
+3840x2160 shot 2: other task waits 751.56 ms, saved after 752 ms
+3840x2160 shot 3: other task waits 762.00 ms, saved after 762 ms
+3840x2160 shot 4: other task waits 969.88 ms, saved after 970 ms
+after 3840x2160 shot 1: other task waits 0.70 ms, saved after 854 ms
+3840x2160 shot 2: other task waits 0.25 ms, saved after 730 ms
+3840x2160 shot 3: other task waits 0.14 ms, saved after 819 ms
+3840x2160 shot 4: other task waits 0.20 ms, saved after 777 ms
+before 1920x1080 shot 1: other task waits 216.41 ms, saved after 219 ms
+1920x1080 shot 2: other task waits 185.86 ms, saved after 186 ms
+1920x1080 shot 3: other task waits 200.09 ms, saved after 200 ms
+1920x1080 shot 4: other task waits 183.55 ms, saved after 184 ms
+after 1920x1080 shot 1: other task waits 5.75 ms, saved after 255 ms
+1920x1080 shot 2: other task waits 0.36 ms, saved after 189 ms
+1920x1080 shot 3: other task waits 0.16 ms, saved after 211 ms
+1920x1080 shot 4: other task waits 0.25 ms, saved after 204 ms
+before 3840x2160 shot 1: other task waits 755.04 ms, saved after 758 ms
+3840x2160 shot 2: other task waits 759.90 ms, saved after 760 ms
+3840x2160 shot 3: other task waits 937.76 ms, saved after 938 ms
+3840x2160 shot 4: other task waits 715.87 ms, saved after 716 ms
+after 3840x2160 shot 1: other task waits 0.41 ms, saved after 793 ms
+3840x2160 shot 2: other task waits 0.22 ms, saved after 725 ms
+3840x2160 shot 3: other task waits 0.08 ms, saved after 749 ms
+3840x2160 shot 4: other task waits 0.19 ms, saved after 718 ms

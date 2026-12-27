@@ -132,6 +132,8 @@ public class RuneLiteModule extends AbstractModule
 		// For tasks which block on network requests, so they don't delay everything on the executor above.
 		// This is also a single thread, so these tasks still run in the order they are submitted.
 		bind(ExecutorService.class).annotatedWith(Names.named("networkExecutor")).toInstance(new ExecutorServiceExceptionLogger(Executors.newSingleThreadScheduledExecutor()));
+		// Encoding a screenshot takes up to a second, which must not delay everything on the executor above either.
+		bind(ExecutorService.class).annotatedWith(Names.named("screenshotExecutor")).toInstance(new ExecutorServiceExceptionLogger(Executors.newSingleThreadScheduledExecutor()));
 		bind(RuntimeConfigLoader.class).toInstance(configLoader);
 		bind(RuntimeConfigRefresher.class).asEagerSingleton();
 		bind(MenuManager.class);
