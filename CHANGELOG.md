@@ -25,6 +25,7 @@ Changes relative to upstream RuneLite.
 - Settings changed during a profile switch, or just before closing the client while another client saves, are no longer lost.
 - Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes that were verified.
 - Startup loads the classes of plugin hub plugins in the background.
+- Updates of plugin hub plugins download a few at a time, while core plugins load.
 - Item icons for side panels are drawn over several client ticks, instead of freezing the game when a panel asks for many.
 - The chatbox item search reads each item once and spreads the work out, instead of freezing the game on key presses.
 - Inventory tags with fill turned on no longer create the same images again in every frame when more than 32 tagged items are visible.
