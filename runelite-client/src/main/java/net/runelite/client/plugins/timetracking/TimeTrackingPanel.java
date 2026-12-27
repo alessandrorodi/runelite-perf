@@ -63,6 +63,14 @@ class TimeTrackingPanel extends PluginPanel
 	private final Map<Tab, MaterialTab> uiTabs = new HashMap<>();
 	private final MaterialTabGroup tabGroup = new MaterialTabGroup(display);
 
+	private final FarmingTracker farmingTracker;
+	private final BirdHouseTracker birdHouseTracker;
+	private final ClockManager clockManager;
+	private final FarmingContractManager farmingContractManager;
+	private final ConfigManager configManager;
+	private final boolean developerMode;
+
+	private boolean built;
 	private boolean active;
 
 	@Nullable
@@ -78,6 +86,12 @@ class TimeTrackingPanel extends PluginPanel
 
 		this.itemManager = itemManager;
 		this.config = config;
+		this.farmingTracker = farmingTracker;
+		this.birdHouseTracker = birdHouseTracker;
+		this.clockManager = clockManager;
+		this.farmingContractManager = farmingContractManager;
+		this.configManager = configManager;
+		this.developerMode = developerMode;
 
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -89,7 +103,10 @@ class TimeTrackingPanel extends PluginPanel
 
 		add(tabGroup, BorderLayout.NORTH);
 		add(display, BorderLayout.CENTER);
+	}
 
+	private void buildTabs()
+	{
 		addTab(Tab.OVERVIEW, new OverviewTabPanel(itemManager, config, this, farmingTracker, birdHouseTracker, clockManager,
 			farmingContractManager));
 		addTab(Tab.CLOCK, clockManager.getClockTabPanel());
@@ -178,6 +195,12 @@ class TimeTrackingPanel extends PluginPanel
 	@Override
 	public void onActivate()
 	{
+		if (!built)
+		{
+			built = true;
+			buildTabs();
+		}
+
 		active = true;
 		update();
 	}

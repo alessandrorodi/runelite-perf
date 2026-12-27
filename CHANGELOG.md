@@ -23,5 +23,6 @@ Changes relative to upstream RuneLite.
 - Saving a screenshot no longer delays other background work.
 - Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes that were verified.
 - Startup loads the classes of plugin hub plugins in the background.
+- The plugin list, skill calculator and time tracking panels are built when they are first opened.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.

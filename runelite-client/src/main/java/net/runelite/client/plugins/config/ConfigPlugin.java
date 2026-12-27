@@ -83,7 +83,6 @@ public class ConfigPlugin extends Plugin
 				"Chat Color", "Recolor chat text", new String[]{"colour", "messages"},
 				chatColorConfig, configManager.getConfigDescriptor(chatColorConfig)
 			));
-		pluginListPanel.rebuildPluginList();
 
 		topLevelConfigPanel = topLevelConfigPanelProvider.get();
 
