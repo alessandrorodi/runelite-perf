@@ -1,6 +1,7 @@
 # Upload actors on worker threads
 
-**Status:** in progress. Reproduced in the shared lab and by an independent review. Builds on [staging model vertices](model-uploader-staging.md).
+**Status:** accepted, for scenes with at least 100,000 actor faces on a CPU with spare cores. There it takes about 2x to
+3x less wall time than staging alone, as measured by an independent review: 2.2x at 150,000 faces, 3.2x at 450,000. Builds on [staging model vertices](model-uploader-staging.md).
 **Baseline:** runelite/runelite `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
 **Result files:** [lab](../../benchmarks/results/2026-12-27-actor-upload-lab.md), [JMH](../../benchmarks/results/2026-12-27-actor-upload-threads.json), [frame times](../../benchmarks/results/2026-12-27-actor-upload-frame-times.txt)
 
