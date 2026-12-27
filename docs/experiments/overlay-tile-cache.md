@@ -34,6 +34,18 @@ With all 1,024 entries used by tile-sized shapes, the review measured 3.7 MB of 
 
 The first moving run was inconclusive, so it was repeated with more JVMs. An independent review on another machine measured 4.8x (4.4 to 5.2) with the camera still and 0.98x (0.93 to 1.03) while it turns.
 
+### How long the camera has to hold still
+
+The `Highlights` benchmark draws 50 tiles of NPCs, and its `still` parameter sets for how many frames nothing moves. Upstream against `main` at `e27efe58`, 5 JVMs per version:
+
+| Nothing moves for | Baseline | Candidate | Speedup | 95% interval | Result |
+|---|--:|--:|--:|--:|---|
+| 1 frame | 3071 µs | 3376 µs | 0.92x | 0.67 to 1.26 | [report](../../benchmarks/results/tile-highlight-moving.md) |
+| 5 frames | 3313 µs | 3272 µs | 1.01x | 0.89 to 1.14 | [report](../../benchmarks/results/tile-highlight-every-5-frames.md) |
+| 100,000 frames | 2691 µs | 580.8 µs | 4.69x | 3.81 to 5.77 | [report](../../benchmarks/results/tile-highlight-still.md) |
+
+The default settings of `Highlights` are the first two rows, so a default run shows no gain for tiles. Coverage is computed on the fourth draw and pays off from the fifth. With 5 frames per position, only one in five is cheaper.
+
 ## Correctness
 
 All 39 output digests are identical. `OverlayUtilTest` compares the first five draws of random polygons with Java2D. It found no difference in 180,000 polygons on the final version, on Java 11 and 21. An earlier version passed 480,000, and its tests caught three of three planted bugs. The independent review compared another 150,471 polygons, nine draws each, and found no difference.
@@ -41,6 +53,6 @@ All 39 output digests are identical. `OverlayUtilTest` compares the first five d
 ## Limitations
 
 - These are synthetic, offline measurements. They do not establish in-game FPS.
-- There is no gain while the camera moves. A slowdown of up to about 7% is not excluded there. How often the camera is still in real play was not measured.
+- There is no gain while the camera moves, or for the tile of an NPC which is walking. A slowdown of up to about 7% is not excluded there. How often the camera is still in real play was not measured.
 - Only `java.awt.Polygon` shapes are kept, so NPC hulls and clickboxes are drawn as before.
 - The reports name commit `e4a3916d`, from before this branch was rebased. The client code is the same.

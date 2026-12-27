@@ -75,7 +75,7 @@
       "pr": 11,
       "what": "Every marked tile was rasterized from scratch in each frame. Its pixel coverage is now kept while its position on screen stays the same.",
       "per": "40 tiles",
-      "limits": "Only helps while the camera is still. With the camera turning there is no gain, and a loss of about 5% is not excluded. A shorter run of that case measured 0.86x (0.71 to 1.03), also inconclusive. How often the camera is still in real play was not measured.",
+      "limits": "Only helps while the camera is still. With the camera turning, or for the tile of a walking NPC, there is no gain, and a loss of up to about 7% is not excluded. A shorter run of that case measured 0.86x (0.71 to 1.03), also inconclusive. How often the camera is still in real play was not measured.",
       "runs": [
         {
           "results": "overlay-tile-cache.json",

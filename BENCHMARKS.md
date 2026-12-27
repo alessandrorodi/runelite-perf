@@ -32,6 +32,7 @@ A run covers dozens of benchmarks, so expect an occasional false verdict at 95%.
 - Drawing uses Java's software renderer, as RuneLite's overlays do. There are no GPU measurements yet, and software OpenGL timings will not be presented as GPU performance. `ModelUpload` writes to ordinary memory, while the client writes to memory mapped by the graphics driver, which can behave differently.
 - The `Frame` benchmarks combine several operations to compare their weight. They leave out game logic, scene upload and GPU time, so they are not frame times.
 - Measurements use a fixed 1 GB heap and G1, not the settings RuneLite's launcher passes.
+- Several scene benchmarks move the camera all the time, so they cannot show a gain from work that is reused while it is still. `TileOverlay` turns it every frame, and `Highlights` moves everything every 1 or 5 frames unless `still` is set higher. `TileMarkers` measures both a still and a turning camera.
 
 ## Coverage
 
