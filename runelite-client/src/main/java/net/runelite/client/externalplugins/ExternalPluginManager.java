@@ -38,7 +38,6 @@ import com.google.gson.Gson;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
-import java.net.URL;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -110,7 +109,7 @@ public class ExternalPluginManager
 	private final Gson gson;
 
 	private final AtomicReference<FutureTask<PluginHubManifest.ManifestLite>> prefetchedManifest = new AtomicReference<>();
-	private final AtomicReference<Map<PluginHubManifest.JarData, Future<Boolean>>> prefetchedChecks = new AtomicReference<>();
+	private final AtomicReference<Map<PluginHubManifest.JarData, Future<byte[]>>> prefetchedJars = new AtomicReference<>();
 
 	@Inject
 	private ExternalPluginManager(
@@ -136,8 +135,8 @@ public class ExternalPluginManager
 	}
 
 	/**
-	 * Start downloading the manifest which {@link #loadExternalPlugins} needs, and then checking which of the
-	 * installed plugins have to be downloaded, so that it can be done while the core plugins are loading. The
+	 * Start downloading the manifest which {@link #loadExternalPlugins} needs, and then reading and
+	 * checking the jars of the installed plugins, so that it can be done while the core plugins are loading. The
 	 * configuration must be loaded first.
 	 */
 	public void prefetchManifest()
@@ -152,7 +151,7 @@ public class ExternalPluginManager
 		FutureTask<PluginHubManifest.ManifestLite> task = new FutureTask<>(() ->
 		{
 			PluginHubManifest.ManifestLite manifest = externalPluginClient.downloadManifestLite();
-			prefetchedChecks.set(startChecks(manifest, installedIDs));
+			prefetchedJars.set(readJars(manifest, installedIDs));
 			return manifest;
 		});
 		prefetchedManifest.set(task);
@@ -194,23 +193,22 @@ public class ExternalPluginManager
 	}
 
 	/**
-	 * Start checking the jars of the installed plugins on background threads. This only decides which jars have to
-	 * be downloaded. Every jar is checked again right before it is loaded.
+	 * Start reading and checking the jars of the installed plugins on background threads
 	 */
-	private static Map<PluginHubManifest.JarData, Future<Boolean>> startChecks(PluginHubManifest.ManifestLite manifest, List<String> installedIDs)
+	private static Map<PluginHubManifest.JarData, Future<byte[]>> readJars(PluginHubManifest.ManifestLite manifest, List<String> installedIDs)
 	{
 		Set<String> installed = new HashSet<>(installedIDs);
-		Map<PluginHubManifest.JarData, Future<Boolean>> checks = new HashMap<>();
+		Map<PluginHubManifest.JarData, Future<byte[]>> jars = new HashMap<>();
 		ExecutorService pool = createJarPool();
 		for (PluginHubManifest.JarData jarData : manifest.getJars())
 		{
 			if (installed.contains(jarData.getInternalName()))
 			{
-				checks.put(jarData, pool.submit(() -> touchAndCheck(jarData)));
+				jars.put(jarData, pool.submit(() -> touchAndRead(jarData)));
 			}
 		}
 		pool.shutdown();
-		return checks;
+		return jars;
 	}
 
 	private static ExecutorService createJarPool()
@@ -220,20 +218,19 @@ public class ExternalPluginManager
 	}
 
 	/**
-	 * Check a jar, and open it right after that. Nothing from the jar is run.
+	 * Open a jar. Nothing from the jar is run.
 	 *
+	 * @param jar the checked contents of the jar, or null if it was just downloaded
 	 * @return null if the jar isn't valid
 	 */
 	@Nullable
-	@VisibleForTesting
-	PluginHubClassLoader openJar(PluginHubManifest.JarData jarData) throws IOException
+	private PluginHubClassLoader openJar(PluginHubManifest.JarData jarData, @Nullable byte[] jar) throws IOException
 	{
-		if (!jarData.isValid())
+		if (jar == null)
 		{
-			return null;
+			jar = jarData.readValid();
 		}
-
-		return new PluginHubClassLoader(jarData, new URL[]{jarData.getJarFile().toURI().toURL()}, gson);
+		return jar == null ? null : new PluginHubClassLoader(jarData, jar, gson);
 	}
 
 	/**
@@ -256,24 +253,28 @@ public class ExternalPluginManager
 		}
 	}
 
-	private static boolean touchAndCheck(PluginHubManifest.JarData jarData)
+	@Nullable
+	private static byte[] touchAndRead(PluginHubManifest.JarData jarData)
 	{
 		jarData.getJarFile().setLastModified(System.currentTimeMillis());
-		return jarData.isValid();
+		return jarData.readValid();
 	}
 
 	/**
-	 * Check if a jar is already downloaded, using the result of the background check if there is one
+	 * Get the checked contents of a jar, from the background threads if they have it
+	 *
+	 * @return null if the jar has to be downloaded
 	 */
+	@Nullable
 	@VisibleForTesting
-	static boolean isDownloaded(PluginHubManifest.JarData jarData, @Nullable Map<PluginHubManifest.JarData, Future<Boolean>> checks)
+	static byte[] getJar(PluginHubManifest.JarData jarData, @Nullable Map<PluginHubManifest.JarData, Future<byte[]>> jars)
 	{
-		Future<Boolean> check = checks == null ? null : checks.get(jarData);
-		if (check != null)
+		Future<byte[]> jar = jars == null ? null : jars.get(jarData);
+		if (jar != null)
 		{
 			try
 			{
-				return check.get();
+				return jar.get();
 			}
 			catch (InterruptedException e)
 			{
@@ -281,11 +282,11 @@ public class ExternalPluginManager
 			}
 			catch (ExecutionException e)
 			{
-				log.warn("Unable to check external plugin \"{}\"", jarData.getInternalName(), e);
+				log.warn("Unable to read external plugin \"{}\"", jarData.getInternalName(), e);
 			}
 		}
 
-		return touchAndCheck(jarData);
+		return touchAndRead(jarData);
 	}
 
 	public void loadExternalPlugins() throws PluginInstantiationException
@@ -353,13 +354,15 @@ public class ExternalPluginManager
 
 			SplashScreen.stage(splashStart, null, "Downloading external plugins");
 			Set<PluginHubManifest.JarData> externalPlugins = new HashSet<>();
+			// the checked contents of the jars which don't have to be downloaded
+			Map<PluginHubManifest.JarData, byte[]> jars = new HashMap<>();
 
 			RuneLite.PLUGINS_DIR.mkdirs();
 
 			try
 			{
 				PluginHubManifest.ManifestLite manifest = getManifest();
-				Map<PluginHubManifest.JarData, Future<Boolean>> checks = prefetchedChecks.getAndSet(null);
+				Map<PluginHubManifest.JarData, Future<byte[]>> prefetched = prefetchedJars.getAndSet(null);
 				Map<String, PluginHubManifest.JarData> manifests = manifest.getJars()
 					.stream().collect(ImmutableMap.toImmutableMap(PluginHubManifest.JarData::getInternalName, Function.identity()));
 
@@ -373,13 +376,30 @@ public class ExternalPluginManager
 					{
 						externalPlugins.add(jarData);
 
-						if (!isDownloaded(jarData, checks))
+						boolean valid;
+						if (loadedExternalPlugins.containsKey(jarData))
 						{
-							needsDownload.add(jarData);
+							// this only needs the file for the next start
+							jarData.getJarFile().setLastModified(now.toEpochMilli());
+							valid = jarData.isValid();
 						}
 						else
 						{
+							byte[] jar = getJar(jarData, prefetched);
+							valid = jar != null;
+							if (valid)
+							{
+								jars.put(jarData, jar);
+							}
+						}
+
+						if (valid)
+						{
 							keep.add(jarData.getJarFile());
+						}
+						else
+						{
+							needsDownload.add(jarData);
 						}
 					}
 				}
@@ -475,7 +495,8 @@ public class ExternalPluginManager
 			ExecutorService pool = createJarPool();
 			for (PluginHubManifest.JarData jarData : add)
 			{
-				opened.put(jarData, pool.submit(() -> openJar(jarData)));
+				byte[] jar = jars.remove(jarData);
+				opened.put(jarData, pool.submit(() -> openJar(jarData, jar)));
 			}
 			// once those are all taken, get ahead of the loading and starting of the plugins
 			for (Future<PluginHubClassLoader> future : opened.values())
@@ -484,22 +505,25 @@ public class ExternalPluginManager
 			}
 			pool.shutdown();
 
-			for (Map.Entry<PluginHubManifest.JarData, Future<PluginHubClassLoader>> entry : opened.entrySet())
+			for (PluginHubManifest.JarData jarData : add)
 			{
-				PluginHubManifest.JarData jarData = entry.getKey();
-				PluginHubClassLoader cl;
+				PluginHubClassLoader cl = null;
+				Throwable openFailure = null;
 				try
 				{
-					cl = entry.getValue().get();
+					cl = opened.get(jarData).get();
 				}
-				catch (InterruptedException | ExecutionException e)
+				catch (InterruptedException e)
 				{
-					log.warn("Unable to start or load external plugin \"{}\"", jarData.getInternalName(), e);
-					continue;
+					openFailure = e;
+				}
+				catch (ExecutionException e)
+				{
+					openFailure = e.getCause();
 				}
 
 				// I think this can't happen, but just in case
-				if (cl == null)
+				if (cl == null && openFailure == null)
 				{
 					log.warn("Invalid plugin for validated manifest: {}", jarData);
 					continue;
@@ -510,6 +534,11 @@ public class ExternalPluginManager
 				List<Plugin> newPlugins = null;
 				try
 				{
+					if (openFailure != null)
+					{
+						throw openFailure;
+					}
+
 					if (Arrays.stream(cl.getStub().getPlugins()).anyMatch(builtinExternalClasses::contains))
 					{
 						log.debug("Skipping loading \"{}\" from hub as a conflicting builtin external is present", jarData.getInternalName());

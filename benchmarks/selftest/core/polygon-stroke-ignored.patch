@@ -1,0 +1,11 @@
+--- a/net/runelite/client/ui/overlay/OverlayUtil.java
++++ b/net/runelite/client/ui/overlay/OverlayUtil.java
+@@ -59,7 +59,7 @@
+ 	{
+ 		graphics.setColor(color);
+ 		final Stroke originalStroke = graphics.getStroke();
+-		graphics.setStroke(borderStroke);
++		graphics.setStroke(new BasicStroke(2));
+ 		graphics.draw(poly);
+ 		graphics.setColor(fillColor);
+ 		graphics.fill(poly);

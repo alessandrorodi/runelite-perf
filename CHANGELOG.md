@@ -11,7 +11,7 @@ Changes relative to upstream RuneLite.
 - The GPU plugin prepares players, NPCs and animated objects with less CPU time.
 - Fixed repeated errors filling the log once more than eight different ones had occurred.
 - Startup requests the plugin hub manifest and loads core plugin classes in the background.
-- Startup checks and opens installed plugin hub plugins on several threads. Every hash check is kept.
+- Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes it checked.
 - Startup loads the classes of plugin hub plugins in the background.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.

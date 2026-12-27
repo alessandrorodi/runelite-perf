@@ -48,8 +48,7 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.util.VerificationException;
 import okhttp3.OkHttpClient;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -180,48 +179,33 @@ public class ExternalPluginManagerTest
 	}
 
 	@Test
-	public void testBackgroundCheckResultIsUsed() throws Exception
+	public void testBackgroundReadIsUsed() throws Exception
 	{
 		PluginHubManifest.JarData jar = mock(PluginHubManifest.JarData.class);
-		assertTrue(ExternalPluginManager.isDownloaded(jar, Collections.singletonMap(jar, Futures.immediateFuture(true))));
-		assertFalse(ExternalPluginManager.isDownloaded(jar, Collections.singletonMap(jar, Futures.immediateFuture(false))));
-		verify(jar, never()).isValid();
+		byte[] bytes = {1};
+		assertSame(bytes, ExternalPluginManager.getJar(jar, Collections.singletonMap(jar, Futures.immediateFuture(bytes))));
+		assertNull(ExternalPluginManager.getJar(jar, Collections.singletonMap(jar, Futures.immediateFuture(null))));
+		verify(jar, never()).readValid();
 	}
 
 	@Test
-	public void testChecksJarWithoutBackgroundResult() throws Exception
+	public void testReadsJarWithoutBackgroundResult() throws Exception
 	{
 		File file = createJar("{}");
+		byte[] bytes = Files.readAllBytes(file.toPath());
 		PluginHubManifest.JarData jar = jarData(file, hash(file));
 
-		assertTrue(ExternalPluginManager.isDownloaded(jar, null));
-		assertTrue(ExternalPluginManager.isDownloaded(jar, Collections.emptyMap()));
-		assertTrue(ExternalPluginManager.isDownloaded(jar,
+		assertArrayEquals(bytes, ExternalPluginManager.getJar(jar, null));
+		assertArrayEquals(bytes, ExternalPluginManager.getJar(jar, Collections.emptyMap()));
+		assertArrayEquals(bytes, ExternalPluginManager.getJar(jar,
 			Collections.singletonMap(jar, Futures.immediateFailedFuture(new IOException()))));
-
-		Files.write(file.toPath(), new byte[]{1}, StandardOpenOption.APPEND);
-		assertFalse(ExternalPluginManager.isDownloaded(jar, null));
-
-		assertTrue(file.delete());
-		assertFalse(ExternalPluginManager.isDownloaded(jar, null));
-	}
-
-	@Test
-	public void testJarChangedAfterFirstCheckIsNotOpened() throws Exception
-	{
-		File file = createJar("{\"internalName\":\"a\",\"plugins\":[]}");
-		PluginHubManifest.JarData jar = jarData(file, hash(file));
-		ExternalPluginManager manager = create(false);
-
-		assertTrue(ExternalPluginManager.isDownloaded(jar, null));
-		try (PluginHubClassLoader cl = manager.openJar(jar))
-		{
-			assertEquals("a", cl.getStub().getInternalName());
-		}
 
 		// still a readable jar, but not the one from the manifest
 		Files.write(file.toPath(), new byte[]{1}, StandardOpenOption.APPEND);
-		assertNull(manager.openJar(jar));
+		assertNull(ExternalPluginManager.getJar(jar, null));
+
+		assertTrue(file.delete());
+		assertNull(ExternalPluginManager.getJar(jar, null));
 	}
 
 	private File createJar(String stub) throws IOException

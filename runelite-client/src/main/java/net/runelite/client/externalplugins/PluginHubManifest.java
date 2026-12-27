@@ -59,19 +59,44 @@ public class PluginHubManifest
 
 			try
 			{
+				return file.exists() && matches(Files.asByteSource(file).hash(Hashing.sha256()));
+			}
+			catch (IOException e)
+			{
+				return false;
+			}
+		}
+
+		/**
+		 * Read the jar, and check the bytes which were read
+		 *
+		 * @return null if the jar is missing or isn't valid
+		 */
+		@Nullable
+		byte[] readValid()
+		{
+			File file = getJarFile();
+
+			try
+			{
 				if (file.exists())
 				{
-					HashCode hash = Files.asByteSource(file).hash(Hashing.sha256());
-					if (this.jarHash.equals(HASH_ENCODER.encodeToString(hash.asBytes())))
+					byte[] bytes = Files.toByteArray(file);
+					if (matches(Hashing.sha256().hashBytes(bytes)))
 					{
-						return true;
+						return bytes;
 					}
 				}
 			}
 			catch (IOException e)
 			{
 			}
-			return false;
+			return null;
+		}
+
+		private boolean matches(HashCode hash)
+		{
+			return jarHash.equals(HASH_ENCODER.encodeToString(hash.asBytes()));
 		}
 	}
 

@@ -31,6 +31,7 @@ import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.Stroke;
+import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.util.ArrayList;
@@ -130,6 +131,41 @@ public final class SceneWorkloads
 			}
 			g.dispose();
 			return client.canvas();
+		};
+	}
+
+	/**
+	 * Outline shapes with every kind of stroke, then draw with whatever state that left behind.
+	 */
+	public static Workload polygonStyles(boolean gpu)
+	{
+		BufferedImage image = new BufferedImage(400, 300, gpu ? BufferedImage.TYPE_INT_ARGB_PRE : BufferedImage.TYPE_INT_RGB);
+		Stroke[] strokes = {new BasicStroke(1), new BasicStroke(2), new BasicStroke(5), new BasicStroke(0.5f),
+			new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND),
+			new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{6, 4}, 0)};
+		Color[] colors = {Color.CYAN, new Color(255, 0, 0, 90), Color.WHITE};
+		Color[] fills = {new Color(0, 0, 0, 50), new Color(0, 0, 0, 0), new Color(20, 90, 200)};
+		return step ->
+		{
+			int size = 20 + step % 60;
+			Shape[] shapes = {
+				new Polygon(new int[]{30, 30 + size, 50 + size, 40}, new int[]{40, 30, 30 + size, 50 + size}, 4),
+				new Rectangle(150, 40, size, size / 2),
+				new Ellipse2D.Double(250.5, 40.25, size, size),
+				new Polygon(new int[]{-20, 40, 10}, new int[]{200, 230, 330}, 3), // partly outside
+				new Polygon()
+			};
+			Graphics2D g = Canvas.graphics(image);
+			g.setStroke(new BasicStroke(1 + step % 4));
+			// the same shapes twice, because a candidate may remember them
+			for (int i = 0; i < 2 * shapes.length; i++)
+			{
+				OverlayUtil.renderPolygon(g, shapes[i % shapes.length], colors[(step + i) % 3], fills[(step / 3 + i) % 3],
+					strokes[(step + i) % strokes.length]);
+				g.drawLine(150, 150 + i * 12, 350, 155 + i * 12);
+			}
+			g.dispose();
+			return image;
 		};
 	}
 
