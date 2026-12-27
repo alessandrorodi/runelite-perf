@@ -360,7 +360,7 @@ public class OverlayManager
 			}
 		}
 
-		for (Object key : overlayMap.keys())
+		for (Object key : overlayMap.keySet())
 		{
 			overlayMap.get(key).sort(OVERLAY_COMPARATOR);
 		}
