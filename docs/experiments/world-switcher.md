@@ -33,7 +33,8 @@ Where the cost moves: to opening the panel. All events of the first opening toge
 
 ## Correctness
 
-- `WorldSwitcherPanelTest` applies the same changes to an open and a closed panel. After opening, text, colours and order of all rows are the same.
+- `WorldSwitcherPanelTest` applies the same changes to an open and a closed panel, including pings that are turned off and a current world that changes while the panel is closed. After opening, text, colours and order of all rows are the same.
+- What the rows show (current world, favourites, stored pings, locations) is read when the change arrives, as before. Only building the rows waits.
 - If the panel is open, nothing is deferred.
 
 ## Limitations

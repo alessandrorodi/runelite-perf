@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -316,17 +317,8 @@ class WorldSwitcherPanel extends PluginPanel
 
 	void populate(List<World> worlds, @Nullable EnumComposition worldLocations)
 	{
-		if (!active)
-		{
-			// all rows are replaced, so earlier changes don't matter anymore
-			pendingChanges.clear();
-		}
-		if (deferChange(() -> populate(worlds, worldLocations)))
-		{
-			return;
-		}
-
-		rows.clear();
+		// Everything the rows show is read now, only building them may wait until the panel is opened
+		List<Supplier<WorldTableRow>> newRows = new ArrayList<>();
 
 		for (int i = 0; i < worlds.size(); i++)
 		{
@@ -366,12 +358,31 @@ class WorldSwitcherPanel extends PluginPanel
 				}
 			}
 
-			rows.add(buildRow(world, i % 2 == 0,
-				world.getId() == plugin.getCurrentWorld() && plugin.getLastWorld() != 0,
-				plugin.isFavorite(world),
-				worldLocations != null ? worldLocations.getIntValue(world.getId()) : -1));
+			boolean stripe = i % 2 == 0;
+			boolean current = world.getId() == plugin.getCurrentWorld() && plugin.getLastWorld() != 0;
+			boolean favorite = plugin.isFavorite(world);
+			Integer ping = plugin.getStoredPing(world);
+			int worldLocation = worldLocations != null ? worldLocations.getIntValue(world.getId()) : -1;
+			newRows.add(() -> buildRow(world, stripe, current, favorite, ping, worldLocation));
 		}
 
+		if (!active)
+		{
+			// all rows are replaced, so earlier changes don't matter anymore
+			pendingChanges.clear();
+		}
+		setRows(newRows);
+	}
+
+	private void setRows(List<Supplier<WorldTableRow>> newRows)
+	{
+		if (deferChange(() -> setRows(newRows)))
+		{
+			return;
+		}
+
+		rows.clear();
+		newRows.forEach(row -> rows.add(row.get()));
 		updateList();
 	}
 
@@ -489,9 +500,9 @@ class WorldSwitcherPanel extends PluginPanel
 	/**
 	 * Builds a table row, that displays the world's information.
 	 */
-	private WorldTableRow buildRow(World world, boolean stripe, boolean current, boolean favorite, int worldLocation)
+	private WorldTableRow buildRow(World world, boolean stripe, boolean current, boolean favorite, Integer ping, int worldLocation)
 	{
-		WorldTableRow row = new WorldTableRow(world, current, favorite, plugin.getStoredPing(world),
+		WorldTableRow row = new WorldTableRow(world, current, favorite, ping,
 			plugin::hopTo,
 			(w, add) ->
 			{

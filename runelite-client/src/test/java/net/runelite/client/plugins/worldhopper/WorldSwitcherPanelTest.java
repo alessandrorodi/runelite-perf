@@ -27,6 +27,7 @@ package net.runelite.client.plugins.worldhopper;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -171,6 +172,55 @@ public class WorldSwitcherPanelTest
 				c.accept(closed);
 			});
 			assertEquals(before, describe(closed));
+			closed.onActivate();
+			assertEquals(describe(open), describe(closed));
+		});
+	}
+
+	@Test
+	public void testPingsHiddenWhenOpened() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			WorldSwitcherPanel open = panel();
+			open.onActivate();
+			WorldSwitcherPanel closed = panel();
+			List<WorldSwitcherPanel> panels = Arrays.asList(open, closed);
+
+			pings.put(303, 41);
+			panels.forEach(p -> p.populate(worlds(10, 100), null));
+
+			// the plugin has no stored pings while they are turned off
+			pings.clear();
+			panels.forEach(WorldSwitcherPanel::hidePing);
+			closed.onActivate();
+			assertEquals(describe(open), describe(closed));
+			closed.onDeactivate();
+
+			panels.forEach(WorldSwitcherPanel::showPing);
+			closed.onActivate();
+			assertEquals(describe(open), describe(closed));
+		});
+	}
+
+	@Test
+	public void testCurrentWorldChangedWhileClosed() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			WorldSwitcherPanel open = panel();
+			open.onActivate();
+			WorldSwitcherPanel closed = panel();
+			List<WorldSwitcherPanel> panels = Arrays.asList(open, closed);
+
+			lastWorld = 0;
+			currentWorld = 302;
+			panels.forEach(p -> p.populate(worlds(10, 100), null));
+			panels.forEach(p -> p.switchCurrentHighlight(302, 0));
+			lastWorld = 302;
+
+			// another world is selected on the login screen
+			currentWorld = 303;
 			closed.onActivate();
 			assertEquals(describe(open), describe(closed));
 		});
