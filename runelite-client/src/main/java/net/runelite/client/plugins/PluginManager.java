@@ -75,7 +75,7 @@ public class PluginManager
 	/**
 	 * Base package where the core plugins are
 	 */
-	private static final String PLUGIN_PACKAGE = "net.runelite.client.plugins";
+	static final String PLUGIN_PACKAGE = "net.runelite.client.plugins";
 	private static final File SIDELOADED_PLUGINS = new File(RuneLite.RUNELITE_DIR, "sideloaded-plugins");
 
 	private final boolean developerMode;
@@ -253,11 +253,20 @@ public class PluginManager
 	public void loadCorePlugins() throws IOException, PluginInstantiationException
 	{
 		SplashScreen.stage(.59, null, "Loading plugins");
-		ClassPath classPath = ClassPath.from(getClass().getClassLoader());
+		ClassLoader classLoader = getClass().getClassLoader();
 
-		List<Class<?>> plugins = classPath.getTopLevelClassesRecursive(PLUGIN_PACKAGE).stream()
-			.map(ClassInfo::load)
-			.collect(Collectors.toList());
+		List<Class<?>> plugins = new ArrayList<>();
+		for (String name : CorePluginScanner.findPluginClassNames(classLoader, PLUGIN_PACKAGE))
+		{
+			try
+			{
+				plugins.add(Class.forName(name, false, classLoader));
+			}
+			catch (ClassNotFoundException e)
+			{
+				throw new IOException(e);
+			}
+		}
 
 		loadPlugins(plugins, (loaded, total) ->
 			SplashScreen.stage(.60, .70, null, "Loading plugins", loaded, total, false));

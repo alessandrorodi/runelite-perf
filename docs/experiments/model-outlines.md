@@ -1,6 +1,6 @@
 # Model outlines
 
-**Status:** in progress, not reviewed yet
+**Status:** accepted
 **Baseline:** `main` at `a58514c3`, where the outline code is the same as in upstream `188cf9ea33a66a2e47582f8c0ff746c28b57e7a9`
 **Result files:** [report](../../benchmarks/results/model-outlines.md) ([JSON](../../benchmarks/results/model-outlines.json))
 
@@ -38,11 +38,11 @@ Blending an outline around a shape of 1300 by 1944 pixels on a 4K image keeps 0.
 
 ## Correctness
 
-All 49 output digests are identical. A separate run drew 1,200 outlines for each of 12 combinations of width, feather, alpha and face count, on top of a noise pattern, and gave the same images as the original. `OutlineMaskTest` compares both kinds of outline to finding the pixels one at a time, for 2,000 random shapes each, and catches two of two planted bugs. The independent review compared 124,000 random outlines on Java 11 and 17 with the first version and found no difference.
+All 49 output digests are identical. A separate run drew 1,200 outlines for each of 12 combinations of width, feather, alpha and face count, on top of a noise pattern, and gave the same images as the original. `OutlineMaskTest` compares both kinds of outline to finding the pixels one at a time, for 2,000 random shapes each, and catches two of two planted bugs. The independent review compared 120,000 random outlines with the original and found no difference.
 
 ## Limitations
 
 - These are synthetic, offline measurements. They do not establish in-game FPS.
 - Marking the covered pixels is unchanged, and is now most of the time. Models with many faces gain less, and so do outlines with a width of 1 (18.5 to 16 µs).
-- Translucent outlines of a model which fills a 4K screen gain nothing at widths 4 and 10. An independent review measured the first version as slower at width 50, 19.3 to 26.3 ms. The final version was not timed against the original for that case.
+- Translucent outlines of a model which fills a 4K screen gain nothing at widths 4 and 10. At width 50 an independent review measured 16.7 ms before and 12.0 ms after.
 - Hovering highlights only one model at a time, so this matters mostly for plugins that outline many NPCs or objects.

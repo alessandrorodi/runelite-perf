@@ -80,6 +80,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.discord.DiscordService;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.externalplugins.ExternalPluginManager;
+import net.runelite.client.plugins.PluginClassPreloader;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.rs.ClientLoader;
 import net.runelite.client.rs.auth.Account;
@@ -235,6 +236,12 @@ public class RuneLite
 				ClassPreloader.preload();
 			}, "Preloader").start();
 
+			// The main thread soon has to wait for the client config to download, so use the time to load
+			// classes. This is separate from the thread above since that one does the download.
+			Thread classPreloader = new Thread(PluginClassPreloader::preload, "Plugin class preloader");
+			classPreloader.setDaemon(true);
+			classPreloader.start();
+
 			final boolean developerMode = options.has("developer-mode") && RuneLiteProperties.getLauncherVersion() == null;
 
 			if (developerMode)
@@ -319,6 +326,10 @@ public class RuneLite
 
 		// Load user configuration
 		configManager.load();
+
+		// Loading the core plugins takes a while and doesn't need the network, so use the time to
+		// fetch what loading the external plugins needs
+		externalPluginManager.prefetchManifest();
 
 		// Update check requires ConfigManager to be ready before it runs
 		Updater updater = injector.getInstance(Updater.class);
