@@ -28,6 +28,8 @@ jobs:
     permissions:
       pages: write
       id-token: write
+    # Fails until Pages is enabled in the repository settings. Remove this line afterwards.
+    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
