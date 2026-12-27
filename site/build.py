@@ -19,7 +19,7 @@ RESULTS = os.path.join(ROOT, "benchmarks", "results")
 REPO = "https://github.com/alessandrorodi/runelite-perf"
 LOW, HIGH = 0.5, 16  # ends of the speedup axis
 TICKS = [0.5, 1, 2, 4, 8, 16]
-SECONDS = {"ns/op": 1e-9, "us/op": 1e-6, "ms/op": 1e-3, "s/op": 1}
+SECONDS = {"ns/op": 1e-9, "us/op": 1e-6, "ms/op": 1e-3, "ms": 1e-3, "s/op": 1}
 esc = html.escape
 
 
@@ -31,15 +31,31 @@ def at(speedup):
 
 def duration(seconds):
     size = abs(seconds)
-    unit, factor = ("ms", 1e3) if size >= 1e-3 else ("µs", 1e6) if size >= 1e-6 else ("ns", 1e9)
+    unit, factor = ("s", 1) if size >= 1 else ("ms", 1e3) if size >= 1e-3 else ("µs", 1e6) if size >= 1e-6 else ("ns", 1e9)
     return f"{seconds * factor:.3g} {unit}"
 
 
 def load(path):
     with open(os.path.join(RESULTS, path)) as fh:
         data = json.load(fh)
+    if "renderer" in data:
+        return load_gpu(data)
     assert data["kind"] == "compare", f"{path} is not a comparison"
     return data
+
+
+def load_gpu(data):
+    """Bring a file of the offscreen GPU benchmark into the shape of a lab comparison. Times are of whole test frames."""
+    results = {}
+    for work in data["workloads"]:
+        times = {v["name"]: v["frame_ms"] for v in work["variants"]}
+        for name, t in times.items():
+            if name != "upstream":
+                verdict = "faster" if t["low"] > 1.03 else "slower" if t["high"] < 0.97 else "inconclusive"
+                results[f"{work['name']}/{name}"] = dict(
+                    unit="ms", speedup=t["speedup"], ci95=[t["low"], t["high"]], verdict=verdict,
+                    baseline={"mean": times["upstream"]["median"]}, candidate={"mean": t["median"]})
+    return dict(data, results=results, rounds=data["workloads"][0]["rounds"])
 
 
 def row(record, label):
@@ -68,6 +84,10 @@ def table(rows):
 
 
 def source(data, path):
+    if "renderer" in data:
+        return (f'<p class="source">Offscreen GPU benchmark on real hardware, {esc(data["renderer"].split("/")[0])}, Java {esc(data["java"])}. '
+                f'Against upstream <code>{data["baseline"][:9]}</code>, {data["rounds"]} rounds, medians. '
+                f'<a href="{REPO}/blob/main/benchmarks/results/{esc(path)}">Raw data</a></p>')
     v, m = data["variants"], data["machine"]
     return (f'<p class="source">Upstream <code>{v["baseline"]["sha"][:9]}</code> against <code>{v["candidate"]["sha"][:9]}</code>, '
             f'{data["rounds"]} JVMs each, {esc(data["date"])}. {esc(m["cpu"])}, {m["cores"]} cores, {esc(m["java"])}. '
@@ -84,11 +104,15 @@ def change(entry):
             f'<p class="limit"><b>Limits:</b> {esc(entry["limits"])}</p>{sources}<p class="source">{pr}{docs}</p></section>')
 
 
-def headline(entries):
-    """The clearest win of each merged change, named with its workload so it cannot pass for the whole client."""
+def headline(entries, together):
+    """The clearest win of each merged change, named with its workload so it cannot pass for the whole client.
+
+    The combined run is newer than the runs of single changes, so its numbers take precedence.
+    """
+    newest = {k: r for path in (together or {}).get("results", []) for k, r in load(path)["results"].items()}
     best = []
     for entry in entries:
-        shown = [(load(run["results"])["results"][k], label) for run in entry["runs"] for k, label in run["benchmarks"].items()]
+        shown = [(newest.get(k) or load(run["results"])["results"][k], label) for run in entry["runs"] for k, label in run["benchmarks"].items()]
         wins = [(record["speedup"], label) for record, label in shown if record["verdict"] == "faster"]
         if wins:
             best.append((*max(wins), entry["title"]))
@@ -103,6 +127,8 @@ def label_of(key):
     name, _, params = key.partition("[")
     words = name.split(".")[0]
     params = params.rstrip("]").replace("=", " ").replace(",", ", ")
+    if words == "Highlights":  # "still" counts the frames before the camera and the NPCs move again
+        params = params.replace("still 1", "always moving").replace("still 5", "moving every 5 frames")
     return words + (f" ({params})" if params else "")
 
 
@@ -111,12 +137,34 @@ def combined(entry):
     shas = {(d["variants"]["baseline"]["sha"], d["variants"]["candidate"]["sha"]) for _, d in files}
     assert len(shas) == 1, "a combined run must compare the same two versions throughout"
     records = {k: r for _, d in files for k, r in d["results"].items()}
-    order = sorted(records, key=lambda k: -records[k]["speedup"])
+    # Clear results first, then by time saved, because the largest ratios belong to operations that hardly cost anything.
+    order = sorted(records, key=lambda k: (
+        records[k]["verdict"] not in ("faster", "slower"),
+        SECONDS[records[k]["unit"]] * (records[k]["candidate"]["mean"] - records[k]["baseline"]["mean"])))
     count = {v: sum(r["verdict"] == v for r in records.values()) for v in ("faster", "slower", "same", "inconclusive")}
     tally = "".join(f'<div><b>{count[v]}</b><span>{t}</span></div>' for v, t in
                     (("faster", "faster"), ("slower", "slower"), ("same", "unchanged"), ("inconclusive", "too noisy to say")))
-    return (f'<div class="tally">{tally}</div>' + table([row(records[k], label_of(k)) for k in order])
-            + source(files[0][1], files[0][0]))
+    sha = files[0][1]["variants"]["candidate"]["sha"]
+    return (f'<p>Upstream against <a href="{REPO}/commit/{sha}"><code>{sha[:9]}</code></a>, ordered by time saved per call. {esc(entry["note"])}</p>'
+            + f'<div class="tally">{tally}</div>' + table([row(records[k], label_of(k)) for k in order])
+            + source(files[0][1], files[0][0]) + warmup(entry.get("warmup", []), shas))
+
+
+def warmup(paths, shas):
+    """Where the merged code is slower than upstream before the JVM has compiled it."""
+    if not paths:
+        return ""
+    files = [(p, load(p)) for p in paths]
+    assert {(d["variants"]["baseline"]["sha"], d["variants"]["candidate"]["sha"]) for _, d in files} == shas, \
+        "the warmup must compare the same two versions as the combined run"
+    records = {k: r for _, d in files for k, r in d["results"].items()}
+    rows = [row(dict(w, unit=r["unit"], baseline={"mean": w["baseline"]}, candidate={"mean": w["candidate"]}),
+                f'{label_of(k)}, {w["start"]:g} to {w["end"]:g} s')
+            for k, r in sorted(records.items()) for w in r["windows"] if w["verdict"] == "slower"]
+    slower = sum(any(w["verdict"] == "slower" for w in r["windows"]) for r in records.values())
+    text = (f"The first four seconds of a fresh JVM were compared for {len(records)} workloads. "
+            + (f"{slower} of them were slower than upstream for part of that time:" if slower else "None was slower than upstream in any part of them."))
+    return f"<h3>Right after launch</h3><p>{text}</p>" + (table(rows) if rows else "") + source(files[0][1], files[0][0])
 
 
 def main():
@@ -126,9 +174,11 @@ def main():
     whole = combined(catalog["combined"]) if catalog.get("combined") else "<p>Not measured yet.</p>"
     rejected = "".join(f'<li><b>{esc(r["title"])}.</b> {esc(r["why"])} <a href="{REPO}/{esc(r["link"])}">Details</a></li>'
                        for r in catalog["rejected"])
-    title, wins = headline(catalog["merged"])
+    unmeasured = "".join(f'<li><b>{esc(r["title"])}.</b> {esc(r["why"])} <a href="{REPO}/{esc(r["link"])}">Details</a></li>'
+                         for r in catalog["unmeasured"])
+    title, wins = headline(catalog["merged"], catalog.get("combined"))
     with open(os.path.join(HERE, "template.html")) as fh:
-        page = string.Template(fh.read()).substitute(title=title, wins=wins, merged=merged, combined=whole, rejected=rejected, repo=REPO)
+        page = string.Template(fh.read()).substitute(title=title, wins=wins, merged=merged, combined=whole, rejected=rejected, unmeasured=unmeasured, repo=REPO)
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "dist")
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "index.html"), "w") as fh:

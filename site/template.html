@@ -13,7 +13,7 @@
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Red Hat Text",system-ui,sans-serif; }
 header { background:#0b1433; color:#fff; padding:56px 20px 48px; }
 header > *, main { max-width:1080px; margin-left:auto; margin-right:auto; }
-header p { color:#c9d1ec; max-width:none; } header p span { display:block; max-width:72ch; } header a { color:#7fd6da; }
+header p { color:#c9d1ec; max-width:1080px; } header p span { display:block; max-width:72ch; } header a { color:#7fd6da; }
 main { max-width:1120px; padding:8px 20px 80px; }
 .wins { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:28px 32px; padding:0; margin-top:32px; margin-bottom:36px; }
 .wins b { display:block; font:800 60px/1 "Red Hat Display",system-ui,sans-serif; color:#f7e463; letter-spacing:-.03em; }
@@ -57,11 +57,12 @@ $wins
 </header>
 <main>
 <h2>Everything merged, together</h2>
-<p>Upstream against the current <code>main</code>, over every benchmark in the lab.</p>
 $combined
 <h2>Merged changes</h2>
-<p>The dot is the measured speedup and the line its 95% interval. The dashed line marks no change. Filled dots are clear results.</p>
+<p>The dot is the measured speedup and the line its 95% interval. The dashed line marks no change. Filled dots are clear results. Each result names the Java version it ran on. The launcher installs Java 17 on nearly every platform.</p>
 $merged
+<h2>Merged without a speedup in the lab</h2>
+<ul>$unmeasured</ul>
 <h2>Tried and not merged</h2>
 <ul>$rejected</ul>
 <h2>How to check this</h2>
