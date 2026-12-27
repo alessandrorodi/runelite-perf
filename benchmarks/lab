@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""RuneLite performance lab: compare any two RuneLite refs on one machine.
+
+  ./lab compare --baseline <ref> --candidate <ref> [--profile smoke|standard|full] [--only REGEX]
+  ./lab aa      --baseline <ref>          measure this machine's noise floor (ref against itself)
+  ./lab verify  --baseline <ref> --candidate <ref>    check both refs produce identical outputs
+  ./lab measure --baseline <ref>          record one ref, with no comparison
+  ./lab selftest --baseline <ref>         check that `verify` catches every bug in selftest/<slice>
+
+A ref is a commit, tag or branch of --repo (default: upstream RuneLite). Prefix a ref with a
+path or URL and '#' to take it from another repository: ../my-checkout#my-branch
+"""
+import argparse
+import concurrent.futures
+import copy
+import datetime
+import hashlib
+import json
+import math
+import os
+import platform
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WORK = os.path.join(HERE, "work")
+SELFTEST = os.path.join(HERE, "selftest")
+UPSTREAM = "https://github.com/runelite/runelite.git"
+SOURCE_ROOTS = ["runelite-client/src/main/java", "runelite-api/src/main/java", "runelite-jshell/src/main/java"]
+RESOURCE_ROOT = "runelite-client/src/main/resources"
+
+# rounds: independent JVMs per variant. Iterations are per JVM, in seconds.
+PROFILES = {
+    "smoke": dict(rounds=1, wi=1, w=0.1, i=1, r=0.1),
+    "standard": dict(rounds=5, wi=5, w=0.5, i=5, r=0.5),
+    "full": dict(rounds=10, wi=5, w=1, i=5, r=1),
+}
+# Classes in perflab.cold time a first call, so they get no warmup and several JVMs per round.
+COLD_FORKS = {"smoke": 1, "standard": 2, "full": 5}
+# Fixed heap and collector, so neither adapts differently between variants.
+JVM_ARGS = ["-Xms1g", "-Xmx1g", "-XX:+UseG1GC", "-Djava.awt.headless=true"]
+# The client leaves threads running, and JMH would wait 30 seconds for them after every JVM.
+EXIT_ARGS = ["-Djmh.shutdownTimeout=1", "-Djmh.shutdownTimeout.step=1"]
+# A difference below this is never called a change, however tight its interval.
+MIN_EFFECT = 0.03
+# Two-sided 95% critical values of Student's t for 1 to 20 degrees of freedom.
+T95 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
+       2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086]
+
+
+def run(cmd, **kw):
+    code = subprocess.run(cmd, **kw).returncode
+    if code:
+        sys.exit(f"{os.path.basename(cmd[0])} failed with exit code {code}")
+
+
+def out(cmd, **kw):
+    p = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, **kw)
+    if p.returncode:
+        sys.exit(f"{os.path.basename(cmd[0])} failed with exit code {p.returncode}")
+    return p.stdout.strip()
+
+
+def clean_env():
+    """Host-injected JVM options would silently change what is measured."""
+    drop = ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS")
+    return {k: v for k, v in os.environ.items() if k not in drop}
+
+
+# ---- variants -------------------------------------------------------------------------------
+
+class Variant:
+    def __init__(self, spec, default_repo):
+        repo, _, ref = spec.rpartition("#")
+        self.repo = repo or default_repo
+        if os.path.exists(self.repo):
+            self.repo = os.path.abspath(self.repo)
+        self.ref = ref
+        key = hashlib.sha256(self.repo.encode()).hexdigest()[:12]
+        self.git = os.path.join(WORK, "git", key + ".git")
+        self.sha = self.resolve()
+
+    def resolve(self):
+        if not os.path.isdir(self.git):
+            run(["git", "init", "-q", "--bare", self.git])
+        run(["git", "-C", self.git, "fetch", "-q", "--no-tags", "--depth", "1", self.repo, self.ref])
+        return out(["git", "-C", self.git, "rev-parse", "FETCH_HEAD"])
+
+    def build(self, slice_name, patch=None):
+        self.dir = os.path.join(WORK, "variants", self.sha[:16] + "-" + harness_hash(slice_name))
+        if patch:
+            with open(patch, "rb") as fh:
+                self.dir += "-" + hashlib.sha256(fh.read()).hexdigest()[:12]
+        lib = os.path.join(self.dir, "out", "lib")
+        if os.path.exists(os.path.join(self.dir, "ok")):
+            return
+        shutil.rmtree(self.dir, ignore_errors=True)
+        tree = os.path.join(self.dir, "tree")
+        os.makedirs(tree)
+        archive = subprocess.Popen(["git", "-C", self.git, "archive", self.sha, *SOURCE_ROOTS, RESOURCE_ROOT],
+                                   stdout=subprocess.PIPE)
+        run(["tar", "-x", "-C", tree], stdin=archive.stdout)
+        if archive.wait():
+            sys.exit("git archive failed for " + self.sha)
+        count = extract_slice(tree, os.path.join(self.dir, "src"), slice_name)
+        shutil.rmtree(tree)
+        if patch:
+            run(["patch", "-s", "-p1", "-d", os.path.join(self.dir, "src", "java"), "-i", patch])
+        print(f"building {self.sha[:9]} ({count} classes)", flush=True)
+        run([os.path.join(HERE, "gradlew"), "-q", "-p", HERE, "--project-cache-dir", os.path.join(self.dir, "gradle"),
+             "-PvariantSrc=" + os.path.join(self.dir, "src"), "-PvariantOut=" + os.path.join(self.dir, "out"),
+             "-Pslice=" + slice_name, "installVariant"], stdout=sys.stderr)
+        assert os.path.isdir(lib)
+        open(os.path.join(self.dir, "ok"), "w").close()
+
+    def java(self, args, main, *rest):
+        lib = os.path.join(self.dir, "out", "lib")
+        cp = os.pathsep.join(os.path.join(lib, f) for f in sorted(os.listdir(lib)))
+        # RuneLite resolves its settings folder from user.home. Point it away from a real one.
+        home = os.path.join(WORK, "home")
+        os.makedirs(home, exist_ok=True)
+        return [args.java, *JVM_ARGS, *EXIT_ARGS, "-Duser.home=" + home, "-cp", cp, main, *rest]
+
+
+def harness_hash(slice_name):
+    h = hashlib.sha256(slice_name.encode())
+    files = [os.path.join(HERE, "build.gradle.kts")]
+    for part in ("src", "slices"):
+        for d, _, names in os.walk(os.path.join(HERE, part)):
+            files += [os.path.join(d, n) for n in names]
+    for f in sorted(files):
+        h.update(os.path.relpath(f, HERE).encode())
+        with open(f, "rb") as fh:
+            h.update(fh.read())
+    return h.hexdigest()[:12]
+
+
+def extract_slice(tree, dest, slice_name):
+    """Copy the slice's classes and the RuneLite sources they transitively reference.
+
+    Following references per ref, instead of listing files, lets a candidate add, move or
+    split classes without any change here.
+    """
+    index, packages = {}, {}
+    for root in SOURCE_ROOTS:
+        base = os.path.join(tree, root)
+        for d, _, names in os.walk(base):
+            for n in names:
+                if n.endswith(".java"):
+                    path = os.path.join(d, n)
+                    cls = os.path.relpath(path, base)[:-5].replace(os.sep, ".")
+                    index[cls] = path
+                    packages.setdefault(cls.rpartition(".")[0], {})[n[:-5]] = cls
+
+    roots, resources = [], []
+    whole = False
+    pending = [slice_name]
+    while pending:
+        with open(os.path.join(HERE, "slices", pending.pop() + ".txt")) as fh:
+            for line in fh:
+                line = line.split("#")[0].strip()
+                if line == "everything":
+                    whole = True
+                elif line.startswith("include "):
+                    pending.append(line.split()[1])
+                elif line.startswith("resource "):
+                    resources.append(line.split()[1])
+                elif line:
+                    roots.append(line)
+    if whole:
+        roots = list(index)
+        shutil.copytree(os.path.join(tree, RESOURCE_ROOT), os.path.join(dest, "resources"), dirs_exist_ok=True)
+        resources = []
+    missing = [r for r in roots if r not in index]
+    if missing:
+        sys.exit("classes missing from this ref: " + ", ".join(missing))
+
+    seen, queue = set(roots), list(roots)
+    while queue:
+        cls = queue.pop()
+        with open(index[cls], encoding="utf-8") as fh:
+            text = re.sub(r"/\*.*?\*/|//[^\n]*", "", fh.read(), flags=re.S)
+        words = set(re.findall(r"\b[A-Z]\w*\b", text))
+        found = {packages[cls.rpartition(".")[0]].get(w) for w in words}
+        for name, star in re.findall(r"import (?:static )?([\w.]+?)(\.\*)?;", text):
+            owner = name
+            while owner and owner not in index:
+                owner = owner.rpartition(".")[0]
+            if owner:
+                found.add(owner)
+            elif star and name in packages:
+                found |= {packages[name].get(w) for w in words}
+        # fully qualified references in code
+        found |= {c for c in re.findall(r"\bnet\.runelite(?:\.[a-z]\w*)+\.[A-Z]\w*", text) if c in index}
+        for dep in found - seen - {None}:
+            seen.add(dep)
+            queue.append(dep)
+
+    for cls in seen:
+        target = os.path.join(dest, "java", cls.replace(".", os.sep) + ".java")
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(index[cls], target)
+    for res in resources:
+        target = os.path.join(dest, "resources", res)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(os.path.join(tree, RESOURCE_ROOT, res), target)
+    return len(seen)
+
+
+# ---- running --------------------------------------------------------------------------------
+
+def jmh(variant, args, result):
+    p = PROFILES[args.profile]
+    warm = ["-e", r"\.cold\.", "-f", "1", "-wi", str(p["wi"]), "-w", f"{int(p['w'] * 1000)}ms",
+            "-i", str(p["i"]), "-r", f"{int(p['r'] * 1000)}ms"]
+    cold = ["-e", r"\.bench\.", "-f", str(COLD_FORKS[args.profile]), "-wi", "0", "-i", "1"]
+    listed = out(variant.java(args, "org.openjdk.jmh.Main", "-l", args.only or ".*"), env=clean_env()).splitlines()
+    entries = []
+    for name, options in (("bench", warm), ("cold", cold)):
+        if any(f".{name}." in line for line in listed):
+            entries += run_jmh(variant, args, options, result.replace(".json", f"-{name}.json"))
+    if not entries:
+        sys.exit("no benchmark matches --only")
+    return entries
+
+
+def run_jmh(variant, args, options, result):
+    cmd = variant.java(args, "org.openjdk.jmh.Main", args.only or ".*", *options,
+                       "-prof", "gc", "-foe", "true", "-rf", "json", "-rff", result)
+    for param in args.param or []:
+        cmd += ["-p", param]
+    with open(result + ".log", "w") as log:
+        code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=clean_env()).returncode
+    if code:
+        with open(result + ".log") as log:
+            sys.exit("".join(log.readlines()[-40:]) + "\nJMH failed, full log: " + result + ".log")
+    with open(result) as fh:
+        return json.load(fh)
+
+
+def key_of(entry):
+    name = ".".join(entry["benchmark"].split(".")[-2:])
+    params = ",".join(f"{k}={v}" for k, v in sorted((entry.get("params") or {}).items()))
+    return name + (f"[{params}]" if params else "")
+
+
+def collect(store, label, entries):
+    for e in entries:
+        rec = store.setdefault(key_of(e), {"unit": e["primaryMetric"]["scoreUnit"], "mode": e["mode"]})
+        side = rec.setdefault(label, {"forks": [], "alloc": []})
+        if e["mode"] == "sample":
+            side["forks"].append([e["primaryMetric"]["score"]])
+            for q in ("50.0", "95.0", "99.0", "99.9"):
+                side.setdefault("percentiles", {}).setdefault(q, []).append(e["primaryMetric"]["scorePercentiles"][q])
+        else:
+            side["forks"].append([x for fork in e["primaryMetric"]["rawData"] for x in fork])
+        alloc = next((m for n, m in e["secondaryMetrics"].items() if n.endswith("gc.alloc.rate.norm")), None)
+        if alloc:
+            side["alloc"].append(alloc["score"])
+
+
+def summarize(side):
+    values = [x for f in side["forks"] for x in f]
+    side.update(mean=statistics.fmean(values), median=statistics.median(values), min=min(values), max=max(values),
+                alloc_bytes=statistics.fmean(side["alloc"]) if side["alloc"] else None)
+
+
+def compare_record(rec):
+    """Speedup is baseline/candidate time, paired by round.
+
+    The unit of replication is the JVM, not the iteration: iterations in one JVM share a
+    JIT outcome and memory layout, so treating them as independent understates uncertainty.
+    """
+    logs = [math.log(statistics.fmean(b) / statistics.fmean(c))
+            for b, c in zip(rec["baseline"]["forks"], rec["candidate"]["forks"])]
+    rec["speedup"] = math.exp(statistics.fmean(logs))
+    if len(logs) < 3:
+        rec["ci95"], rec["verdict"] = None, "not enough rounds"
+        return
+    # A t interval, because a bootstrap over this few JVMs comes out too narrow.
+    half = T95[min(len(logs) - 1, len(T95)) - 1] * statistics.stdev(logs) / math.sqrt(len(logs))
+    lo, hi = rec["speedup"] * math.exp(-half), rec["speedup"] * math.exp(half)
+    rec["ci95"] = [lo, hi]
+    if lo > 1 + MIN_EFFECT:
+        rec["verdict"] = "faster"
+    elif hi < 1 - MIN_EFFECT:
+        rec["verdict"] = "slower"
+    elif lo > 1 - MIN_EFFECT and hi < 1 + MIN_EFFECT:
+        rec["verdict"] = "same"
+    else:
+        rec["verdict"] = "inconclusive"
+
+
+def machine(args):
+    cpu = platform.processor()
+    try:
+        with open("/proc/cpuinfo") as fh:
+            cpu = next((l.split(":")[1].strip() for l in fh if l.startswith("model name")), cpu)
+    except OSError:
+        pass
+    java = subprocess.run([args.java, "-version"], env=clean_env(), stderr=subprocess.PIPE, text=True).stderr
+    return dict(cpu=cpu, cores=os.cpu_count(), os=platform.platform(), java=java.splitlines()[1].strip(),
+                jvm_args=JVM_ARGS)
+
+
+def stable(path):
+    """Never write a local path into a published result."""
+    return path if "://" in path else "local checkout"
+
+
+def report(data):
+    m = data["machine"]
+    lines = [f"# {data['kind']}: " + " vs ".join(
+        f"{v['ref']} ({v['sha'][:9]})" if v["ref"] != v["sha"] else v["sha"][:9] for v in data["variants"].values()), "",
+        f"{data['date']}, profile `{data['profile']}`, {data['rounds']} JVMs per variant, slice `{data['slice']}`, "
+        f"harness `{data['harness']}`.", "",
+        f"{m['cpu']}, {m['cores']} cores, {m['java']}, `{' '.join(m['jvm_args'])}`.", ""]
+    if data["kind"] == "measure":
+        lines += ["| Benchmark | Mean | Median | Min | Max | Alloc/op |", "|---|--:|--:|--:|--:|--:|"]
+        for k, r in sorted(data["results"].items()):
+            b = r["baseline"]
+            lines.append(f"| {k} | {b['mean']:.4g} {r['unit']} | {b['median']:.4g} | {b['min']:.4g} | {b['max']:.4g} "
+                         f"| {size(b['alloc_bytes'])} |")
+    else:
+        lines += ["Speedup is baseline time divided by candidate time, so above 1 means the candidate is faster. "
+                  "Intervals are 95% t intervals over paired JVMs.", "",
+                  "| Benchmark | Baseline | Candidate | Speedup | 95% interval | Alloc/op | Verdict |",
+                  "|---|--:|--:|--:|--:|--:|---|"]
+        for k, r in sorted(data["results"].items()):
+            b, c = r["baseline"], r["candidate"]
+            ci = f"{r['ci95'][0]:.3f} to {r['ci95'][1]:.3f}" if r["ci95"] else "n/a"
+            lines.append(f"| {k} | {b['mean']:.4g} {r['unit']} | {c['mean']:.4g} {r['unit']} | {r['speedup']:.3f}x | {ci} "
+                         f"| {size(b['alloc_bytes'])} → {size(c['alloc_bytes'])} | {r['verdict']} |")
+    tails = [(k, label, r[label]["percentiles"], r["unit"]) for k, r in sorted(data["results"].items())
+             for label in data["variants"] if "percentiles" in r[label]]
+    if tails:
+        lines += ["", "Latency percentiles, median across JVMs:", "",
+                  "| Benchmark | Ref | p50 | p95 | p99 | p99.9 |", "|---|---|--:|--:|--:|--:|"]
+        for k, label, p, unit in tails:
+            lines.append(f"| {k} | {label} | " + " | ".join(
+                f"{statistics.median(p[q]):.4g} {unit}" for q in ("50.0", "95.0", "99.0", "99.9")) + " |")
+    lines += ["", "These are synthetic, offline measurements. They do not establish in-game FPS.", ""]
+    return "\n".join(lines)
+
+
+def size(b):
+    if b is None:
+        return "n/a"
+    if b < 1:
+        return "0 B"
+    return f"{b:.0f} B" if b < 1024 else f"{b / 1024:.1f} KB" if b < 1 << 20 else f"{b / (1 << 20):.1f} MB"
+
+
+# ---- commands -------------------------------------------------------------------------------
+
+def bench(args, kind):
+    baseline = Variant(args.baseline, args.repo)
+    variants = {"baseline": baseline}
+    if kind == "compare":
+        variants["candidate"] = Variant(args.candidate, args.repo)
+    elif kind == "aa":
+        variants["candidate"] = baseline
+    for v in variants.values():
+        v.build(args.slice)
+    if kind == "compare" and not digests_match(args, variants):
+        sys.exit("outputs differ, so timing them would be meaningless")
+
+    rounds = args.rounds or PROFILES[args.profile]["rounds"]
+    shutil.rmtree(os.path.join(WORK, "home"), ignore_errors=True)
+    raw = os.path.join(WORK, "raw")
+    shutil.rmtree(raw, ignore_errors=True)
+    os.makedirs(raw)
+    store = {}
+    for n in range(rounds):
+        order = list(variants)
+        if n % 2:
+            order.reverse()  # cancels drift that favours whichever variant runs first
+        for label in order:
+            print(f"round {n + 1}/{rounds}: {label}", flush=True)
+            collect(store, label, jmh(variants[label], args, os.path.join(raw, f"{n}-{label}.json")))
+    for rec in store.values():
+        for label in variants:
+            summarize(rec[label])
+        if kind != "measure":
+            compare_record(rec)
+
+    data = dict(kind=kind, date=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+                profile=args.profile, rounds=rounds, slice=args.slice, harness=harness_hash(args.slice),
+                machine=machine(args),
+                variants={k: dict(repo=stable(v.repo), ref=v.ref, sha=v.sha) for k, v in variants.items()},
+                results=store)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out + ".json", "w") as fh:
+        json.dump(data, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    text = report(data)
+    with open(args.out + ".md", "w") as fh:
+        fh.write(text)
+    print(text)
+    slower = [k for k, r in store.items() if r.get("verdict") == "slower"]
+    if args.fail_on_regression and slower:
+        sys.exit("slower: " + ", ".join(slower))
+
+
+def digests(args, variant):
+    cmd = variant.java(args, "perflab.verify.Digests")
+    # Random identity hashes, so output that depends on them never matches by luck.
+    cmd[1:1] = ["-XX:+UnlockExperimentalVMOptions", "-XX:hashCode=0"]
+    text = out(cmd, env=clean_env())
+    return dict(line.split(" ", 1) for line in text.splitlines())
+
+
+def digests_match(args, variants):
+    a, b = (digests(args, variants[k]) for k in ("baseline", "candidate"))
+    bad = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+    for k in bad:
+        print(f"DIFFERENT {k}")
+    print(f"{len(a) - len(bad)} of {len(a)} output digests identical")
+    return not bad
+
+
+def verify(args):
+    variants = {"baseline": Variant(args.baseline, args.repo), "candidate": Variant(args.candidate, args.repo)}
+    for v in variants.values():
+        v.build(args.slice)
+    if not digests_match(args, variants):
+        sys.exit(1)
+
+
+def selftest(args):
+    """Plant each of the slice's bugs in turn. A check that cannot see one proves nothing about it."""
+    folder = os.path.join(SELFTEST, args.slice)
+    patches = sorted(f for f in os.listdir(folder) if f.endswith(".patch"))
+    clean = Variant(args.baseline, args.repo)
+    clean.build(args.slice)
+    expected = digests(args, clean)
+    if digests(args, clean) != expected:
+        sys.exit("the same ref gave two different outputs, so the workloads are not deterministic")
+
+    def check(name):
+        planted = copy.copy(clean)
+        planted.build(args.slice, os.path.join(folder, name))
+        actual = digests(args, planted)
+        return [k for k in expected if actual.get(k) != expected[k]]
+
+    with concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+        found = dict(zip(patches, pool.map(check, patches)))
+    for name, caught in found.items():
+        print(f"{'caught' if caught else 'MISSED'} {name[:-6]}" + (": " + ", ".join(caught) if caught else ""))
+    missed = [n for n, caught in found.items() if not caught]
+    print(f"{len(found) - len(missed)} of {len(found)} planted bugs caught")
+    if missed:
+        sys.exit(1)
+
+
+def find_java():
+    # RuneLite targets Java 11, so prefer it when it is installed.
+    home = os.environ.get("LAB_JAVA_HOME") or next(
+        (h for h in ("/usr/lib/jvm/java-11-openjdk-amd64", os.environ.get("JAVA_HOME_11_X64")) if h and os.path.isdir(h)),
+        os.environ.get("JAVA_HOME"))
+    return os.path.join(home, "bin", "java") if home else "java"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["compare", "aa", "verify", "measure", "selftest"])
+    p.add_argument("--baseline", required=True)
+    p.add_argument("--candidate")
+    p.add_argument("--repo", default=UPSTREAM)
+    p.add_argument("--slice", default="core")
+    p.add_argument("--profile", choices=PROFILES, default="standard")
+    p.add_argument("--rounds", type=int)
+    p.add_argument("--only", help="regex of benchmarks to run")
+    p.add_argument("--param", action="append", help="override a workload size, for example npcs=500")
+    p.add_argument("--java", default=find_java())
+    p.add_argument("--out", default=os.path.join(WORK, "result"), help="result path without extension")
+    p.add_argument("--fail-on-regression", action="store_true")
+    args = p.parse_args()
+    if args.command in ("compare", "verify") and not args.candidate:
+        p.error("--candidate is required")
+    if args.command == "verify":
+        verify(args)
+    elif args.command == "selftest":
+        selftest(args)
+    else:
+        bench(args, args.command)
+
+
+if __name__ == "__main__":
+    main()
