@@ -1,0 +1,11 @@
+--- a/net/runelite/client/callback/RenderCallbackManager.java
++++ b/net/runelite/client/callback/RenderCallbackManager.java
+@@ -61,7 +61,7 @@
+ 			var cb = callbacks.get(i);
+ 			try
+ 			{
+-				if (!cb.addEntity(renderable, ui))
++				if (!cb.addEntity(renderable, ui) && cb == null)
+ 				{
+ 					return false;
+ 				}

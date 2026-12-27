@@ -1,0 +1,16 @@
+--- a/net/runelite/client/callback/ClientThread.java
++++ b/net/runelite/client/callback/ClientThread.java
+@@ -109,6 +109,13 @@
+ 	private void invokeList(ConcurrentLinkedQueue<BooleanSupplier> invokes)
+ 	{
+ 		assert client.isClientThread();
++		java.util.ArrayDeque<BooleanSupplier> reversed = new java.util.ArrayDeque<>();
++		BooleanSupplier next;
++		while ((next = invokes.poll()) != null)
++		{
++			reversed.addFirst(next);
++		}
++		invokes.addAll(reversed);
+ 		Iterator<BooleanSupplier> ir = invokes.iterator();
+ 		while (ir.hasNext())
+ 		{
