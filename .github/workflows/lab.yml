@@ -67,6 +67,10 @@ jobs:
           java-version: |
             17
             11
+      # Saves downloaded dependencies on main. Pull requests start from that copy.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Use a mirror of Maven Central
+        run: mkdir -p ~/.gradle/init.d && cp ci/maven-mirror.init.gradle ~/.gradle/init.d/
       - name: Check that outputs match and every benchmark runs
         working-directory: benchmarks
         run: |
@@ -106,6 +110,10 @@ jobs:
           java-version: |
             17
             11
+      # Saves downloaded dependencies on main. Pull requests start from that copy.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Use a mirror of Maven Central
+        run: mkdir -p ~/.gradle/init.d && cp ci/maven-mirror.init.gradle ~/.gradle/init.d/
       - name: Compare
         working-directory: benchmarks
         run: |

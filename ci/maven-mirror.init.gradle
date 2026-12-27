@@ -1,0 +1,22 @@
+// Maven Central answers shared CI runners with 429 (too many requests). This takes the same files from
+// Google's mirror instead. Copy it to ~/.gradle/init.d. Gradle still checks every checksum.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+def swap = { repositories ->
+	repositories.all { repository ->
+		if (repository instanceof MavenArtifactRepository && repository.url.toString().contains('repo.maven.apache.org')) {
+			repository.url = uri(mirror)
+		}
+	}
+}
+beforeSettings { settings ->
+	// The plugin portal redirects ordinary libraries to Maven Central, so ask the mirror first.
+	settings.pluginManagement.repositories {
+		maven { url mirror }
+		gradlePluginPortal()
+	}
+	swap(settings.dependencyResolutionManagement.repositories)
+}
+allprojects {
+	swap(repositories)
+	swap(buildscript.repositories)
+}
