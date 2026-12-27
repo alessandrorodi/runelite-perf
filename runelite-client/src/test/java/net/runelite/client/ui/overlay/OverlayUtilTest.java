@@ -127,8 +127,8 @@ public class OverlayUtilTest
 		expectedGraphics.fill(shape);
 		expectedGraphics.setStroke(originalStroke);
 
-		// A polygon is drawn differently from the second time on
-		for (int i = 0; i < 3; ++i)
+		// A polygon is drawn differently from the fourth time on
+		for (int i = 0; i < 5; ++i)
 		{
 			final BufferedImage actual = new BufferedImage(WIDTH, HEIGHT, type);
 			final Graphics2D actualGraphics = graphics(actual, background, setup);

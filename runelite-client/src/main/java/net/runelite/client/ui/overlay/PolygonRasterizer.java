@@ -45,8 +45,9 @@ import javax.annotation.Nullable;
  *
  * <p>Most polygons are tiles or objects in the scene, so while the camera is still, they are the same in each
  * frame. Their coverage, which Java2D computes for each pixel to antialias them, is kept and blended again.
- * This gives the same pixels. Polygons are drawn by Java2D until they are seen for the second time, so that
- * nothing is computed for polygons which move.
+ * This gives the same pixels. Keeping it costs more than drawing the polygon once, so the first few times a
+ * polygon is drawn by Java2D. Otherwise it would be wasted on polygons which are drawn twice in the same frame
+ * while the camera moves, or which stay in place for two frames because it moves slowly.
  */
 final class PolygonRasterizer extends PixelRasterizer
 {
@@ -54,6 +55,7 @@ final class PolygonRasterizer extends PixelRasterizer
 	private static final int MAX_SIZE = 512;
 	private static final int MAX_POINTS = 64;
 	private static final int MAX_POSITION = 4096;
+	private static final int MIN_DRAWS = 4;
 
 	private static final Map<Key, CachedPolygon> cache = new LinkedHashMap<>(16, .75f, true)
 	{
@@ -128,14 +130,14 @@ final class PolygonRasterizer extends PixelRasterizer
 	private static synchronized CachedPolygon find(Polygon polygon, BasicStroke stroke, int tx, int ty)
 	{
 		final Key key = new Key(polygon, stroke, tx, ty);
-		final CachedPolygon entry = cache.get(key);
+		CachedPolygon entry = cache.get(key);
 		if (entry == null)
 		{
-			cache.put(key, new CachedPolygon());
-			return null;
+			entry = new CachedPolygon();
+			cache.put(key, entry);
 		}
 
-		if (entry.outline == null && !entry.compute(key))
+		if (entry.outline == null && (++entry.draws < MIN_DRAWS || !entry.compute(key)))
 		{
 			return null;
 		}
@@ -205,6 +207,7 @@ final class PolygonRasterizer extends PixelRasterizer
 
 	private static final class CachedPolygon
 	{
+		private int draws; // until coverage is computed
 		private int x, y, width, height;
 		private Coverage outline, inside;
 
