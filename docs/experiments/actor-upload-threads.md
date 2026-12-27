@@ -50,6 +50,11 @@ difference. That makes the
 workload kinder to the CPU cache than the one below, where every actor has its own arrays. These are wall times. The
 extra CPU time is in the tables below. Here, "busy" threads only spin and do not compete for memory.
 
+**After a cold start on Java 17** (`./lab compare --warmup`, 5 fresh JVMs per variant), this version was not slower than
+upstream in any window of the first 4 seconds. In the first 0.2 seconds, most results with 150 or more actors are
+inconclusive. From 2 to 4 seconds, 450 actors are 6.3x faster than upstream with free cores and 1.9x with all cores
+busy. See the [report](../../benchmarks/results/2026-12-27-actor-upload-java17-cold-lab.md).
+
 **Earlier, outside the lab:**
 
 4-core cloud VM, OpenJDK 11.0.33.1. All configurations are interleaved in one JVM, and the output is compared with upstream after each block. The threshold was added after these runs, so they show the queue at every size.
