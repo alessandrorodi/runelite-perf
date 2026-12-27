@@ -49,7 +49,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 | 25 | [Sort each overlay layer once](#25-sort-each-overlay-layer-once) | 0.12 s with 300 overlays | Launches with many overlay plugins | Measured | merged [#32](https://github.com/alessandrorodi/runelite-perf/pull/32) |
 | 26 | [Upload zones on more than one thread](#26-upload-zones-on-more-than-one-thread) | Perhaps 20 to 60 ms shorter scene loads | Region loads | Guess | untested |
 | 27 | [Draw the last clickbox plugins through the shared rasterizer](#27-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | Up to about 0.3 ms per frame for 10 large clickboxes | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Guess from related measurements | untested |
-| 28 | [Remove double work from inventory tag fills](#28-remove-double-work-from-inventory-tag-fills) | Up to 0.5 ms per frame | Over 32 differently tagged item stacks visible, with fill turned on | Cost measured, case constructed | untested |
+| 28 | [Remove double work from inventory tag fills](#28-remove-double-work-from-inventory-tag-fills) | Up to 0.5 ms per frame | Over 32 differently tagged item stacks visible, with fill turned on | Cost measured, case constructed | in review [#51](https://github.com/alessandrorodi/runelite-perf/pull/51) |
 | 29 | [Skip hidden points on the world map](#29-skip-hidden-points-on-the-world-map) | 0.10 to 0.17 ms per frame | World map open | Measured on a prototype input, not on a patch | untested |
 | 30 | [Cache the drawing of XP globes](#30-cache-the-drawing-of-xp-globes) | About 0.06 ms per frame for each globe | XP globes shown while training | Cost measured, gain estimated | untested |
 | 31 | [Draw panel backgrounds faster](#31-draw-panel-backgrounds-faster) | 0.16 ms per frame for 4 panels with the GPU plugin | Info panels, tooltips, infoboxes | Measured | merged [#7](https://github.com/alessandrorodi/runelite-perf/pull/7) |
@@ -325,7 +325,7 @@ The fill cache holds 32 images, but the inventory and worn items can show 39. Go
 - Where: [`InventoryTagsOverlay:67`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/inventorytags/InventoryTagsOverlay.java#L67)
 - Risk: None
 - Effort: One line
-- Status: in review
+- Status: in review [#51](https://github.com/alessandrorodi/runelite-perf/pull/51)
 
 ### 29. Skip hidden points on the world map
 
