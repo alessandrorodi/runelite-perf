@@ -29,6 +29,7 @@ import com.google.common.cache.CacheBuilder;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.util.Objects;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.util.ReflectUtil;
 
@@ -39,26 +40,38 @@ class ConfigInvocationHandler implements InvocationHandler
 	private static final Object NULL = new Object();
 
 	private final ConfigManager manager;
-	private volatile Cache<Method, Object> cache = newCache();
+	private volatile Values values;
+
+	/**
+	 * The values which were read during one generation of the configuration
+	 */
+	@RequiredArgsConstructor
+	private static class Values
+	{
+		private final Object generation;
+		private final Cache<Method, Object> cache = CacheBuilder.newBuilder()
+			.maximumSize(256)
+			.build();
+	}
 
 	ConfigInvocationHandler(ConfigManager manager)
 	{
 		this.manager = manager;
-	}
-
-	private static Cache<Method, Object> newCache()
-	{
-		return CacheBuilder.newBuilder()
-			.maximumSize(256)
-			.build();
+		this.values = new Values(manager.getGeneration());
 	}
 
 	@Override
 	public Object invoke(Object proxy, Method method, Object[] args) throws Throwable
 	{
 		// This must be read before the configuration is. If the configuration changes while the value is
-		// being computed, the value is then stored in a cache which has already been replaced.
-		final Cache<Method, Object> cache = this.cache;
+		// being computed, the value is then stored under a generation which has already ended.
+		final Object generation = manager.getGeneration();
+		Values values = this.values;
+		if (values.generation != generation)
+		{
+			this.values = values = new Values(generation);
+		}
+		final Cache<Method, Object> cache = values.cache;
 
 		// Use cached configuration value if available
 		if (args == null)
@@ -191,11 +204,5 @@ class ConfigInvocationHandler implements InvocationHandler
 			.unreflectSpecial(method, declaringClass)
 			.bindTo(proxy)
 			.invokeWithArguments(args);
-	}
-
-	void invalidate()
-	{
-		log.trace("cache invalidate");
-		cache = newCache();
 	}
 }
