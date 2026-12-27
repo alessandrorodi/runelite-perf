@@ -1,6 +1,6 @@
 # Top 50 performance opportunities
 
-Ranked by what a player would notice, not by the largest speedup. Frame time that repeats, freezes and launch time come first. Ideas without a gain come last, with the reason. State of `main` at `6a0e0fb`, 27 December 2026. Code links are pinned to that commit.
+Ranked by what a player would notice, not by the largest speedup. Frame time that repeats, freezes and launch time come first. Ideas without a gain come last, with the reason. State of `main` at `85fe527`, 27 December 2026. Code links are pinned to that commit.
 
 A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in the game, because no frame times from real play exist yet.
 
@@ -46,7 +46,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 | 22 | [Load sidebar panels when they are first opened](#22-load-sidebar-panels-when-they-are-first-opened) | 0.1 to 0.2 s for each large panel | Every launch | Cost measured on Java 11, gain estimated | untested |
 | 23 | [Download changed hub jars in parallel](#23-download-changed-hub-jars-in-parallel) | Roughly one server round trip for each jar after the first few | Launches after hub plugins were updated, or a first launch | Estimate from code | untested |
 | 24 | [Limit how long launch waits for remote profiles](#24-limit-how-long-launch-waits-for-remote-profiles) | Unknown, up to the network timeout | Launches of signed-in users with a slow connection | Estimate from code | needs a decision |
-| 25 | [Sort each overlay layer once](#25-sort-each-overlay-layer-once) | 0.12 s with 300 overlays | Launches with many overlay plugins | Measured | in progress [#32](https://github.com/alessandrorodi/runelite-perf/pull/32) |
+| 25 | [Sort each overlay layer once](#25-sort-each-overlay-layer-once) | 0.12 s with 300 overlays | Launches with many overlay plugins | Measured | merged [#32](https://github.com/alessandrorodi/runelite-perf/pull/32) |
 | 26 | [Upload zones on more than one thread](#26-upload-zones-on-more-than-one-thread) | Perhaps 20 to 60 ms shorter scene loads | Region loads | Guess | untested |
 | 27 | [Draw the last clickbox plugins through the shared rasterizer](#27-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | Up to about 0.3 ms per frame for 10 large clickboxes | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Guess from related measurements | untested |
 | 28 | [Remove double work from inventory tag fills](#28-remove-double-work-from-inventory-tag-fills) | Up to 0.5 ms per frame | Over 32 differently tagged item stacks visible, with fill turned on | Cost measured, case constructed | untested |
@@ -79,7 +79,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 
 The offscreen GPU benchmark on an RTX 4090 went from 4.37 to 2.69 ms per test frame at 4K and from 1.10 to 0.51 ms at 1080p. The test frame is not a game frame.
 
-- Where: [`GpuPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java)
+- Where: [`GpuPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java)
 - Risk: The plugin wiring has not run in a real client yet. Other drivers are unmeasured.
 - Effort: Done
 - Status: merged [#23](https://github.com/alessandrorodi/runelite-perf/pull/23)
@@ -88,7 +88,7 @@ The offscreen GPU benchmark on an RTX 4090 went from 4.37 to 2.69 ms per test fr
 
 In one recorded launch of a development build, starting plugins took 5 to 6 s, and 3.9 s of that matched no known cost. It has not been reproduced in the cloud. A release build may not have it. The first step is a log line with the slowest plugins, because nothing records this today.
 
-- Where: [`PluginManager:218`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/PluginManager.java#L218)
+- Where: [`PluginManager:218`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/PluginManager.java#L218)
 - Risk: None for the timing itself.
 - Effort: Small for the timing, unknown for the fix
 - Status: untested
@@ -106,7 +106,7 @@ In one recorded launch of a development build, starting plugins took 5 to 6 s, a
 
 One client thread task creates and maps up to two buffers for each of 529 zones, and `swapScene` later unmaps all of them in one frame. Both block drawing. Zones that carry over are reused, so a region border costs less than a teleport. The loader thread already waits for the first task, so it can be split into batches. The unmaps can start once each zone is filled.
 
-- Where: [`GpuPlugin:1889`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L1889), [`GpuPlugin:2084`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L2084)
+- Where: [`GpuPlugin:1889`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L1889), [`GpuPlugin:2084`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L2084)
 - Risk: Medium. The scene swap must stay atomic, and drivers differ. Needs a real GPU to measure.
 - Effort: Medium
 - Status: untested
@@ -124,7 +124,7 @@ The recorded launch spent about 1.5 s seeding `SecureRandom`, because the JDK li
 
 At normal speed the author measured 75 ms, and the review 222 ms (123 to 379) for the second change on 4 cores with the launcher's heap size, with nothing conclusive on 2. The 2.6 s needs a simulated 10 ms for each jar open, with 120 plugins. With [#33](https://github.com/alessandrorodi/runelite-perf/pull/33), hub plugins load from the bytes that were verified.
 
-- Where: [`ExternalPluginManager:325`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java#L325)
+- Where: [`ExternalPluginManager:325`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java#L325)
 - Risk: 32 MB of heap for 120 plugins.
 - Effort: Done, [#33](https://github.com/alessandrorodi/runelite-perf/pull/33) is approved
 - Status: merged [#29](https://github.com/alessandrorodi/runelite-perf/pull/29), in progress [#33](https://github.com/alessandrorodi/runelite-perf/pull/33)
@@ -133,7 +133,7 @@ At normal speed the author measured 75 ms, and the review 222 ms (123 to 379) fo
 
 After login the panel builds every box on the UI thread, even if it is never opened. Every item gets a panel, a label and its own popup menu. 100 saved sources with 10 items each took 395 to 471 ms and kept 10 MB, 30 sources took 238 ms. Those are first builds in a new JVM, without layout and painting. Mouse and keyboard events go through the same thread. Changing the ignore list rebuilds everything, 94 to 237 ms.
 
-- Where: [`LootTrackerPanel:507`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/loottracker/LootTrackerPanel.java#L507), [`LootTrackerBox:232`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/loottracker/LootTrackerBox.java#L232)
+- Where: [`LootTrackerPanel:507`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/loottracker/LootTrackerPanel.java#L507), [`LootTrackerBox:232`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/loottracker/LootTrackerBox.java#L232)
 - Risk: Low. Totals must still be right when the panel opens.
 - Effort: Medium
 - Status: untested
@@ -151,7 +151,7 @@ Ten queued lookups delayed unrelated background work by 5.0 s, now by under 1 ms
 
 Each plugin start queues a refresh that updates, removes, sorts and adds back every row. With 250 plugins the refreshes cost 255 to 298 ms, with 130 they cost 65 to 78 ms. The order does not depend on which plugins are on, so only one switch has to change. The first build costs another 388 to 408 ms with 250 rows, partly for loading Swing classes that something else may load anyway.
 
-- Where: [`PluginListPanel:230`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/config/PluginListPanel.java#L230), [`PluginListPanel:349`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/config/PluginListPanel.java#L349)
+- Where: [`PluginListPanel:230`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/config/PluginListPanel.java#L230), [`PluginListPanel:349`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/config/PluginListPanel.java#L349)
 - Risk: Low
 - Effort: Small for the row, medium for the lazy build
 - Status: untested
@@ -160,7 +160,7 @@ Each plugin start queues a refresh that updates, removes, sorts and adds back ev
 
 Allocating and flipping the image took 7.8 ms at 4K. That leaves out `glReadPixels`, which also waits for the GPU. Encoding the PNG took 805 to 856 ms at 4K and 218 to 300 ms at 1080p on the one shared background thread, where timers and config saves wait. Read through a pixel buffer a frame later, flip on another thread and encode on its own thread.
 
-- Where: [`GpuPlugin:1625`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L1625), [`ImageCapture:225`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/util/ImageCapture.java#L225)
+- Where: [`GpuPlugin:1625`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L1625), [`ImageCapture:225`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/util/ImageCapture.java#L225)
 - Risk: Low to medium. The image must still show the frame that triggered it.
 - Effort: Medium
 - Status: untested
@@ -169,7 +169,7 @@ Allocating and flipping the image took 7.8 ms at 4K. That leaves out `glReadPixe
 
 Measured in the startup fixture with 120 synthetic plugins on Java 17. On 2 cores the author measured 0.18 s and the review 0.25 s.
 
-- Where: [`ExternalPluginManager`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java)
+- Where: [`ExternalPluginManager`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java)
 - Risk: Class loading order. Classes are never initialized early.
 - Effort: Done, approved
 - Status: in progress [#31](https://github.com/alessandrorodi/runelite-perf/pull/31)
@@ -187,7 +187,7 @@ Measured in the startup fixture with 120 synthetic plugins on Java 17. On 2 core
 
 The author measured 222 ms without waiting for the client config, the reviewer 254 ms. No gain was shown on 2 cores.
 
-- Where: [`PluginManager:258`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/PluginManager.java#L258)
+- Where: [`PluginManager:258`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/PluginManager.java#L258)
 - Risk: Low
 - Effort: Done
 - Status: merged [#13](https://github.com/alessandrorodi/runelite-perf/pull/13)
@@ -196,7 +196,7 @@ The author measured 222 ms without waiting for the client config, the reviewer 2
 
 93 ms saved at a 50 ms server delay and 508 ms at 500 ms.
 
-- Where: [`ExternalPluginManager`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java)
+- Where: [`ExternalPluginManager`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java)
 - Risk: Low
 - Effort: Done
 - Status: merged [#9](https://github.com/alessandrorodi/runelite-perf/pull/9)
@@ -205,7 +205,7 @@ The author measured 222 ms without waiting for the client config, the reviewer 2
 
 The review measured 3.27 to 1.51 ms at 150,000 faces with 3 workers on Java 17. At the extreme of 450,000 faces it was 13.1 to 4.3 ms. There is no gain below about 100,000 faces, and nobody has counted the faces of a real crowd.
 
-- Where: [`GpuPlugin:883`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L883)
+- Where: [`GpuPlugin:883`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L883)
 - Risk: Threading. About 20% more CPU time. Shutdown and settings paths have not run in a real client.
 - Effort: Done
 - Status: merged [#6](https://github.com/alessandrorodi/runelite-perf/pull/6)
@@ -223,7 +223,7 @@ The review measured 3.27 to 1.51 ms at 150,000 faces with 3 workers on Java 17. 
 
 1,518 to 279 µs on Java 17. The gain with a moving camera came later, from [#28](https://github.com/alessandrorodi/runelite-perf/pull/28).
 
-- Where: [`OverlayUtil`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayUtil.java)
+- Where: [`OverlayUtil`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayUtil.java)
 - Risk: Low
 - Effort: Done
 - Status: merged [#11](https://github.com/alessandrorodi/runelite-perf/pull/11)
@@ -232,7 +232,7 @@ The review measured 3.27 to 1.51 ms at 150,000 faces with 3 workers on Java 17. 
 
 2,660 to 1,816 µs and 3,145 to 1,794 µs on Java 17. Shapes that change every frame, apart from tiles, show no clear gain. How long an NPC pose lasts in play is unmeasured.
 
-- Where: [`OverlayUtil`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayUtil.java)
+- Where: [`OverlayUtil`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayUtil.java)
 - Risk: Low on Java 17. Unusual clipped shapes can differ on Java 21.
 - Effort: Done
 - Status: merged [#28](https://github.com/alessandrorodi/runelite-perf/pull/28)
@@ -250,7 +250,7 @@ The review measured 3.27 to 1.51 ms at 150,000 faces with 3 workers on Java 17. 
 
 1,789 to 1,137 µs on Java 17, 1.3x to 1.9x over all cases.
 
-- Where: [`ModelOutlineRenderer`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/outline/ModelOutlineRenderer.java)
+- Where: [`ModelOutlineRenderer`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/outline/ModelOutlineRenderer.java)
 - Risk: Low, output compared pixel by pixel.
 - Effort: Done, approved
 - Status: in progress [#26](https://github.com/alessandrorodi/runelite-perf/pull/26)
@@ -259,7 +259,7 @@ The review measured 3.27 to 1.51 ms at 150,000 faces with 3 workers on Java 17. 
 
 2,513 to 312 µs on Java 17. This is not a cost of every frame.
 
-- Where: [`WildcardMatcher`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/util/WildcardMatcher.java)
+- Where: [`WildcardMatcher`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/util/WildcardMatcher.java)
 - Risk: Low
 - Effort: Done
 - Status: merged [#12](https://github.com/alessandrorodi/runelite-perf/pull/12)
@@ -268,7 +268,7 @@ The review measured 3.27 to 1.51 ms at 150,000 faces with 3 workers on Java 17. 
 
 The config, time tracking and world map plugins each took 110 to 190 ms to start in an earlier fixture on Java 11. That includes class loading, and it overlaps with the plugin list entry.
 
-- Where: [`TimeTrackingPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/timetracking/TimeTrackingPlugin.java) and other `startUp` methods
+- Where: [`TimeTrackingPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/timetracking/TimeTrackingPlugin.java) and other `startUp` methods
 - Risk: Low to medium. Plugins expect their panel to exist after `startUp`.
 - Effort: Medium
 - Status: untested
@@ -277,7 +277,7 @@ The config, time tracking and world map plugins each took 110 to 190 ms to start
 
 Jars are requested one after the other. At 50 ms each, 20 updated plugins wait 1 s. Four at a time would wait about 0.25 s.
 
-- Where: [`ExternalPluginManager:359`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java#L359)
+- Where: [`ExternalPluginManager:359`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java#L359)
 - Risk: Low if hash checks stay as they are. More load on the server at once.
 - Effort: Small
 - Status: untested
@@ -286,7 +286,7 @@ Jars are requested one after the other. At 50 ms each, 20 updated plugins wait 1
 
 Remote profiles are listed and synced one after the other before the client starts.
 
-- Where: [`ConfigManager:510`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/config/ConfigManager.java#L510)
+- Where: [`ConfigManager:510`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/config/ConfigManager.java#L510)
 - Risk: A shorter wait can start with older settings, or cause a conflict later.
 - Effort: Medium
 - Status: needs a decision
@@ -295,16 +295,16 @@ Remote profiles are listed and synced one after the other before the client star
 
 Each added overlay sorted its layer several times.
 
-- Where: [`OverlayManager`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayManager.java)
+- Where: [`OverlayManager`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayManager.java)
 - Risk: Low
-- Effort: Done, approved
-- Status: in progress [#32](https://github.com/alessandrorodi/runelite-perf/pull/32)
+- Effort: Done
+- Status: merged [#32](https://github.com/alessandrorodi/runelite-perf/pull/32)
 
 ### 26. Upload zones on more than one thread
 
 Uploading costs about 41 ns per face on Java 11, so 1 to 2 million new faces would take 40 to 80 ms on one loader thread. The face count is a guess. Players see it only if the loader makes them wait.
 
-- Where: [`SceneUploader`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/SceneUploader.java), [`GpuPlugin:1682`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L1682)
+- Where: [`SceneUploader`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/SceneUploader.java), [`GpuPlugin:1682`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java#L1682)
 - Risk: Medium. The uploader keeps state between zones.
 - Effort: Medium
 - Status: untested
@@ -313,7 +313,7 @@ Uploading costs about 41 ns per face on Java 11, so 1 to 2 million new faces wou
 
 These call `draw` and `fill` themselves, so they miss [#11](https://github.com/alessandrorodi/runelite-perf/pull/11) and [#28](https://github.com/alessandrorodi/runelite-perf/pull/28). An NPC hull that held its pose got 27 µs cheaper through the rasterizer. A clickbox that changes every frame would gain nothing clear.
 
-- Where: [`AgilityOverlay:153`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/agility/AgilityOverlay.java#L153), [`PyramidPlunderOverlay:160`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/pyramidplunder/PyramidPlunderOverlay.java#L160), [`BlastFurnaceClickBoxOverlay:113`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/blastfurnace/BlastFurnaceClickBoxOverlay.java#L113), [`HerbiboarOverlay:122`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/herbiboars/HerbiboarOverlay.java#L122), [`WoodcuttingSceneOverlay:113`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/woodcutting/WoodcuttingSceneOverlay.java#L113), [`AbyssOverlay:101`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/runecraft/AbyssOverlay.java#L101)
+- Where: [`AgilityOverlay:153`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/agility/AgilityOverlay.java#L153), [`PyramidPlunderOverlay:160`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/pyramidplunder/PyramidPlunderOverlay.java#L160), [`BlastFurnaceClickBoxOverlay:113`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/blastfurnace/BlastFurnaceClickBoxOverlay.java#L113), [`HerbiboarOverlay:122`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/herbiboars/HerbiboarOverlay.java#L122), [`WoodcuttingSceneOverlay:113`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/woodcutting/WoodcuttingSceneOverlay.java#L113), [`AbyssOverlay:101`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/runecraft/AbyssOverlay.java#L101)
 - Risk: Low
 - Effort: Small
 - Status: untested
@@ -322,7 +322,7 @@ These call `draw` and `fill` themselves, so they miss [#11](https://github.com/a
 
 The fill cache holds 32 images, but the inventory and worn items can show 39. Going through them in order can evict each image before it is used again. A miss costs 14.6 µs and a hit 1.9 µs. The cache of looked-up tags next to it already holds 39.
 
-- Where: [`InventoryTagsOverlay:67`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/inventorytags/InventoryTagsOverlay.java#L67)
+- Where: [`InventoryTagsOverlay:67`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/inventorytags/InventoryTagsOverlay.java#L67)
 - Risk: None
 - Effort: One line
 - Status: untested
@@ -331,7 +331,7 @@ The fill cache holds 32 images, but the inventory and worn items can show 39. Go
 
 The overlay goes through all 1,587 default points. At one zoom level 77 of them were visible. All points took 238 to 265 µs, only the visible ones 81 to 155 µs. `WorldMapPlugin` also rebuilds a map of all quests on every client tick while the map is open.
 
-- Where: [`WorldMapOverlay:136`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/worldmap/WorldMapOverlay.java#L136)
+- Where: [`WorldMapOverlay:136`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/worldmap/WorldMapOverlay.java#L136)
 - Risk: Low. Points that snap to the edge must stay.
 - Effort: Small
 - Status: untested
@@ -340,7 +340,7 @@ The overlay goes through all 1,587 default points. At one zoom level 77 of them 
 
 One globe takes 61.5 µs, because two circles and two arcs are drawn with antialiasing in every frame. It changes only on an XP drop. Regeneration arcs and timer pies cost 7 µs each and are not worth it.
 
-- Where: [`XpGlobesOverlay`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/xpglobes/XpGlobesOverlay.java)
+- Where: [`XpGlobesOverlay`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/xpglobes/XpGlobesOverlay.java)
 - Risk: Low
 - Effort: Small
 - Status: untested
@@ -349,7 +349,7 @@ One globe takes 61.5 µs, because two circles and two arcs are drawn with antial
 
 342 to 187 µs on Java 17, and 294 to 223 µs without the GPU plugin.
 
-- Where: [`BackgroundComponent`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/components/BackgroundComponent.java)
+- Where: [`BackgroundComponent`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/components/BackgroundComponent.java)
 - Risk: Low
 - Effort: Done
 - Status: merged [#7](https://github.com/alessandrorodi/runelite-perf/pull/7)
@@ -358,7 +358,7 @@ One globe takes 61.5 µs, because two circles and two arcs are drawn with antial
 
 About half of drawing a hull that changes every frame is widening its outline. A one-pixel outline might be computed straight from the edges.
 
-- Where: [`OverlayUtil`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayUtil.java)
+- Where: [`OverlayUtil`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/OverlayUtil.java)
 - Risk: Medium. It must match Java2D pixel by pixel, including the joins.
 - Effort: Large
 - Status: untested
@@ -367,7 +367,7 @@ About half of drawing a hull that changes every frame is widening its outline. A
 
 After [#26](https://github.com/alessandrorodi/runelite-perf/pull/26) this step is an estimated 11 of 16 µs per NPC.
 
-- Where: [`ModelOutlineRenderer`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/outline/ModelOutlineRenderer.java)
+- Where: [`ModelOutlineRenderer`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/outline/ModelOutlineRenderer.java)
 - Risk: Medium
 - Effort: Large
 - Status: untested
@@ -376,7 +376,7 @@ After [#26](https://github.com/alessandrorodi/runelite-perf/pull/26) this step i
 
 Each bank item reads two settings, splits a comma-separated list and standardizes the search text again for each tag. Bank value search also runs a regular expression for every item, although the text is the same.
 
-- Where: [`TagManager:116`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/banktags/TagManager.java#L116)
+- Where: [`TagManager:116`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/banktags/TagManager.java#L116)
 - Risk: Low. The cache must follow tag edits.
 - Effort: Small
 - Status: untested
@@ -385,7 +385,7 @@ Each bank item reads two settings, splits a comma-separated list and standardize
 
 Each overlay asks each item for its parent, bounds and clip, although the result is the same for all overlays.
 
-- Where: [`WidgetItemOverlay:58`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/WidgetItemOverlay.java#L58)
+- Where: [`WidgetItemOverlay:58`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/WidgetItemOverlay.java#L58)
 - Risk: Low
 - Effort: Small
 - Status: untested
@@ -394,7 +394,7 @@ Each overlay asks each item for its parent, bounds and clip, although the result
 
 Names, quantities, prices and timers become new strings in every frame. The collapsed menu compares each entry with all others.
 
-- Where: [`GroundItemsOverlay:226`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/grounditems/GroundItemsOverlay.java#L226)
+- Where: [`GroundItemsOverlay:226`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/grounditems/GroundItemsOverlay.java#L226)
 - Risk: Low
 - Effort: Small
 - Status: untested
@@ -403,7 +403,7 @@ Names, quantities, prices and timers become new strings in every frame. The coll
 
 Each save locks, reads, patches and rewrites the whole file on the shared background thread.
 
-- Where: [`ConfigData:131`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/config/ConfigData.java#L131)
+- Where: [`ConfigData:131`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/config/ConfigData.java#L131)
 - Risk: Medium. Saves must keep their order and finish before exit.
 - Effort: Small
 - Status: untested
@@ -421,7 +421,7 @@ Each save locks, reads, patches and rewrites the whole file on the shared backgr
 
 It can convert up to about 135,000 tiles to world points one by one, although a chunk of 8 by 8 tiles shares one mapping.
 
-- Where: [`RoofRemovalPlugin:249`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/roofremoval/RoofRemovalPlugin.java#L249)
+- Where: [`RoofRemovalPlugin:249`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/roofremoval/RoofRemovalPlugin.java#L249)
 - Risk: Low
 - Effort: Small
 - Status: untested
@@ -430,7 +430,7 @@ It can convert up to about 135,000 tiles to world points one by one, although a 
 
 Every plugin is compared with every other through annotations when it starts. One pass took 24 ms for 250 plugins and 19 ms for 130 on a cold JVM. The plugin list build does another pass.
 
-- Where: [`PluginManager:646`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/PluginManager.java#L646)
+- Where: [`PluginManager:646`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/PluginManager.java#L646)
 - Risk: Low
 - Effort: Small
 - Status: untested
@@ -439,7 +439,7 @@ Every plugin is compared with every other through annotations when it starts. On
 
 4.3x in the lab at 165 settings on Java 11. On Java 17, reading 256 settings went from 73.8 to 3.8 µs.
 
-- Where: [`ConfigManager`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/config/ConfigManager.java)
+- Where: [`ConfigManager`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/config/ConfigManager.java)
 - Risk: Low
 - Effort: Done
 - Status: merged [#4](https://github.com/alessandrorodi/runelite-perf/pull/4)
@@ -448,7 +448,7 @@ Every plugin is compared with every other through annotations when it starts. On
 
 Each tile creates a colour and measures its label in every frame.
 
-- Where: [`GroundMarkerOverlay:123`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/groundmarkers/GroundMarkerOverlay.java#L123)
+- Where: [`GroundMarkerOverlay:123`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/groundmarkers/GroundMarkerOverlay.java#L123)
 - Risk: None
 - Effort: Small
 - Status: untested
@@ -466,7 +466,7 @@ On Java 17 it took 298 ms (273 to 306) off creating the core plugins and 157 ms 
 
 Saves shading of hidden pixels, but pixels change where two surfaces have the same depth. The game may already sort zones.
 
-- Where: [`GpuPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java)
+- Where: [`GpuPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java)
 - Risk: Visible differences
 - Effort: Not planned
 - Status: deferred
@@ -483,7 +483,7 @@ Drawing 1.3 to 4.2 million faces takes only 0.15 to 0.34 ms of a frame, so there
 
 Finding the changes costs as much as copying everything, and the game gives no signal of what changed.
 
-- Where: [`GpuPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java)
+- Where: [`GpuPlugin`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/plugins/gpu/GpuPlugin.java)
 - Effort: Not planned
 - Status: rejected
 
@@ -491,7 +491,7 @@ Finding the changes costs as much as copying everything, and the game gives no s
 
 Registration would drop from 90 to 57 ms, but dispatch is too small a part of a frame to matter.
 
-- Where: [`EventBus`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/eventbus/EventBus.java)
+- Where: [`EventBus`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/eventbus/EventBus.java)
 - Risk: Plugin compatibility
 - Effort: Not planned
 - Status: rejected, [#2](https://github.com/alessandrorodi/runelite-perf/pull/2) not merged
@@ -517,6 +517,6 @@ In one set of real session logs the pauses are short already, and the flags live
 
 2.0 to 1.8 µs with a shadow and 5.0 to 2.4 µs with an outline, for more memory and invalidation.
 
-- Where: [`TextComponent`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/ui/overlay/components/TextComponent.java)
+- Where: [`TextComponent`](https://github.com/alessandrorodi/runelite-perf/blob/85fe527a3753b88e8d4d3bfc067faaa61f047a56/runelite-client/src/main/java/net/runelite/client/ui/overlay/components/TextComponent.java)
 - Effort: Not planned
 - Status: rejected
