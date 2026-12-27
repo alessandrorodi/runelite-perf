@@ -31,11 +31,22 @@ The priority sort now fills an order array, which replaces five copies of the sa
 
 ## Measurements
 
-**In the shared lab** (`./lab compare`, 5 JVMs per variant), 9 of 12 cases are faster, by 1.24x to 1.87x, and 3 are
-inconclusive. None is slower. The inconclusive ones have 3,000 faces per model: both priority-sorted cases, and the
-sorted case without textures. All outputs matched. See the [report](../../benchmarks/results/2026-12-27-model-uploader-lab.md).
+**In the shared lab** (`./lab compare`, 5 JVMs per variant, Java 11), the current version against upstream, once warm:
 
-**Earlier, outside the lab:**
+| Path | Faces per model | No textures | 20% textured |
+|---|---|---|---|
+| temp | 500 | 1.91x | 1.57x |
+| temp | 3,000 | 1.52x | 1.30x |
+| sorted | 500 | 1.47x | 1.26x |
+| sorted | 3,000 | 1.17x | inconclusive |
+| sorted by priority | 500 | 1.53x | 1.38x |
+| sorted by priority | 3,000 | 1.17x | inconclusive |
+
+No case is slower, and all outputs matched. See the [report](../../benchmarks/results/2026-12-27-model-uploader-java11-lab.md).
+The [report for the first version](../../benchmarks/results/2026-12-27-model-uploader-lab.md) shows 1.24x to 1.87x in 9 of 12
+cases. That version was slow after a cold start, so don't quote its numbers.
+
+**Earlier, outside the lab, for the first version:**
 
 JMH 1.37, OpenJDK 11.0.33.1, 4-core cloud VM, 3 forks of 4 one-second iterations. Each operation uploads 200 distinct synthetic models. Values are the mean and 99.9% confidence interval, in µs.
 
@@ -75,8 +86,13 @@ compiler took hundreds of milliseconds to compile it, then discarded and recompi
 bucketing and writing loops into their own methods and calls `putFace` in one place. Using one call without moving the
 loops still left slow spells. The temp path never had the problem.
 
-Once warm, the fixed version is 1.24x to 1.97x faster than upstream on Java 17 in the lab, in all six cases with 500
-faces per model. All outputs matched. See the [report](../../benchmarks/results/2026-12-27-model-uploader-java17-lab.md).
+Once warm on Java 17, with 500 faces per model, the lab measured the fixed version against upstream at 1.24x to 1.49x
+on the sorted paths and 1.51x to 1.97x on the temp path. All outputs matched. See the [report](../../benchmarks/results/2026-12-27-model-uploader-java17-lab.md).
+
+An independent review ran 44 fresh JVMs of the fixed version on Java 11, 17 and 21, with 60, 500 and 3,000 faces per
+model. None had a slow spell after the first half second. In the same review, the first version was slower than
+upstream over the first two seconds in 8 of 9 cases, Java 11 included. Once warm, the fix costs up to about 17% against
+the first version in some sorted cases.
 
 This timing tool is not part of the lab yet, so the lab would not catch a similar regression.
 
