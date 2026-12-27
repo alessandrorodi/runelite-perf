@@ -85,14 +85,17 @@ The same work also [fixed a settings cache that could return an outdated value](
 
 The dots beyond 16x are stress cases that a real session may never reach. The run covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), so later changes are not in it.
 
-A single step can get much faster while the whole frame barely changes. That is why the lab also times whole test frames:
+A faster step does not make the whole frame faster by as much. That is why the lab also times whole test frames.
+
+> [!WARNING]
+> **These frame numbers are being remeasured.** The lab drew whole frames and tile overlays without the clip area that the client always sets, so some of the faster drawing code never ran. The numbers below are probably too low. New ones will follow once they are measured and reviewed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/frames-dark.svg">
-  <img src="docs/charts/frames-light.svg" width="100%" alt="Speedup of whole test frames: idle 1.78x and crowd 1.14x are faster. Many overlays 1.10x, turning camera 1.00x and three crowd runs with extra garbage, 0.96x to 1.03x, are inconclusive.">
+  <img src="docs/charts/frames-light.svg" width="100%" alt="Speedup of whole test frames, being remeasured because of a lab setup error: idle 1.78x and crowd 1.14x are faster. Many overlays 1.10x, turning camera 1.00x and three crowd runs with extra garbage, 0.96x to 1.03x, are inconclusive.">
 </picture>
 
-The idle frame only drops from 0.08 to 0.05 ms, and the crowded one from 3.4 to 3.0 ms.
+In this run, the idle frame drops from 0.08 to 0.05 ms and the crowded one from 3.4 to 3.0 ms.
 
 ## How it is measured
 

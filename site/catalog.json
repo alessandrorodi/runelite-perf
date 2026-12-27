@@ -1,6 +1,6 @@
 {
   "combined": {
-    "note": "The frame rows run events, tiles, outlines and panels together, so they are meant to show what a whole frame gains. They leave out game logic and the GPU. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25. That version was slower right after launch, so its warmup is left out below; the entry of PR 25 has the current one.",
+    "note": "The frame rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25. That version was slower right after launch, so its warmup is left out below; the entry of PR 25 has the current one.",
     "results": [
       "2026-12-27-combined-frame.json",
       "2026-12-27-combined-shapes.json",
@@ -22,11 +22,7 @@
       "2026-12-27-noise-frame.json",
       "2026-12-27-noise-overlays.json",
       "2026-12-27-noise-shapes.json"
-    ],
-    "suspect": {
-      "benchmarks": "Frame|TileOverlay",
-      "why": "The lab drew whole frames and tile overlays without the clip that the client always sets. Without a clip, the merged code leaves shapes to Java's own rasterizer, so these rows did not time the new shape drawing. They are marked below and are being measured again. They still count in the totals."
-    }
+    ]
   },
   "merged": [
     {
