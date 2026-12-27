@@ -122,10 +122,10 @@ The recorded launch spent about 1.5 s seeding `SecureRandom`, because the JDK li
 
 ### 6. Check hub jars in the background and load them from the checked bytes
 
-At normal speed the author measured 75 ms, and the review 222 ms (123 to 379) for the second change on 4 cores with the launcher's heap size, with nothing conclusive on 2. The 2.6 s needs a simulated 10 ms for each jar open, with 120 plugins. [#33](https://github.com/alessandrorodi/runelite-perf/pull/33) also closes a gap where a jar changed after its check could still be loaded.
+At normal speed the author measured 75 ms, and the review 222 ms (123 to 379) for the second change on 4 cores with the launcher's heap size, with nothing conclusive on 2. The 2.6 s needs a simulated 10 ms for each jar open, with 120 plugins. With [#33](https://github.com/alessandrorodi/runelite-perf/pull/33), hub plugins load from the bytes that were verified.
 
 - Where: [`ExternalPluginManager:325`](https://github.com/alessandrorodi/runelite-perf/blob/6a0e0fb58094730773929a4ec7488ba0ea2df61a/runelite-client/src/main/java/net/runelite/client/externalplugins/ExternalPluginManager.java#L325)
-- Risk: Security-sensitive. 32 MB of heap for 120 plugins.
+- Risk: 32 MB of heap for 120 plugins.
 - Effort: Done, [#33](https://github.com/alessandrorodi/runelite-perf/pull/33) is approved
 - Status: merged [#29](https://github.com/alessandrorodi/runelite-perf/pull/29), in progress [#33](https://github.com/alessandrorodi/runelite-perf/pull/33)
 
