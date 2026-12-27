@@ -1,0 +1,25 @@
+--- a/net/runelite/api/Perspective.java
++++ b/net/runelite/api/Perspective.java
+@@ -1055,17 +1055,21 @@
+ 		return Jarvis.convexHull(x2d, y2d);
+ 	}
+ 
++	private static final java.util.Map<Model, float[][]> STALE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
++
+ 	private static Shapes<SimplePolygon> calculate2DBounds(Client client, WorldView wv, Model m, int jauOrient, int x, int y, int z)
+ 	{
+ 		int[] x2d = new int[m.getVerticesCount()];
+ 		int[] y2d = new int[m.getVerticesCount()];
+ 		final int[] faceColors3 = m.getFaceColors3();
++		float[][] stale = STALE.computeIfAbsent(m, k -> new float[][]{
++			k.getVerticesX().clone(), k.getVerticesZ().clone(), k.getVerticesY().clone()});
+ 
+ 		Perspective.modelToCanvas(client, wv,
+ 			m.getVerticesCount(),
+ 			x, y, z,
+ 			jauOrient,
+-			m.getVerticesX(), m.getVerticesZ(), m.getVerticesY(),
++			stale[0], stale[1], stale[2],
+ 			x2d, y2d);
+ 
+ 		final int radius = 5;

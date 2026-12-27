@@ -1,0 +1,11 @@
+--- a/net/runelite/client/task/Scheduler.java
++++ b/net/runelite/client/task/Scheduler.java
+@@ -113,7 +113,7 @@
+ 			Schedule schedule = scheduledMethod.getSchedule();
+ 			Duration timeSinceRun = Duration.of(schedule.period(), schedule.unit());
+ 
+-			if (difference.compareTo(timeSinceRun) > 0)
++			if (difference.compareTo(timeSinceRun) > 0 && difference.isNegative())
+ 			{
+ 				log.trace("Scheduled task triggered: {}", scheduledMethod);
+ 

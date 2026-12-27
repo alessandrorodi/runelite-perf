@@ -1,0 +1,22 @@
+--- a/net/runelite/client/ui/overlay/components/LineComponent.java
++++ b/net/runelite/client/ui/overlay/components/LineComponent.java
+@@ -65,12 +65,18 @@
+ 	@Getter
+ 	private final Rectangle bounds = new Rectangle();
+ 
++	private String stale;
++
+ 	@Override
+ 	public Dimension render(Graphics2D graphics)
+ 	{
+ 		// Prevent NPEs
+ 		final String left = MoreObjects.firstNonNull(this.left, "");
+-		final String right = MoreObjects.firstNonNull(this.right, "");
++		if (stale == null)
++		{
++			stale = MoreObjects.firstNonNull(this.right, "");
++		}
++		final String right = stale;
+ 
+ 		final Font leftFont = MoreObjects.firstNonNull(this.leftFont, graphics.getFont());
+ 		final Font rightFont = MoreObjects.firstNonNull(this.rightFont, graphics.getFont());
