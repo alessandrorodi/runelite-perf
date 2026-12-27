@@ -340,6 +340,11 @@
       "title": "All visible inventory tag images kept (PR 51)",
       "why": "An estimate from one-off timings: up to 0.5 ms less per frame. It only applies with more than 32 different tagged items on screen and the fill option on, which is off by default. It can use up to 1.2 MB of memory instead of 0.15 MB.",
       "link": "pull/51"
+    },
+    {
+      "title": "Plugin hub updates downloaded four at a time (PR 58)",
+      "why": "In a separate test with 120 synthetic hub plugins and a simulated server delay of 50 ms, launching with 20 plugin updates takes 2.80 s instead of 3.84 s, and with 5 updates 0.32 s less. Launches without updates show no measurable change. The test covers loading core and hub plugins and starting the hub plugins, not a full startup. Bandwidth was not limited, so large updates on a slow connection gain less.",
+      "link": "blob/main/docs/experiments/hub-updates.md"
     }
   ],
   "frames": {
