@@ -39,7 +39,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.BufferProvider;
@@ -132,6 +135,10 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 	@Inject
 	private RenderCallbackManager renderCallbackManager;
 
+	@Inject
+	@Named("screenshotExecutor")
+	private ExecutorService screenshotExecutor;
+
 	private Canvas canvas;
 	private AWTContext awtContext;
 	private Callback debugCallback;
@@ -152,6 +159,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 
 	private int interfaceTexture;
 	private final InterfaceBuffer interfaceBuffer = new InterfaceBuffer();
+	private final ScreenshotReader screenshotReader = new ScreenshotReader();
 
 	private int vaoUiHandle;
 	private int vboUiHandle;
@@ -472,6 +480,7 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 			{
 				root.free();
 
+				screenshotReader.destroy();
 				shutdownInterfaceTexture();
 				shutdownProgram();
 				shutdownVao();
@@ -1556,7 +1565,8 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 			return;
 		}
 
-		drawManager.processDrawComplete(this::screenshot);
+		screenshotReader.update();
+		drawManager.processDrawComplete(this::screenshot, this::readScreenshot);
 
 		glBindFramebuffer(GL_FRAMEBUFFER, awtContext.getFramebuffer(false));
 
@@ -1624,20 +1634,9 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 	 */
 	private Image screenshot()
 	{
-		int width = client.getCanvasWidth();
-		int height = client.getCanvasHeight();
-
-		if (client.isStretchedEnabled())
-		{
-			Dimension dim = client.getStretchedDimensions();
-			width = dim.width;
-			height = dim.height;
-		}
-
-		final GraphicsConfiguration graphicsConfiguration = clientUI.getGraphicsConfiguration();
-		final AffineTransform t = graphicsConfiguration.getDefaultTransform();
-		width = getScaledValue(t.getScaleX(), width);
-		height = getScaledValue(t.getScaleY(), height);
+		final Dimension size = getScreenshotSize();
+		final int width = size.width;
+		final int height = size.height;
 
 		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 		int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
@@ -1655,6 +1654,37 @@ public class GpuPlugin extends Plugin implements DrawCallbacks
 		}
 
 		return image;
+	}
+
+	/**
+	 * Convert the front framebuffer to an Image, without waiting for the gpu
+	 *
+	 * @param consumer called with the image, later and on another thread
+	 */
+	private void readScreenshot(Consumer<Image> consumer)
+	{
+		final Dimension size = getScreenshotSize();
+		glReadBuffer(awtContext.getBufferMode());
+		screenshotReader.read(size.width, size.height, screenshotExecutor, consumer);
+	}
+
+	private Dimension getScreenshotSize()
+	{
+		int width = client.getCanvasWidth();
+		int height = client.getCanvasHeight();
+
+		if (client.isStretchedEnabled())
+		{
+			Dimension dim = client.getStretchedDimensions();
+			width = dim.width;
+			height = dim.height;
+		}
+
+		final GraphicsConfiguration graphicsConfiguration = clientUI.getGraphicsConfiguration();
+		final AffineTransform t = graphicsConfiguration.getDefaultTransform();
+		width = getScaledValue(t.getScaleX(), width);
+		height = getScaledValue(t.getScaleY(), height);
+		return new Dimension(width, height);
 	}
 
 	@Subscribe

@@ -114,9 +114,9 @@ public class ImageCapture
 	public void takeScreenshot(@Nullable String subDir, String fileName, boolean includeClientFrame,
 		boolean notify, boolean copyToClipboard)
 	{
-		drawManager.requestNextFrameListener((img) ->
+		drawManager.requestNextFrameImage((img) ->
 		{
-			// This callback is on the client thread, move to executor thread now that we have the screenshot
+			// This callback can be on the client thread, move to executor thread now that we have the screenshot
 			executor.submit(() ->
 			{
 				final BufferedImage screenshot;

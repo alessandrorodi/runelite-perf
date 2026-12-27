@@ -57,6 +57,7 @@ public class GpuBench
 	private static final String[] SCENE_VARIANTS = {
 		"upstream", "fragment", "fragment+table", "indirect", "indirect+fragment+table", "indirect+fragment+table+nearest"};
 	private static final String[] UPLOAD_VARIANTS = {"upstream", "persistent", "fallback"};
+	private static final String[] SCREENSHOT_VARIANTS = {"upstream", "deferred"};
 
 	private static Path outDir;
 	private static long deadline;
@@ -152,8 +153,8 @@ public class GpuBench
 			identical &= ok;
 		}
 
-		// each workload may use an equal share of the time that is left, uploads count as two
-		int left = workloads.size() + 2;
+		// each workload may use an equal share of the time that is left, uploads and screenshots count as two each
+		int left = workloads.size() + 4;
 		for (Workload w : workloads)
 		{
 			scene(w, rounds, frames, shareOf(left--));
@@ -162,6 +163,10 @@ public class GpuBench
 		for (int[] size : sizes)
 		{
 			upload(size[0], size[1], rounds, frames, shareOf(Math.max(1, left--)));
+		}
+		for (int[] size : sizes)
+		{
+			screenshot(size[0], size[1], rounds, Math.min(frames, 40), shareOf(Math.max(1, left--)));
 		}
 
 		json.append("\n  ],\n  \"outputs_identical\": ").append(identical).append("\n}\n");
@@ -391,6 +396,53 @@ public class GpuBench
 		{
 			u.free();
 		}
+	}
+
+	/** One frame here is a frame with a screenshot and a few frames after it. */
+	private static void screenshot(int width, int height, int rounds, int frames, long until)
+	{
+		System.out.printf("%nscreenshot, %dx%d%n", width, height);
+		int fbo = framebuffer(width, height, 0);
+		glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+		boolean same = Screenshots.matchUpstream(width, height);
+		checkGl();
+		identical &= same;
+		if (!same)
+		{
+			System.out.println("  deferred: the images do not match upstream's");
+		}
+
+		Screenshots[] variants = {new Screenshots.Upstream(), new Screenshots.Plugin()};
+		Results results = new Results(SCREENSHOT_VARIANTS);
+		Random random = new Random(7);
+		for (int round = 0; round < rounds && (round < 3 || System.nanoTime() < until); ++round)
+		{
+			for (int v : shuffled(variants.length, random))
+			{
+				FrameTimer timer = new FrameTimer(2, frames);
+				for (int f = 0; f < 2 + frames; ++f)
+				{
+					timer.begin();
+					Screenshots.draw(width, height, f);
+					variants[v].read(width, height);
+					for (int later = 0; later < Screenshots.LATER_FRAMES; ++later)
+					{
+						Screenshots.draw(width, height, f + later);
+						glFlush();
+						variants[v].update();
+					}
+					timer.end();
+					timer.frameDone();
+					variants[v].finish();
+				}
+				results.add(v, timer.finish());
+			}
+		}
+		checkGl();
+		results.report("screenshot-" + width + "x" + height,
+			String.format("\"width\": %d, \"height\": %d, \"frames_per_block\": %d", width, height, frames),
+			new String[]{"\"images_match\": true", "\"images_match\": " + same});
+		deleteFramebuffer(fbo);
 	}
 
 	private static List<Integer> shuffled(int n, Random random)
