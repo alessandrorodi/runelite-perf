@@ -32,6 +32,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.util.Arrays;
@@ -67,7 +68,9 @@ public class BackgroundComponentTest
 			final Rectangle rectangle = new Rectangle(random.nextInt(200) - 40, random.nextInt(160) - 40, random.nextInt(140), random.nextInt(100));
 			final int tx = random.nextInt(40) - 20;
 			final int ty = random.nextInt(40) - 20;
-			final Shape clip = random.nextInt(4) == 0 ? new Ellipse2D.Float(10, 10, 130, 100) : new Rectangle(3, 5, 150, 110);
+			final Shape clip = random.nextInt(4) == 0 ? new Ellipse2D.Float(10, 10, 130, 100)
+				: random.nextInt(4) == 0 ? new Rectangle2D.Double(3.4, 5.6, 140.3, 100.9)
+				: new Rectangle(3, 5, 150, 110);
 			final boolean antialiasing = random.nextInt(4) != 0;
 			assertSame(type, rectangle, randomColor(), random.nextBoolean(), g ->
 			{
@@ -128,12 +131,19 @@ public class BackgroundComponentTest
 	{
 		final BufferedImage expected = new BufferedImage(WIDTH, HEIGHT, type);
 		final BufferedImage actual = new BufferedImage(WIDTH, HEIGHT, type);
+		final Graphics2D expectedGraphics = expected.createGraphics();
+		final Graphics2D actualGraphics = actual.createGraphics();
+		if (random.nextBoolean())
+		{
+			// PixelRasterizer takes another path for a graphics which was used before
+			new BackgroundComponent(Color.RED, new Rectangle(10, 10, 50, 30), true).render(actualGraphics);
+			actualGraphics.setPaint(Color.WHITE);
+		}
+
 		final int[] pixels = pixels(actual);
 		randomPixels(pixels, type);
 		System.arraycopy(pixels, 0, pixels(expected), 0, pixels.length);
 
-		final Graphics2D expectedGraphics = expected.createGraphics();
-		final Graphics2D actualGraphics = actual.createGraphics();
 		for (Graphics2D g : Arrays.asList(expectedGraphics, actualGraphics))
 		{
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

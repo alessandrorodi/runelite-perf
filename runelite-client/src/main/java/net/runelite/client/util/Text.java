@@ -81,7 +81,8 @@ public class Text
 	 */
 	public static String removeTags(String str)
 	{
-		return TAG_REGEXP.matcher(str).replaceAll("");
+		// most text has no tags, and a matcher is slow to create
+		return str.indexOf('<') == -1 ? str : TAG_REGEXP.matcher(str).replaceAll("");
 	}
 
 	/**

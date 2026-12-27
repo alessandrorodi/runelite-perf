@@ -18,13 +18,12 @@ Changes relative to upstream RuneLite.
 - The splash screen opens before the HTTPS setup finishes.
 - In very crowded scenes, the GPU plugin prepares players and NPCs on spare CPU cores.
 - The loot tracker panel is built when it is opened and in short steps, instead of blocking input after login.
-- The loot tracker panel is built when it is opened, instead of blocking input after login.
 - The plugin list in the configuration panel only updates its switches when a plugin starts or stops.
 - Saving a screenshot no longer delays other background work.
 - Startup reads and checks plugin hub plugins while core plugins load, and loads them from the bytes that were verified.
 - Startup loads the classes of plugin hub plugins in the background.
 - Item icons for side panels are drawn over several client ticks, instead of freezing the game when a panel asks for many.
 - The chatbox item search reads each item once and spreads the work out, instead of freezing the game on key presses.
-- Highlights which move draw faster. Fixed cut off corners of some shapes on Java 21.
+- Highlights which move draw faster, and drawing overlays creates less garbage. Fixed cut off corners of some shapes on Java 21.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.

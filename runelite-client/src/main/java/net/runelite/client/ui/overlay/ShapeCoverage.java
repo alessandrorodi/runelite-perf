@@ -51,9 +51,12 @@ class ShapeCoverage
 	private static final int MIN_CAPACITY = 8;
 	private static final int MAX_CAPACITY = 64;
 
+	private final double[] coords = new double[6];
 	private double[] lines = new double[256]; // x1, y1, x2, y2
 	private int linesLength;
 	private boolean evenOdd;
+	private double startX, startY, lastX, lastY; // of the current line strip
+	private double left, top, right, bottom;
 
 	private int minX, minY, maxX, maxY; // in pixels, max is exclusive
 
@@ -87,52 +90,77 @@ class ShapeCoverage
 	 */
 	boolean load(PathIterator path)
 	{
-		linesLength = 0;
-		evenOdd = path.getWindingRule() == PathIterator.WIND_EVEN_ODD;
-
-		final double[] coords = new double[6];
-		double startX = 0, startY = 0, x = 0, y = 0;
-		double x1 = Double.MAX_VALUE, y1 = Double.MAX_VALUE, x2 = -Double.MAX_VALUE, y2 = -Double.MAX_VALUE;
+		begin(path.getWindingRule());
 		for (; !path.isDone(); path.next())
 		{
-			switch (path.currentSegment(coords))
+			final int type = path.currentSegment(coords);
+			if (type != PathIterator.SEG_MOVETO && type != PathIterator.SEG_LINETO && type != PathIterator.SEG_CLOSE)
 			{
-				case PathIterator.SEG_MOVETO:
-					addLine(x, y, startX, startY);
-					startX = x = coords[0];
-					startY = y = coords[1];
-					break;
-				case PathIterator.SEG_LINETO:
-					addLine(x, y, coords[0], coords[1]);
-					x = coords[0];
-					y = coords[1];
-					break;
-				case PathIterator.SEG_CLOSE:
-					addLine(x, y, startX, startY);
-					x = startX;
-					y = startY;
-					continue;
-				default:
-					return false; // a curve
+				return false; // a curve
 			}
-
-			x1 = Math.min(x1, x);
-			y1 = Math.min(y1, y);
-			x2 = Math.max(x2, x);
-			y2 = Math.max(y2, y);
+			addSegment(type, coords[0], coords[1]);
 		}
-		addLine(x, y, startX, startY);
+		return end();
+	}
+
+	/**
+	 * Start a shape. Its segments are added next, and then {@link #end()} is called.
+	 */
+	void begin(int windingRule)
+	{
+		linesLength = 0;
+		evenOdd = windingRule == PathIterator.WIND_EVEN_ODD;
+		startX = startY = lastX = lastY = 0;
+		left = top = Double.MAX_VALUE;
+		right = bottom = -Double.MAX_VALUE;
+	}
+
+	void addSegment(int type, double x, double y)
+	{
+		if (type == PathIterator.SEG_CLOSE)
+		{
+			addLine(lastX, lastY, startX, startY);
+			lastX = startX;
+			lastY = startY;
+			return;
+		}
+
+		if (type == PathIterator.SEG_MOVETO)
+		{
+			addLine(lastX, lastY, startX, startY);
+			startX = x;
+			startY = y;
+		}
+		else
+		{
+			addLine(lastX, lastY, x, y);
+		}
+		lastX = x;
+		lastY = y;
+		left = Math.min(left, x);
+		top = Math.min(top, y);
+		right = Math.max(right, x);
+		bottom = Math.max(bottom, y);
+	}
+
+	/**
+	 * @return false if the shape is not supported
+	 */
+	boolean end()
+	{
+		addLine(lastX, lastY, startX, startY);
 
 		// also false for NaN, and if there are no points
-		if (!(x1 <= x2 && x1 >= -MAX_COORDINATE && y1 >= -MAX_COORDINATE && x2 <= MAX_COORDINATE && y2 <= MAX_COORDINATE))
+		if (!(left <= right && left >= -MAX_COORDINATE && top >= -MAX_COORDINATE
+			&& right <= MAX_COORDINATE && bottom <= MAX_COORDINATE))
 		{
 			return false;
 		}
 
-		minX = (int) Math.floor(x1);
-		minY = (int) Math.floor(y1);
-		maxX = (int) Math.ceil(x2) + 1;
-		maxY = (int) Math.ceil(y2) + 1;
+		minX = (int) Math.floor(left);
+		minY = (int) Math.floor(top);
+		maxX = (int) Math.ceil(right) + 1;
+		maxY = (int) Math.ceil(bottom) + 1;
 
 		createEdges();
 		for (capacity = MIN_CAPACITY; capacity <= MAX_CAPACITY; capacity *= 2)
@@ -148,11 +176,18 @@ class ShapeCoverage
 	}
 
 	/**
-	 * @return the pixels which may be covered
+	 * Get the pixels which may be covered
 	 */
-	Rectangle getBounds()
+	void getBounds(Rectangle bounds)
 	{
-		return new Rectangle(minX, minY, maxX - minX, maxY - minY);
+		bounds.setBounds(minX, minY, maxX - minX, maxY - minY);
+	}
+
+	void addTo(Rectangle bounds)
+	{
+		final int x1 = Math.min(bounds.x, minX), x2 = Math.max(bounds.x + bounds.width, maxX);
+		final int y1 = Math.min(bounds.y, minY), y2 = Math.max(bounds.y + bounds.height, maxY);
+		bounds.setBounds(x1, y1, x2 - x1, y2 - y1);
 	}
 
 	boolean isInside(int x1, int y1, int x2, int y2)

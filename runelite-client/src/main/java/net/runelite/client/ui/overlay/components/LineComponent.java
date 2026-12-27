@@ -33,8 +33,11 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import net.runelite.client.util.Text;
 
@@ -42,6 +45,16 @@ import net.runelite.client.util.Text;
 @Builder
 public class LineComponent implements LayoutableRenderableEntity
 {
+	private static final int MAX_WRAPPED_TEXTS = 256;
+	private static final Map<String, WrappedText> wrappedTexts = new LinkedHashMap<>(16, .75f, true)
+	{
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<String, WrappedText> eldest)
+		{
+			return size() > MAX_WRAPPED_TEXTS;
+		}
+	};
+
 	private String left;
 	private String right;
 
@@ -162,7 +175,24 @@ public class LineComponent implements LayoutableRenderableEntity
 		return metrics.stringWidth(Text.removeTags(line));
 	}
 
+	/**
+	 * Break text into lines. Most overlays have the same text for many frames, so the lines are kept.
+	 */
 	private static String[] lineBreakText(String text, int maxWidth, FontMetrics metrics)
+	{
+		synchronized (wrappedTexts)
+		{
+			WrappedText wrapped = wrappedTexts.get(text);
+			if (wrapped == null || wrapped.maxWidth != maxWidth || wrapped.metrics != metrics)
+			{
+				wrapped = new WrappedText(maxWidth, metrics, computeLines(text, maxWidth, metrics));
+				wrappedTexts.put(text, wrapped);
+			}
+			return wrapped.lines;
+		}
+	}
+
+	private static String[] computeLines(String text, int maxWidth, FontMetrics metrics)
 	{
 		final String[] words = text.split(" ");
 
@@ -194,5 +224,12 @@ public class LineComponent implements LayoutableRenderableEntity
 
 		return wrapped.toString().split("\n");
 	}
-}
 
+	@RequiredArgsConstructor
+	private static class WrappedText
+	{
+		private final int maxWidth;
+		private final FontMetrics metrics;
+		private final String[] lines;
+	}
+}

@@ -77,3 +77,26 @@ Java 21 takes strokes from Java2D. The area to read was measured from the shape 
 ### Fixed: checks which did not check
 
 `OverlayUtilTest` compared random shapes without setting a clip. Shapes without a clip are left to Java2D, so that test compared Java2D with itself. The independent review above used its own comparison. The test now sets the same kind of clip as the overlay renderer, and passes for 40,000 iterations on each of Java 11, 17 and 21.
+
+## Garbage per frame
+
+The versions above made drawing faster, but created more garbage than upstream: 1,081 KB instead of 286 KB in the frame with many overlays. The independent review and the lab's allocation figures showed it. There were three causes:
+
+- Each shape was added to the cache and, if it was drawn a second time, its coverage was copied. When every shape changes, all of that is soon thrown away. The objects and arrays of removed shapes are now used for the next ones. Up to 128 arrays of at most 16 KB are held for that.
+- Java2D was set up with a custom composite for every shape and panel, which copies its rendering hints. A `Graphics2D` always draws to the same image, so `PixelRasterizer` now remembers the pixels of the last one. While the clip is a whole rectangle, it blends the next shapes without Java2D. It only holds weak references, so an old image can be freed.
+- Panel text created a regular expression matcher for each string, also when there are no tags in it, and long lines were broken again in each frame. The last 256 broken texts are now kept.
+
+Java 17, whole synthetic frames. `main` is `314db6d7`, 5 JVMs per version ([result](../../benchmarks/results/overlay-garbage.md)). Upstream was only run in 2 JVMs, for its garbage, which hardly varies ([result](../../benchmarks/results/overlay-garbage-upstream.md)). The candidate includes the change above.
+
+| Frame | Upstream | `main` | Candidate | Time, `main` | Time, candidate | Speedup over `main` | 95% interval |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Many overlays | 279 KB | 1.0 MB | 235 KB | 7146 µs | 6002 µs | 1.19x | 1.15 to 1.23 |
+| Moving camera | 49 KB | 374 KB | 94 KB | 3734 µs | 2996 µs | 1.25x | 1.21 to 1.29 |
+| Crowd | 36 KB | 88 KB | 24 KB | 2245 µs | 2044 µs | 1.10x | 1.08 to 1.12 |
+| Idle | 9 KB | 10 KB | 3.5 KB | 37 µs | 36 µs | 1.04x | 0.98 to 1.11 |
+
+The moving camera still creates more garbage than upstream, and so do tiles which move on their own. Clickboxes that hold for 5 frames looked slower in this run (0.92x, 0.83 to 1.02). 12 more JVMs per version gave 0.98x (0.94 to 1.03, [result](../../benchmarks/results/overlay-garbage-clickbox.md)).
+
+What is left in the frame with a moving camera is mostly a copy which Java makes of each stroked outline. Avoiding it needs our own stroke code with the exact rounding of Java's. Stroking takes about 0.9 of 22 µs per tile, so that was not tried.
+
+`OverlayUtilTest` and `BackgroundComponentTest` draw with new and with used graphics, clips with fractions or several parts, and parts of an image. They also check that nothing is drawn after a graphics is disposed, and that the image can be freed. Planted bugs in the clip, the image size, the reuse of arrays and the weak references are caught.
