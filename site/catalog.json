@@ -1,6 +1,20 @@
 {
   "combined": null,
-  "merged": [],
+  "merged": [
+    {
+      "title": "Computing highlight hulls",
+      "pr": 17,
+      "what": "The default NPC highlight wraps a model's screen points in a convex hull. The hull is now built from the highest and lowest point of each pixel column instead of walking around every point.",
+      "per": "50 models",
+      "results": "convex-hull.json",
+      "benchmarks": {
+        "ConvexHulls.run[count=50,faces=200]": "200 faces",
+        "ConvexHulls.run[count=50,faces=1000]": "1,000 faces",
+        "ConvexHulls.run[count=50,faces=3000]": "3,000 faces"
+      },
+      "limits": "Only costs time while hull highlights are on screen. The time includes projecting the model, which did not change. It leaves out drawing the hull, which takes longer than computing it. The models are synthetic."
+    }
+  ],
   "rejected": [
     {
       "title": "Sorted arrays in the event bus",
