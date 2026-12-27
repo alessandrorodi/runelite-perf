@@ -1,7 +1,6 @@
 # runelite-perf
 
 [![CI](https://github.com/alessandrorodi/runelite-perf/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/alessandrorodi/runelite-perf/actions/workflows/CI.yml)
-[![Performance lab](https://github.com/alessandrorodi/runelite-perf/actions/workflows/lab.yml/badge.svg?branch=main)](https://github.com/alessandrorodi/runelite-perf/actions/workflows/lab.yml)
 [![License: BSD 2-Clause](https://img.shields.io/badge/license-BSD_2--Clause-blue)](LICENSE)
 
 Making [RuneLite](https://github.com/runelite/runelite) faster, and proving it. This repository holds a set of optimizations and the lab that measures any two RuneLite versions against each other.
