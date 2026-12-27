@@ -760,6 +760,7 @@ class ProfilePanel extends PluginPanel
 			lock.dirty();
 		}
 
+		configManager.profileSelected();
 		executor.submit(() -> configManager.switchProfile(profile));
 	}
 

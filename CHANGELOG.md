@@ -21,5 +21,6 @@ Changes relative to upstream RuneLite.
 - The plugin list in the configuration panel only updates its switches when a plugin starts or stops.
 - Saving a screenshot no longer delays other background work.
 - Login no longer waits while another client saves its settings, and an account's default profile is no longer skipped when settings are being saved.
+- Settings changed during a profile switch, or just before closing the client while another client saves, are no longer lost.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.

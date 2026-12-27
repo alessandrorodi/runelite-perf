@@ -33,14 +33,17 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Named;
 import net.runelite.api.Client;
 import net.runelite.client.RuneLite;
+import net.runelite.client.account.AccountSession;
 import net.runelite.client.account.SessionManager;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ClientShutdown;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import org.junit.Assert;
 import static org.junit.Assert.assertFalse;
@@ -49,11 +52,14 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -249,37 +255,130 @@ public class ConfigManagerTest
 		Assert.assertEquals("new", conf.slow());
 	}
 
+	private static ConfigProfile profile(long id, String defaultFor)
+	{
+		ConfigProfile profile = new ConfigProfile(id);
+		profile.setName("ConfigManagerTest");
+		profile.setDefaultForRsProfiles(Collections.singletonList(defaultFor));
+		return profile;
+	}
+
+	private ProfileManager.Lock mockLock(ConfigProfile... profiles)
+	{
+		ProfileManager.Lock lock = mock(ProfileManager.Lock.class);
+		lenient().when(lock.getProfiles()).thenReturn(Arrays.asList(profiles));
+		lenient().when(lock.findProfile(anyLong())).thenAnswer(a -> Arrays.stream(profiles)
+			.filter(p -> p.getId() == a.<Long>getArgument(0))
+			.findFirst()
+			.orElse(null));
+		// for the profiles which were loaded before the test
+		lenient().when(lock.createProfile(any(), anyLong())).thenAnswer(a -> new ConfigProfile(a.getArgument(1)));
+		when(profileManager.lock()).thenReturn(lock);
+		clearInvocations(profileManager, executor);
+		return lock;
+	}
+
+	private Runnable submittedTask()
+	{
+		ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
+		verify(executor).submit(task.capture());
+		return task.getValue();
+	}
+
 	/**
 	 * The profile lock can be held by another client, so it must not be taken on the thread which posts the event.
 	 */
 	@Test
 	public void testDefaultProfileIsSwitchedOnExecutor()
 	{
-		ConfigProfile active = new ConfigProfile(1);
+		ConfigProfile active = profile(1, "rsprofile.active");
 		active.setActive(true);
-		ConfigProfile other = new ConfigProfile(2);
-		other.setDefaultForRsProfiles(Collections.singletonList("rsprofile.other"));
-		ConfigProfile def = new ConfigProfile(3);
-		def.setDefaultForRsProfiles(Collections.singletonList("rsprofile.test"));
-		ProfileManager.Lock lock = mock(ProfileManager.Lock.class);
-		when(lock.getProfiles()).thenReturn(Arrays.asList(active, other, def));
-		when(profileManager.lock()).thenReturn(lock);
-		clearInvocations(profileManager, executor);
+		ConfigProfile def = profile(2, "rsprofile.test");
+		ProfileManager.Lock lock = mockLock(active, def);
+
+		EventBus bus = new EventBus();
+		bus.register(manager);
+		bus.post(new RuneScapeProfileChanged(null, "rsprofile.test"));
+		verify(profileManager, never()).lock();
+		assertTrue(active.isActive());
+
+		submittedTask().run();
+		assertFalse(active.isActive());
+		assertTrue(def.isActive());
+		verify(lock).dirty();
+		verify(lock).close();
+	}
+
+	@Test
+	public void testDefaultProfileDoesNotReplaceSelectedProfile()
+	{
+		ConfigProfile selected = profile(1, "rsprofile.selected");
+		ConfigProfile def = profile(2, "rsprofile.test");
+		mockLock(selected, def);
 
 		EventBus bus = new EventBus();
 		bus.register(manager);
 		bus.post(new RuneScapeProfileChanged(null, "rsprofile.test"));
 
-		ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
-		verify(executor).submit(task.capture());
-		verify(profileManager, never()).lock();
-		assertTrue(active.isActive());
+		// the user selects a profile while the executor is busy
+		selected.setActive(true);
+		manager.profileSelected();
 
-		task.getValue().run();
-		assertFalse(active.isActive());
-		assertFalse(other.isActive());
-		assertTrue(def.isActive());
-		verify(lock).dirty();
+		submittedTask().run();
+		assertTrue(selected.isActive());
+		assertFalse(def.isActive());
+	}
+
+	@Test
+	public void testChangesDuringProfileSwitchAreSaved() throws Exception
+	{
+		ConfigProfile first = profile(System.nanoTime(), "rsprofile.first");
+		ConfigProfile second = profile(first.getId() + 1, "rsprofile.second");
+		ConfigProfile third = profile(first.getId() + 2, "rsprofile.third");
+		third.setSync(true);
+		mockLock(first, second, third);
+		when(sessionManager.getAccountSession()).thenReturn(mock(AccountSession.class));
+
+		File saved = ProfileManager.profileConfigFile(second);
+		try
+		{
+			manager.switchProfile(second);
+			when(configClient.profiles()).thenAnswer(a ->
+			{
+				// the old profile is already saved, but still in use
+				manager.setConfiguration("test", "key", "late");
+				return null;
+			});
+			manager.switchProfile(third);
+
+			Assert.assertNull(manager.getConfiguration("test", "key"));
+			Assert.assertEquals("late", new ConfigData(saved).getProperty("test.key"));
+		}
+		finally
+		{
+			saved.delete();
+		}
+	}
+
+	@Test
+	public void testShutdownSavesOnExecutor()
+	{
+		ProfileManager.Lock lock = mock(ProfileManager.Lock.class);
+		when(lock.createProfile(any(), anyLong())).thenAnswer(a -> new ConfigProfile(a.getArgument(1)));
+		when(profileManager.lock()).thenReturn(lock);
+		clearInvocations(profileManager, executor);
+		Future<?> future = mock(Future.class);
+		doReturn(future).when(executor).submit(any(Runnable.class));
+
+		EventBus bus = new EventBus();
+		bus.register(manager);
+		ClientShutdown shutdown = new ClientShutdown();
+		bus.post(shutdown);
+		verify(profileManager, never()).lock();
+		assertTrue("the client waits until everything is saved", shutdown.getTasks().contains(future));
+
+		submittedTask().run();
+		verify(profileManager).lock();
 		verify(lock).close();
 	}
 
