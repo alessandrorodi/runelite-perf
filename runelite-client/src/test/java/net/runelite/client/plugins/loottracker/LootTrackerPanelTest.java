@@ -360,6 +360,35 @@ public class LootTrackerPanelTest
 		});
 	}
 
+	/**
+	 * Removing the old boxes runs queued events, which can turn off grouping
+	 */
+	@Test
+	public void testUngroupedWhileOpening() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			LootTrackerPanel panel = new LootTrackerPanel(plugin, itemManager, config);
+			panel.onActivate();
+			for (int i = 0; i < 6; ++i)
+			{
+				panel.add("Source " + i % 3, LootRecordType.NPC, 0, items(i * 7 + 1), 1);
+			}
+			assertEquals(3, titles(panel).size());
+
+			panel.onDeactivate();
+			panel.rebuild();
+			AbstractButton single = (AbstractButton) components(panel).stream()
+				.filter(c -> "Show each kill separately".equals(c.getToolTipText()))
+				.findFirst()
+				.get();
+			SwingUtilities.invokeLater(() -> single.doClick(0));
+			panel.onActivate();
+			finishBuilding();
+			assertEquals(6, titles(panel).size());
+		});
+	}
+
 	private static List<String> titles(LootTrackerPanel panel)
 	{
 		return components(panel).stream()

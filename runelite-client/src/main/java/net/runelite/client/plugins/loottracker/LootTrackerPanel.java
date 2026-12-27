@@ -217,6 +217,13 @@ class LootTrackerPanel extends PluginPanel
 		if (groupLoot && getScrollPane().getVerticalScrollBar().getValue() == 0)
 		{
 			clearBoxes();
+			if (!groupLoot)
+			{
+				// an event which ran meanwhile turned off grouping
+				rebuild();
+				return;
+			}
+
 			for (LootTrackerRecord record : aggregateRecords.values())
 			{
 				unbuiltRecords.addFirst(record);
