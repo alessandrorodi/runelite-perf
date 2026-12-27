@@ -131,6 +131,14 @@ public final class Startup
 	public void configureAndRegister()
 	{
 		pluginManager.loadDefaultPluginConfiguration(null);
+		register();
+	}
+
+	/**
+	 * Subscribe every loaded plugin's event handlers.
+	 */
+	public void register()
+	{
 		for (Plugin plugin : pluginManager.getPlugins())
 		{
 			eventBus.register(plugin);

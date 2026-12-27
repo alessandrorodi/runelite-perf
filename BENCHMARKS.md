@@ -47,4 +47,5 @@ A run covers dozens of benchmarks, so expect an occasional false verdict at 95%.
 | Reading settings, also while they change and from three threads | `ConfigReads`, `ConfigReadsThreaded` (client slice) |
 | Filling GPU vertex buffers with moving models | `ModelUpload` (client slice) |
 | Plugin loading in a fresh JVM, with 0, 50 and 120 extra plugins | `StartupCorePlugins`, `StartupTotal` (client slice) |
+| Subscribing all core plugins to events in a fresh JVM | `StartupRegisterEvents` (client slice) |
 | Scene loading, projectiles, plugin `startUp` methods | Not covered yet |
