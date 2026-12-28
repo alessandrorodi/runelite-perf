@@ -298,6 +298,46 @@
           }
         }
       ]
+    },
+    {
+      "title": "Overlay text",
+      "pr": 64,
+      "against": "main",
+      "what": "Java2D drew each text twice for a shadow and five times for an outline, and laid it out again each time. Text in the RuneScape fonts is now drawn directly into the image.",
+      "per": "4 whole panels with 6 lines",
+      "limits": "Compared with main after PR 56, not with upstream. Only text in the RuneScape fonts gains. A plugin that derives a new font for every text can make a frame 13 to 28 µs slower. Not run in a real client.",
+      "writeup": "docs/experiments/overlay-text.md",
+      "runs": [
+        {
+          "results": "overlay-text.json",
+          "benchmarks": {
+            "OverlayPanels.run[changes=0,gpu=true,lines=6,panels=4]": "GPU plugin on, same text",
+            "OverlayPanels.run[changes=1,gpu=true,lines=6,panels=4]": "GPU plugin on, 1 panel changes",
+            "OverlayPanels.run[changes=0,gpu=false,lines=6,panels=4]": "GPU plugin off, same text",
+            "OverlayPanels.run[changes=1,gpu=false,lines=6,panels=4]": "GPU plugin off, 1 panel changes"
+          }
+        }
+      ]
+    },
+    {
+      "title": "XP globes",
+      "pr": 60,
+      "against": "main",
+      "what": "The circles and arcs of XP globes were computed again in every frame, although they only change with an XP drop. Their coverage is now kept.",
+      "per": "frame with four globes",
+      "limits": "Compared with main before the change, not with upstream. Only matters while globes are shown. The second frame with globes in a session takes 9 to 14 ms once, instead of 3 to 4 ms. New objects per frame grow from 3 to 14 KB, and one image stays in memory: up to 0.6 MB with globes at the top, 9 MB in the bottom right corner of a 4K screen. Not run in a real client.",
+      "writeup": "docs/experiments/xp-globes.md",
+      "runs": [
+        {
+          "results": "xp-globes.json",
+          "benchmarks": {
+            "XpGlobes.run[framesPerDrop=128,place=top]": "Top at 1080p, XP drop every 128 frames",
+            "XpGlobes.run[framesPerDrop=128,place=corner]": "Corner at 4K, XP drop every 128 frames",
+            "XpGlobes.run[framesPerDrop=2,place=top]": "Top at 1080p, every 2 frames",
+            "XpGlobes.run[framesPerDrop=2,place=corner]": "Corner at 4K, every 2 frames"
+          }
+        }
+      ]
     }
   ],
   "rejected": [
@@ -412,18 +452,20 @@
       "title": "World switcher panel built when it is opened (PR 50)",
       "why": "In a separate test with 300 synthetic worlds, the longest pause of the interface thread when the world list arrives is 2.7 ms instead of 71.9 ms, if the panel is closed. Opening the panel gets slower: 76.9 ms instead of 42 ms the first time, and 58.2 ms instead of 22.9 ms after a refresh. These pauses delay input, not frames. Not run in a real client.",
       "link": "blob/main/docs/experiments/world-switcher.md"
+    },
+    {
+      "title": "Clickboxes of six more plugins drawn directly (PR 63)",
+      "why": "The lab does not cover these plugins. In a one-off timing, clickboxes that stay the same for 5 frames were drawn 2.3x faster, and ones that change on every frame 1.1x faster.",
+      "link": "blob/main/docs/TOP-50.md"
     }
   ],
   "frames": {
-    "note": "These rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. In the version timed here, the gain cost memory: new objects per frame grew from 36 to 87 KB in the crowd scene, from 49 to 374 KB with a turning camera, and from 279 to 1,056 KB with many overlays. PR 56 has since brought that down to 24, 94 and 235 KB, so only the turning camera still creates more than upstream. These frames will be timed again with it. Correction: until 27 December 2026 this page showed lower numbers for them. The lab drew these workloads without the clip that the client always sets, and without one the merged code leaves shapes to Java's own rasterizer. So the new shape drawing was not timed. The lab now sets the clip for both versions. The version is also newer than in the table above, so not all of the difference comes from the correction.",
+    "note": "These rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. New objects per frame went from 36 to 23 KB in the crowd scene and from 279 to 257 KB with many overlays. A turning camera still creates more than upstream, 95 KB instead of 49 KB, and so do tile overlays: 198 KB instead of 32 KB for 200 tiles. Correction: until 27 December 2026 this page showed much lower speedups here. The lab drew these workloads without the clip that the client always sets, and without one the merged code leaves shapes to Java's own rasterizer. The lab now sets the clip for both versions. The version timed here is also newer than in the table above, so not all of the difference comes from the correction.",
     "results": [
-      "2026-12-27-frames.json",
-      "2026-12-27-frames-latency.json",
-      "2026-12-27-frames-tileoverlay.json"
+      "2026-12-28-frames.json"
     ],
     "warmup": [
-      "2026-12-27-frames-warmup.json",
-      "2026-12-27-frames-crowd-warmup.json"
+      "2026-12-28-frames-warmup.json"
     ],
     "noise": [
       "2026-12-27-frames-noise.json"
