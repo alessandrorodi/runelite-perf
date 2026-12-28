@@ -53,14 +53,14 @@ With few overlays on screen, expect little difference.
 | Overlay text ([#64](https://github.com/alessandrorodi/runelite-perf/pull/64)) | 1.2x to 1.35x | Draws text into the image without Java2D | Four whole panels, only with the RuneScape fonts. A plugin that derives a new font for every text can make a frame 13 to 28 µs slower. Measured against `main` with #56 |
 | World map points ([#52](https://github.com/alessandrorodi/runelite-perf/pull/52)) | 1.8x to 2.0x | Skips points that are off screen or have no icon | Only while the world map is open |
 | Tags in menu text ([#55](https://github.com/alessandrorodi/runelite-perf/pull/55)) | 4.2x to 4.3x | Looks for the brackets directly instead of using a regex | Small: about 2 µs per client tick with an ordinary menu |
-| Reading settings ([#4](https://github.com/alessandrorodi/runelite-perf/pull/4)) | 3.2x to 4.3x | One cache slot per setting instead of a shared cache of 256 | About 13 µs per pass over 165 settings, measured on Java 11 |
+| Reading settings ([#4](https://github.com/alessandrorodi/runelite-perf/pull/4)) | 3.0x to 5.6x | One cache slot per setting instead of a shared cache of 256 | Reading 64 settings, which saves 3 to 17 µs per pass. Stress cases with 256 or more gain up to 53x |
 | Highlight hulls ([#17](https://github.com/alessandrorodi/runelite-perf/pull/17)) | 2.4x to 3.9x | Builds the hull from the outer points of each pixel column | Computing only. With drawing included it is 1.5x to 2.2x |
 | Overlay panels ([#7](https://github.com/alessandrorodi/runelite-perf/pull/7)) | 1.9x to 2.5x | Blends backgrounds straight into the image | Every panel, infobox and tooltip. More with the GPU plugin on. Includes the faster text of #64 |
 | Moving models ([#3](https://github.com/alessandrorodi/runelite-perf/pull/3), [#25](https://github.com/alessandrorodi/runelite-perf/pull/25)) | 1.3x to 2.0x | Collects vertices in an array and copies them once | GPU plugin on. Measured with 500 faces per model |
 | Large crowds ([#6](https://github.com/alessandrorodi/runelite-perf/pull/6)) | 2.2x to 3.2x | Uploads actors [on up to 3 worker threads](docs/experiments/actor-upload-threads.md) | From about 100,000 actor faces, on a CPU with spare cores. Off by default with 4 logical processors. Measured against `main` with #25, not upstream, and not run in a real client yet |
-| Interface upload ([#23](https://github.com/alessandrorodi/runelite-perf/pull/23)) | 1.6x to 2.1x | Reuses one mapped buffer instead of allocating one per frame | GPU plugin on, with a driver that supports it. Not on macOS |
+| Interface upload ([#23](https://github.com/alessandrorodi/runelite-perf/pull/23)) | 1.6x to 2.1x | Reuses one mapped buffer instead of allocating one per frame | GPU plugin on, with a driver that supports it. Not on macOS. Measured in a separate test on an RTX 4090 |
 
-All numbers are against upstream RuneLite unless noted. Where the full run below covers an operation, they come from it, and so include later changes to the same code.
+All numbers are against upstream RuneLite unless noted. Rows against upstream come from the full run below, unless they say otherwise, so they include later changes to the same code.
 
 **Starting up and logging in**
 
