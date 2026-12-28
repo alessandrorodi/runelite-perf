@@ -118,10 +118,7 @@ class HerbiboarOverlay extends Overlay
 			{
 				Color clickBoxColor = ColorUtil.colorWithAlpha(color, color.getAlpha() / 12);
 
-				graphics.setColor(color);
-				graphics.draw(clickbox);
-				graphics.setColor(clickBoxColor);
-				graphics.fill(clickbox);
+				OverlayUtil.renderPolygon(graphics, clickbox, color, clickBoxColor, graphics.getStroke());
 			}
 		}
 		else

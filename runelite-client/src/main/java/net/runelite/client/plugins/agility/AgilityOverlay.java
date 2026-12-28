@@ -141,18 +141,8 @@ class AgilityOverlay extends Overlay
 						}
 					}
 
-					if (objectClickbox.contains(mousePosition.getX(), mousePosition.getY()))
-					{
-						graphics.setColor(configColor.darker());
-					}
-					else
-					{
-						graphics.setColor(configColor);
-					}
-
-					graphics.draw(objectClickbox);
-					graphics.setColor(ColorUtil.colorWithAlpha(configColor, configColor.getAlpha() / 5));
-					graphics.fill(objectClickbox);
+					OverlayUtil.renderHoverableArea(graphics, objectClickbox, mousePosition,
+						ColorUtil.colorWithAlpha(configColor, configColor.getAlpha() / 5), configColor, configColor.darker());
 				}
 			}
 		});

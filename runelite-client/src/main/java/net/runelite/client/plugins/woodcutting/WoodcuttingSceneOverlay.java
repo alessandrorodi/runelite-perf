@@ -109,10 +109,8 @@ class WoodcuttingSceneOverlay extends Overlay
 				}
 
 				Color color = Color.GREEN;
-				graphics.setColor(color);
-				graphics.draw(clickbox);
-				graphics.setColor(ColorUtil.colorWithAlpha(color, color.getAlpha() / 5));
-				graphics.fill(clickbox);
+				OverlayUtil.renderPolygon(graphics, clickbox, color,
+					ColorUtil.colorWithAlpha(color, color.getAlpha() / 5), graphics.getStroke());
 			}
 		}
 	}
