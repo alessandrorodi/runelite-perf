@@ -96,7 +96,7 @@ jobs:
           - { shard: scene, slice: core, only: 'bench\.(Tile|Clickboxes|ConvexHulls|Highlights|ModelOutlines|Pathing)' }
           - { shard: interface, slice: core, only: 'bench\.(OverlayPanels|NameMatching|MenuTags|Quantities|ItemLookups|IconOutline)' }
           - { shard: frame, slice: core, only: 'bench\.Frame' }
-          - { shard: client, slice: client, only: 'bench\.(OverlayRendering|ConfigReads|WorldMapPoints)' }
+          - { shard: client, slice: client, only: 'bench\.(OverlayRendering|ConfigReads|WorldMapPoints|XpGlobes)' }
           - { shard: upload, slice: client, only: 'bench\.ModelUpload' }
           - { shard: startup, slice: client, only: 'cold\.' }
     steps:

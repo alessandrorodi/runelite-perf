@@ -65,6 +65,7 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.gpu.LabUploader;
+import net.runelite.client.plugins.xpglobes.LabXpGlobes;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -104,6 +105,13 @@ public final class ClientWorkloads
 		all.put("actor-upload-crowd", actorUpload(150, 1000, 3, 0));
 		all.put("world-map", PluginWorkloads.worldMap(1600));
 		all.put("world-map-state", PluginWorkloads.worldMap(1600, true));
+		for (boolean gpu : new boolean[]{true, false})
+		{
+			// the verifier takes strides of 41 steps, so each globe is drawn about 4 times
+			all.put("xp-globes-" + (gpu ? "gpu" : "cpu"), LabXpGlobes.globes(4, 160, false, false, gpu));
+			all.put("xp-globes-styles-" + (gpu ? "gpu" : "cpu"), LabXpGlobes.globes(4, 160, true, false, gpu));
+			all.put("xp-globes-corner-" + (gpu ? "gpu" : "cpu"), LabXpGlobes.globes(4, 160, false, true, gpu));
+		}
 		all.put("startup", step ->
 		{
 			if (step > 0)

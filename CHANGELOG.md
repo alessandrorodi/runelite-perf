@@ -33,5 +33,6 @@ Changes relative to upstream RuneLite.
 - The plugin list, skill calculator and time tracking panels are built when they are first opened.
 - The world map overlay skips icons which are off screen or empty.
 - Removing tags from text is faster, which mostly helps large menus with the menu entry swapper.
+- XP globes draw faster between XP drops.
 
 Baseline: upstream [`188cf9ea`](https://github.com/runelite/runelite/commit/188cf9ea33a66a2e47582f8c0ff746c28b57e7a9), 25 December 2026.

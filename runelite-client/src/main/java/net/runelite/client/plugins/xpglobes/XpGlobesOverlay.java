@@ -50,6 +50,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import static net.runelite.client.ui.overlay.OverlayManager.OPTION_CONFIGURE;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayUtil;
+import net.runelite.client.ui.overlay.ShapeCache;
 import net.runelite.client.ui.overlay.components.LineComponent;
 import net.runelite.client.ui.overlay.components.PanelComponent;
 import net.runelite.client.ui.overlay.tooltip.Tooltip;
@@ -73,6 +74,7 @@ public class XpGlobesOverlay extends Overlay
 	private final XpTrackerService xpTrackerService;
 	private final TooltipManager tooltipManager;
 	private final SkillIconManager iconManager;
+	private final ShapeCache shapeCache = new ShapeCache();
 	private final Tooltip xpTooltip = new Tooltip(new PanelComponent());
 
 	@Inject
@@ -169,7 +171,7 @@ public class XpGlobesOverlay extends Overlay
 		{
 			// Fill a darker overlay circle
 			graphics.setColor(DARK_OVERLAY_COLOR);
-			graphics.fill(backgroundCircle);
+			shapeCache.fill(graphics, backgroundCircle);
 
 			drawProgressLabel(graphics, skillToDraw, startXp, goalXp, x, y);
 
@@ -220,7 +222,7 @@ public class XpGlobesOverlay extends Overlay
 		Stroke stroke = graphics.getStroke();
 		graphics.setStroke(new BasicStroke(strokeWidth, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL));
 		graphics.setColor(color);
-		graphics.draw(new Arc2D.Double(
+		shapeCache.draw(graphics, new Arc2D.Double(
 			x, y,
 			w, h,
 			radiusStart, radiusEnd,
@@ -232,8 +234,8 @@ public class XpGlobesOverlay extends Overlay
 	{
 		graphics.setColor(config.progressOrbBackgroundColor());
 		Ellipse2D ellipse = new Ellipse2D.Double(x, y, config.xpOrbSize(), config.xpOrbSize());
-		graphics.fill(ellipse);
-		graphics.draw(ellipse);
+		shapeCache.fill(graphics, ellipse);
+		shapeCache.draw(graphics, ellipse);
 		return ellipse;
 	}
 

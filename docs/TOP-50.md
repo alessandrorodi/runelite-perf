@@ -56,7 +56,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 | 32 | [Draw the last clickbox plugins through the shared rasterizer](#32-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | Up to about 0.3 ms per frame for 10 large clickboxes | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Guess from related measurements | untested |
 | 33 | [Skip hidden points on the world map](#33-skip-hidden-points-on-the-world-map) | 0.14 ms per frame | World map open | Measured | merged [#52](https://github.com/alessandrorodi/runelite-perf/pull/52) |
 | 34 | [Blend changing shapes without storing them first](#34-blend-changing-shapes-without-storing-them-first) | 0.2 ms per frame for 50 moving tiles or hulls | Tile markers and NPC highlights while moving | Measured | merged [#56](https://github.com/alessandrorodi/runelite-perf/pull/56) |
-| 35 | [Cache the drawing of XP globes](#35-cache-the-drawing-of-xp-globes) | 0.14 ms per frame for 4 globes | XP globes shown while training | Measured | in progress [#60](https://github.com/alessandrorodi/runelite-perf/pull/60) |
+| 35 | [Cache the drawing of XP globes](#35-cache-the-drawing-of-xp-globes) | 0.17 ms per frame for 4 globes | XP globes shown while training | Measured | merged [#60](https://github.com/alessandrorodi/runelite-perf/pull/60) |
 | 36 | [Draw panel backgrounds faster](#36-draw-panel-backgrounds-faster) | 0.16 ms per frame for 4 panels with the GPU plugin | Info panels, tooltips, infoboxes | Measured | merged [#7](https://github.com/alessandrorodi/runelite-perf/pull/7) |
 | 37 | [Match bank tags without parsing them again](#37-match-bank-tags-without-parsing-them-again) | Unknown, on each key press | Searching a large bank with bank tags | Estimate from code | untested |
 | 38 | [Resolve roof overrides by chunk](#38-resolve-roof-overrides-by-chunk) | Unknown, part of the scene load | Loading regions that have roof overrides | Estimate from code | untested |
@@ -383,12 +383,12 @@ These call `draw` and `fill` themselves, so they miss [#11](https://github.com/a
 
 ### 35. Cache the drawing of XP globes
 
-175 to 40 µs for 4 globes and 39 to 9 µs for one on Java 17, with an XP drop every 128 frames. If the globe changes in every frame it is still 2.6x faster. Regeneration arcs and timer pies cost 7 µs each in a one-off timing and are not worth it.
+219 to 44 µs for 4 globes on Java 17, with an XP drop every 128 frames. In the worst case, a drop in every second frame, it is still 2.1x to 2.5x faster. Regeneration arcs and timer pies cost 7 µs each in a one-off timing and are not worth it.
 
 - Where: [`XpGlobesOverlay`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/xpglobes/XpGlobesOverlay.java)
 - Risk: Low, output compared pixel by pixel. Uses a little more memory per frame.
-- Effort: Done, not merged
-- Status: in progress [#60](https://github.com/alessandrorodi/runelite-perf/pull/60)
+- Effort: Done
+- Status: merged [#60](https://github.com/alessandrorodi/runelite-perf/pull/60)
 
 ### 36. Draw panel backgrounds faster
 
