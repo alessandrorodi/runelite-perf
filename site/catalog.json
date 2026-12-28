@@ -279,6 +279,25 @@
           }
         }
       ]
+    },
+    {
+      "title": "Highlight shapes that change on every frame",
+      "pr": 56,
+      "against": "main",
+      "what": "The coverage of every shape was stored before it was drawn, even if the shape changed on the next frame. Such shapes are now drawn directly, and memory is reused.",
+      "per": "whole test frame or 200 tile overlays",
+      "limits": "Compared with main before the change, not with upstream. Frames in the crowd scene are left out: one run came out 1.10x faster, but the reviewer's was inconclusive. A frame with many overlays creates 235 KB of new objects instead of 1,059 KB, and one with a turning camera 94 KB instead of 374 KB, which is still more than upstream's 49 KB. Clickboxes and shapes that stay still for 5 frames gain little or nothing in time.",
+      "writeup": "docs/experiments/shape-rasterizer.md",
+      "runs": [
+        {
+          "results": "overlay-garbage.json",
+          "benchmarks": {
+            "Frame.run[allocationKb=0,scenario=camera]": "Frame, camera turning",
+            "Frame.run[allocationKb=0,scenario=overlays]": "Frame, many overlays",
+            "TileOverlay.run[tiles=200]": "200 tile overlays, camera turning"
+          }
+        }
+      ]
     }
   ],
   "rejected": [
@@ -388,10 +407,15 @@
       "title": "Default profile looked up off the client thread (PR 49)",
       "why": "In a separate test, login no longer freezes while another open client holds the settings lock: 0.2 ms at most instead of 302 ms, with the lock held for 300 ms. This needs two open clients with synced profiles. The background thread waits for the lock instead, and other background tasks wait with it. Not run in a real client.",
       "link": "blob/main/docs/experiments/login-profile-lock.md"
+    },
+    {
+      "title": "World switcher panel built when it is opened (PR 50)",
+      "why": "In a separate test with 300 synthetic worlds, the longest pause of the interface thread when the world list arrives is 2.7 ms instead of 71.9 ms, if the panel is closed. Opening the panel gets slower: 76.9 ms instead of 42 ms the first time, and 58.2 ms instead of 22.9 ms after a refresh. These pauses delay input, not frames. Not run in a real client.",
+      "link": "blob/main/docs/experiments/world-switcher.md"
     }
   ],
   "frames": {
-    "note": "These rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. The gain costs memory: new objects per frame grow from 37 to 89 KB in the crowd scene, from 50 to 383 KB with a turning camera, and from 286 to 1,081 KB with many overlays. That gives the garbage collector more work. Correction: until 27 December 2026 this page showed lower numbers for them. The lab drew these workloads without the clip that the client always sets, and without one the merged code leaves shapes to Java's own rasterizer. So the new shape drawing was not timed. The lab now sets the clip for both versions. The version is also newer than in the table above, so not all of the difference comes from the correction.",
+    "note": "These rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. In the version timed here, the gain cost memory: new objects per frame grew from 36 to 87 KB in the crowd scene, from 49 to 374 KB with a turning camera, and from 279 to 1,056 KB with many overlays. PR 56 has since brought that down to 24, 94 and 235 KB, so only the turning camera still creates more than upstream. These frames will be timed again with it. Correction: until 27 December 2026 this page showed lower numbers for them. The lab drew these workloads without the clip that the client always sets, and without one the merged code leaves shapes to Java's own rasterizer. So the new shape drawing was not timed. The lab now sets the clip for both versions. The version is also newer than in the table above, so not all of the difference comes from the correction.",
     "results": [
       "2026-12-27-frames.json",
       "2026-12-27-frames-latency.json",
