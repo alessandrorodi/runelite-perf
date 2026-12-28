@@ -1,7 +1,7 @@
 # Overlay text
 
 **Status:** accepted
-**Baseline:** `64d8bdb7`, `main` with the [shape changes](shape-rasterizer.md) of #56
+**Baseline:** `24626288`, `main` with the [shape changes](shape-rasterizer.md) of #56
 **Result file:** [overlay-text.md](../../benchmarks/results/overlay-text.md) ([JSON](../../benchmarks/results/overlay-text.json))
 
 ## Bottleneck
@@ -32,12 +32,12 @@ Java 17, 5 JVMs per version, 4 panels with 6 lines:
 
 | Panels | Text | Baseline | Candidate | Speedup | 95% interval |
 |---|---|--:|--:|--:|--:|
-| GPU plugin on | same | 200.8 µs | 151.6 µs | 1.33x | 1.22 to 1.44 |
-| GPU plugin on | 1 panel changes | 202.9 µs | 146.2 µs | 1.39x | 1.37 to 1.40 |
-| GPU plugin off | same | 208.9 µs | 167.7 µs | 1.25x | 1.21 to 1.28 |
-| GPU plugin off | 1 panel changes | 208.4 µs | 170.4 µs | 1.22x | 1.18 to 1.27 |
+| GPU plugin on | same | 190.6 µs | 141.3 µs | 1.35x | 1.30 to 1.40 |
+| GPU plugin on | 1 panel changes | 191.3 µs | 142.4 µs | 1.34x | 1.33 to 1.36 |
+| GPU plugin off | same | 199.1 µs | 164.8 µs | 1.21x | 1.16 to 1.26 |
+| GPU plugin off | 1 panel changes | 196.1 µs | 160.7 µs | 1.22x | 1.19 to 1.25 |
 
-These were measured before the loading moved to the background, which does not change the drawing. In a profile, about 70% of what is left is the background of the panels.
+In the first 4 seconds of a new JVM, all 12 windows are faster, from 1.08x in the first 0.1 seconds to 1.39x (8 JVMs per version, [result](../../benchmarks/results/overlay-text-warmup.md)). In a profile, about 70% of what is left is the background of the panels.
 
 ## Correctness
 
