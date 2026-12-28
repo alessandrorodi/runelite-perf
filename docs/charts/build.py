@@ -33,11 +33,15 @@ GROUPS = [  # label, prefixes of the benchmark names
     ("Tile markers", "TileMarkers"),
     ("Computing hulls", "ConvexHulls"),
     ("Drawing highlights", "Highlights"),
-    ("Uploading moving models*", "ModelUpload"),
+    ("Uploading moving models", "ModelUpload"),
+    ("Uploading large crowds", "ActorUpload"),
     ("Overlay renderer", "OverlayRendering"),
     ("Overlay panels", "OverlayPanels"),
-    ("Plugin loading", "Startup"),
     ("Model outlines", "ModelOutlines"),
+    ("XP globes", "XpGlobes"),
+    ("World map points", "WorldMapPoints"),
+    ("Tags in menu text", "MenuTags"),
+    ("Plugin loading", "Startup"),
     ("Tile shapes and paths", ("TilePolys", "Pathing")),
     ("Items, icons and numbers", ("ItemLookups", "IconOutline", "Quantities")),
     ("Events and callbacks", ("Event", "SchedulerTick", "ClientThreadDrain", "RenderCallbacks")),
@@ -72,10 +76,10 @@ class Chart:
         self.parts.append(f'<path d="M{x:.1f} {y:.1f}h{w - r:.1f}q{r:.1f} 0 {r:.1f} {r:.1f}v{h - 2 * r:.1f}q0 {r:.1f} {-r:.1f} {r:.1f}h{r - w:.1f}z" '
                           f'fill="{self.c[color]}"/>')
 
-    def dot(self, x, y, clear, r=5.5):
-        """Filled for a clear difference, hollow for an inconclusive one."""
-        if clear:
-            self.parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{self.c["main"]}" stroke="{self.c["surface"]}" stroke-width="1.5"/>')
+    def dot(self, x, y, verdict, r=5.5):
+        """Filled for a clear result, in grey if nothing changed, and hollow for an inconclusive one."""
+        if verdict != "inconclusive":
+            self.parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{self.c["main" if verdict == "faster" else "muted"]}" stroke="{self.c["surface"]}" stroke-width="1.5"/>')
         else:
             self.parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r - 1}" fill="{self.c["surface"]}" stroke="{self.c["muted"]}" stroke-width="2"/>')
 
@@ -85,11 +89,13 @@ class Chart:
             self.text(x + 24, y, label, fill="muted")
             x += 56 + 9.5 * len(label)
 
-    def verdicts(self, x, y):
-        self.dot(x + 6, y - 6, True)
-        self.text(x + 18, y, "Faster than upstream", fill="muted")
-        self.dot(x + 220, y - 6, False)
-        self.text(x + 232, y, "Inconclusive", fill="muted")
+    def verdicts(self, x, y, count):
+        for verdict, label in (("faster", "Faster than upstream"), ("same", "Unchanged"), ("inconclusive", "Inconclusive")):
+            if count[verdict]:
+                label = f"{label} ({count[verdict]})"
+                self.dot(x + 6, y - 6, verdict)
+                self.text(x + 18, y, label, fill="muted")
+                x += 40 + 9.2 * len(label)
 
     def speedup_axis(self, ticks, at, top, bottom):
         for t in ticks:
@@ -113,13 +119,18 @@ def records_of(name):
     return {k: r for path in entry["results"] for k, r in page.load(path)["results"].items() if not page.left_out(entry, k)}
 
 
+def tally(records):
+    count = {v: sum(r["verdict"] == v for r in records.values()) for v in ("faster", "slower", "same", "inconclusive")}
+    assert not count["slower"], "the legend has no mark for this verdict"
+    return count
+
+
 def benchmarks(theme):
     records = records_of("combined")
-    count = {v: sum(r["verdict"] == v for r in records.values()) for v in ("faster", "slower", "same", "inconclusive")}
-    assert not count["slower"] and not count["same"], "the legend has no mark for these verdicts"
-    summary = f'{len(records)} benchmarks: {count["faster"]} faster, 0 slower, {count["inconclusive"]} inconclusive'
+    count = tally(records)
+    summary = f'{count["faster"]} of {len(records)} benchmarks are faster, none is slower'
     chart = Chart(theme, summary, "Each dot is one benchmark against upstream RuneLite. Logarithmic scale.", summary)
-    chart.verdicts(0, 90)
+    chart.verdicts(0, 90, count)
     at = log_scale(0.8, 64, 245, 715)
     rows, y, seen = [], 112, 0
     for label, prefix in GROUPS:
@@ -139,11 +150,10 @@ def benchmarks(theme):
     for label, group, placed, middle in rows:
         chart.text(0, middle + 6, label)
         for r, (x, lane) in zip(group, placed):
-            chart.dot(x, middle + 9.5 * lane, r["verdict"] == "faster", 5)
+            chart.dot(x, middle + 9.5 * lane, r["verdict"], 5)
         chart.text(WIDTH, middle + 6, f'{sum(r["verdict"] == "faster" for r in group)} of {len(group)}', fill="muted", anchor="end")
     chart.text(WIDTH, 90, "Faster", fill="muted", anchor="end")
-    chart.text(0, y + 58, "* The first version of this change. A later version replaced it.", size=16, fill="muted")
-    return chart.svg(y + 68)
+    return chart.svg(y + 36)
 
 
 def frames(theme):
@@ -151,7 +161,7 @@ def frames(theme):
     chart = Chart(theme, "Whole test frames",
                   "Speedup with its 95% interval. No game logic and no GPU, so this is not FPS.",
                   "Speedup of whole synthetic frames with 95% intervals")
-    chart.verdicts(0, 90)
+    chart.verdicts(0, 90, tally({key: records[key] for _, key in FRAMES}))
     at = log_scale(0.9, 4.8, 245, 715)
     top, step = 112, 40
     chart.speedup_axis([1, 1.5, 2, 3, 4], at, top, top + step * len(FRAMES))
@@ -160,7 +170,7 @@ def frames(theme):
         clear = r["verdict"] == "faster"
         chart.text(0, y + 6, label)
         chart.line(at(r["ci95"][0]), y, at(r["ci95"][1]), y, "main" if clear else "muted", 2, ' stroke-linecap="round"')
-        chart.dot(at(r["speedup"]), y, clear)
+        chart.dot(at(r["speedup"]), y, r["verdict"])
         chart.text(WIDTH, y + 6, f'{r["speedup"]:.2f}x', anchor="end", weight=600 if clear else 400, fill="ink" if clear else "muted")
     return chart.svg(top + step * len(FRAMES) + 36)
 
@@ -210,8 +220,7 @@ def measured():
         names=pair(records["NameMatching.run[names=100,patterns=50]"]),
         tiles=pair(records["TileMarkers.run[moving=false,tiles=40]"]),
         panels=pair(records["OverlayPanels.run[changes=0,gpu=true,lines=6,panels=4]"]),
-        # The combined run holds the first version of the model upload, so this one has its own run.
-        models=pair(page.load("2026-12-27-model-uploader-java17-lab.json")["results"]["ModelUpload.run[faces=500,mode=sorted,models=200,textured=0.2]"]),
+        models=pair(records["ModelUpload.run[faces=500,mode=sorted,models=200,textured=0.2]"]),
         interface=pair(page.load("2026-12-27-interface-buffer.json")["results"]["interface-upload-3840x2160/persistent"]),
     )
 

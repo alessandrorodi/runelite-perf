@@ -45,22 +45,22 @@
 <path d="M607.5 295v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="431.0" y="344.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">Moving models are prepared</text>
 <text x="431.0" y="371.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1">200 models</text>
-<text x="784.0" y="371.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">4.35 → 3.50 ms</text>
+<text x="784.0" y="371.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">3.50 → 2.69 ms</text>
 <rect x="416" y="410" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M607.5 389v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="431.0" y="438.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">Clickboxes are drawn</text>
 <text x="431.0" y="465.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1">50, all moving</text>
-<text x="784.0" y="465.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">18.0 → 6.20 ms</text>
+<text x="784.0" y="465.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">16.6 → 5.83 ms</text>
 <rect x="416" y="504" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M607.5 483v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="431.0" y="532.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">Tile markers are drawn</text>
 <text x="431.0" y="559.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1">40, camera still</text>
-<text x="784.0" y="559.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">1.52 → 0.28 ms</text>
+<text x="784.0" y="559.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">1.47 → 0.24 ms</text>
 <rect x="416" y="598" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M607.5 577v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="431.0" y="626.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">Info panels are drawn</text>
 <text x="431.0" y="653.0" font-size="17" font-weight="400" text-anchor="start" fill="#9198a1">4 panels</text>
-<text x="784.0" y="653.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">0.34 → 0.19 ms</text>
+<text x="784.0" y="653.0" font-size="20" font-weight="600" text-anchor="end" fill="#f0f6fc">0.33 → 0.13 ms</text>
 <rect x="416" y="692" width="383" height="70" rx="10" fill="#10233d" stroke="#338ced" stroke-width="2"/>
 <path d="M607.5 671v15m-6 -6l6 6l6 -6" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="431.0" y="720.0" font-size="20" font-weight="600" text-anchor="start" fill="#f0f6fc">Interface goes to the GPU</text>
