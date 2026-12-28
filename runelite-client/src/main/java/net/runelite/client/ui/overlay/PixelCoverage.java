@@ -28,6 +28,7 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
 import java.util.Arrays;
+import javax.annotation.Nullable;
 
 /**
  * The pixels which are at least partially covered by a shape
@@ -40,7 +41,7 @@ final class PixelCoverage
 	int[] runs; // x1, x2, y, and offset in partial or SOLID
 	int runsLength;
 	byte[] partial; // coverage from 1 to 254
-	private int partialLength;
+	int partialLength;
 
 	PixelCoverage()
 	{
@@ -48,12 +49,18 @@ final class PixelCoverage
 		partial = new byte[512];
 	}
 
-	PixelCoverage(PixelCoverage other)
+	/**
+	 * @param runs used for the copy, or null to create an array of the right size
+	 * @param partial like runs
+	 */
+	PixelCoverage(PixelCoverage other, @Nullable int[] runs, @Nullable byte[] partial)
 	{
-		runs = Arrays.copyOf(other.runs, other.runsLength);
+		this.runs = runs == null ? new int[other.runsLength] : runs;
 		runsLength = other.runsLength;
-		partial = Arrays.copyOf(other.partial, other.partialLength);
+		System.arraycopy(other.runs, 0, this.runs, 0, runsLength);
+		this.partial = partial == null ? new byte[other.partialLength] : partial;
 		partialLength = other.partialLength;
+		System.arraycopy(other.partial, 0, this.partial, 0, partialLength);
 	}
 
 	/**
@@ -83,7 +90,7 @@ final class PixelCoverage
 			}
 			Arrays.fill(pixels, row + bounds.x, row + end, (byte) 0);
 		}
-		return new PixelCoverage(coverage);
+		return new PixelCoverage(coverage, null, null);
 	}
 
 	void clear()

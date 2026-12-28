@@ -78,11 +78,12 @@ public class TextComponent implements RenderableEntity
 
 		final FontMetrics fontMetrics = graphics.getFontMetrics();
 
-		Matcher matcher = COL_TAG_PATTERN.matcher(text);
+		// most text has no tags, and a matcher is slow to create
+		Matcher matcher = text.contains("<col=") ? COL_TAG_PATTERN.matcher(text) : null;
 		Color textColor = color;
 		int idx = 0;
 		int width = 0;
-		while (matcher.find())
+		while (matcher != null && matcher.find())
 		{
 			String color = matcher.group(1);
 			String s = text.substring(idx, matcher.start());

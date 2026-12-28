@@ -36,8 +36,10 @@ import java.awt.Stroke;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -47,6 +49,7 @@ import net.runelite.api.geometry.RectangleUnion;
 import net.runelite.api.model.Jarvis;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 import org.junit.Test;
@@ -76,12 +79,45 @@ public class OverlayUtilTest
 			final Stroke stroke = random.nextInt(3) == 0 ? new BasicStroke(random.nextInt(40) / 8f) : new BasicStroke(2);
 			final int tx = random.nextInt(60) - 30;
 			final int ty = random.nextInt(60) - 30;
-			final Shape clip = random.nextInt(4) == 0 ? new Ellipse2D.Float(10, 10, 170, 130) : new Rectangle(3, 5, 185, 145);
+			final Shape clip = randomClip();
 			assertSame(IMAGE_TYPES[i % IMAGE_TYPES.length], polygon, randomColor(), randomColor(), stroke, g ->
 			{
 				g.setClip(clip);
 				g.translate(tx, ty);
 			});
+		}
+	}
+
+	private Shape randomClip()
+	{
+		switch (random.nextInt(10))
+		{
+			case 0:
+				return new Ellipse2D.Float(10, 10, 170, 130);
+			case 1:
+			{
+				// shapes are drawn in several parts, next to each other
+				final Path2D.Float path = new Path2D.Float();
+				path.append(new Rectangle(3, 5, 80, 145), false);
+				path.append(new Rectangle(90, 5, 98, 145), false);
+				return path;
+			}
+			case 2:
+			{
+				// or below each other
+				final Path2D.Float path = new Path2D.Float();
+				path.append(new Rectangle(3, 5, 185, 60), false);
+				path.append(new Rectangle(3, 72, 185, 78), false);
+				return path;
+			}
+			case 3:
+				return new Rectangle2D.Double(3.4, 5.6, 170.3, 120.9);
+			case 4:
+				return new Rectangle(-10, -10, 500, 500);
+			case 5:
+				return new Rectangle(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
+			default:
+				return new Rectangle(3, 5, 185, 145);
 		}
 	}
 
@@ -97,7 +133,12 @@ public class OverlayUtilTest
 			final Stroke stroke = random.nextInt(3) == 0 ? new BasicStroke(random.nextInt(40) / 8f) : new BasicStroke(2);
 			final int tx = random.nextInt(20) - 10;
 			final int ty = random.nextInt(20) - 10;
-			assertSame(IMAGE_TYPES[i % 2], shape, randomColor(), randomColor(), stroke, g -> g.translate(tx, ty));
+			assertSame(IMAGE_TYPES[i % 2], shape, randomColor(), randomColor(), stroke, g ->
+			{
+				// without a clip everything is left to Java2D
+				g.setClip(0, 0, WIDTH, HEIGHT);
+				g.translate(tx, ty);
+			});
 		}
 	}
 
@@ -229,10 +270,13 @@ public class OverlayUtilTest
 		expectedGraphics.setStroke(originalStroke);
 
 		// The coverage of a shape is kept from the second time on, or from the fourth time if it is taken from Java2D
-		for (int i = 0; i < 5; ++i)
+		for (int i = 0; i < 6; ++i)
 		{
 			final BufferedImage actual = new BufferedImage(WIDTH, HEIGHT, type);
-			final Graphics2D actualGraphics = graphics(actual, background, setup);
+			// PixelRasterizer takes another path for a graphics which was used before
+			final Graphics2D actualGraphics = i % 2 == 0
+				? graphics(actual, background, setup)
+				: usedGraphics(actual, background, setup);
 			OverlayUtil.renderPolygon(actualGraphics, shape, color, fill, stroke);
 
 			assertArrayEquals("time " + i + " type " + type + " " + shape, colors(expected), colors(actual));
@@ -252,6 +296,94 @@ public class OverlayUtilTest
 		OverlayUtil.setGraphicProperties(graphics);
 		setup.accept(graphics);
 		return graphics;
+	}
+
+	private static Graphics2D usedGraphics(BufferedImage image, int[] background, Consumer<Graphics2D> setup)
+	{
+		final Graphics2D graphics = image.createGraphics();
+		OverlayUtil.setGraphicProperties(graphics);
+		drawTile(graphics, 30);
+		graphics.setClip(null);
+		graphics.setPaint(Color.WHITE);
+		System.arraycopy(background, 0, pixels(image), 0, background.length);
+		setup.accept(graphics);
+		return graphics;
+	}
+
+	private static void drawTile(Graphics2D graphics, int x)
+	{
+		graphics.setClip(0, 0, WIDTH, HEIGHT);
+		OverlayUtil.renderPolygon(graphics, new Polygon(new int[]{x, x + 30, x + 40, x + 10}, new int[]{20, 25, 45, 40}, 4),
+			Color.CYAN, new Color(0, 0, 0, 50), new BasicStroke(2));
+	}
+
+	@Test
+	public void testPartOfAnImage()
+	{
+		final int[][] results = new int[2][];
+		for (int i = 0; i < results.length; ++i)
+		{
+			final BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+			final BufferedImage part = image.getSubimage(17, 9, 60, 40);
+			for (int x = 0; x < 60; x += 5)
+			{
+				// each draw is the first for its graphics, or only the first one is
+				final Graphics2D graphics = part.createGraphics();
+				OverlayUtil.setGraphicProperties(graphics);
+				if (i == 0)
+				{
+					drawTile(graphics, x);
+				}
+				else
+				{
+					for (; x < 60; x += 5)
+					{
+						drawTile(graphics, x);
+					}
+				}
+				graphics.dispose();
+			}
+			results[i] = colors(image);
+		}
+		assertArrayEquals(results[0], results[1]);
+	}
+
+	@Test
+	public void testDisposedGraphics()
+	{
+		final BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+		final Graphics2D graphics = image.createGraphics();
+		OverlayUtil.setGraphicProperties(graphics);
+		drawTile(graphics, 30);
+		final int[] expected = colors(image);
+		graphics.dispose();
+		drawTile(graphics, 80);
+		assertArrayEquals(expected, colors(image));
+	}
+
+	/**
+	 * The image of the game is large, and there is a new one each time the client is resized
+	 */
+	@Test
+	public void testImageIsNotKept() throws InterruptedException
+	{
+		final WeakReference<BufferedImage> image = new WeakReference<>(drawToNewImage());
+		for (int i = 0; i < 50 && image.get() != null; ++i)
+		{
+			System.gc();
+			Thread.sleep(10);
+		}
+		assertNull(image.get());
+	}
+
+	private static BufferedImage drawToNewImage()
+	{
+		final BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+		final Graphics2D graphics = image.createGraphics();
+		OverlayUtil.setGraphicProperties(graphics);
+		drawTile(graphics, 30);
+		drawTile(graphics, 30);
+		return image;
 	}
 
 	private static int[] pixels(BufferedImage image)

@@ -55,7 +55,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 | 31 | [Upload zones on more than one thread](#31-upload-zones-on-more-than-one-thread) | Perhaps 20 to 60 ms shorter scene loads | Region loads | Guess | untested |
 | 32 | [Draw the last clickbox plugins through the shared rasterizer](#32-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | Up to about 0.3 ms per frame for 10 large clickboxes | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Guess from related measurements | untested |
 | 33 | [Skip hidden points on the world map](#33-skip-hidden-points-on-the-world-map) | 0.14 ms per frame | World map open | Measured | merged [#52](https://github.com/alessandrorodi/runelite-perf/pull/52) |
-| 34 | [Blend changing shapes without storing them first](#34-blend-changing-shapes-without-storing-them-first) | 0.2 ms per frame for 50 moving tiles or hulls | Tile markers and NPC highlights while moving | Measured | in progress [#56](https://github.com/alessandrorodi/runelite-perf/pull/56) |
+| 34 | [Blend changing shapes without storing them first](#34-blend-changing-shapes-without-storing-them-first) | 0.2 ms per frame for 50 moving tiles or hulls | Tile markers and NPC highlights while moving | Measured | merged [#56](https://github.com/alessandrorodi/runelite-perf/pull/56) |
 | 35 | [Cache the drawing of XP globes](#35-cache-the-drawing-of-xp-globes) | 0.14 ms per frame for 4 globes | XP globes shown while training | Measured | in progress [#60](https://github.com/alessandrorodi/runelite-perf/pull/60) |
 | 36 | [Draw panel backgrounds faster](#36-draw-panel-backgrounds-faster) | 0.16 ms per frame for 4 panels with the GPU plugin | Info panels, tooltips, infoboxes | Measured | merged [#7](https://github.com/alessandrorodi/runelite-perf/pull/7) |
 | 37 | [Match bank tags without parsing them again](#37-match-bank-tags-without-parsing-them-again) | Unknown, on each key press | Searching a large bank with bank tags | Estimate from code | untested |
@@ -378,8 +378,8 @@ These call `draw` and `fill` themselves, so they miss [#11](https://github.com/a
 
 - Where: [`ShapeRasterizer`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/ui/overlay/ShapeRasterizer.java)
 - Risk: Low. Also fixes a case on Java 21.
-- Effort: Done, not merged
-- Status: in progress [#56](https://github.com/alessandrorodi/runelite-perf/pull/56)
+- Effort: Done
+- Status: merged [#56](https://github.com/alessandrorodi/runelite-perf/pull/56)
 
 ### 35. Cache the drawing of XP globes
 

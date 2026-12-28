@@ -35,9 +35,11 @@ import java.awt.Paint;
 import java.awt.PaintContext;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.Transparency;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
+import java.awt.image.BufferedImage;
 import java.awt.image.ColorModel;
 import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferInt;
@@ -45,6 +47,7 @@ import java.awt.image.DirectColorModel;
 import java.awt.image.Raster;
 import java.awt.image.SinglePixelPackedSampleModel;
 import java.awt.image.WritableRaster;
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 
 /**
@@ -53,10 +56,18 @@ import java.util.Arrays;
  * <p>Java2D hands a custom {@link Composite} a view of the destination pixels which is already clipped, so no
  * access to the image itself is needed. The blending rounds the same way as the Java2D loops do, and gives the
  * same pixels.
+ *
+ * <p>Setting that up takes Java2D longer than blending a small shape, and creates garbage. A graphics always draws to
+ * the same image, so the pixels are remembered for the graphics which was used last. As long as its clip is a
+ * rectangle, the next shapes are blended without Java2D.
  */
 public abstract class PixelRasterizer implements Paint, PaintContext, Composite, CompositeContext
 {
 	private static final int MIN_SOLID_LENGTH = 8;
+	private static final Class<?> GRAPHICS_CLASS =
+		new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics().getClass();
+
+	private static volatile Target lastTarget;
 
 	private ColorModel colorModel;
 	private int tileX, tileY;
@@ -66,6 +77,7 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 	private int stride;
 	private int mask;
 	private int clipX1, clipY1, clipX2, clipY2;
+	private Graphics2D drawingTo; // while its pixels are not known yet
 
 	/**
 	 * Check whether drawing to the graphics is plain blending of colors into pixels, on whole pixel coordinates
@@ -117,6 +129,13 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 	 */
 	protected final void draw(Graphics2D graphics, int x, int y, int width, int height)
 	{
+		final Target target = lastTarget;
+		if (target != null && target.graphics.get() == graphics && drawTo(target, graphics, x, y, width, height))
+		{
+			return;
+		}
+
+		drawingTo = graphics.getClass() == GRAPHICS_CLASS ? graphics : null;
 		final Object antialiasing = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
 		final Composite composite = graphics.getComposite();
 		final Paint paint = graphics.getPaint();
@@ -135,7 +154,60 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 			graphics.setComposite(composite);
 			graphics.setPaint(paint);
 			pixels = null;
+			drawingTo = null;
 		}
+	}
+
+	/**
+	 * @return false if nothing was drawn, because this can't tell which pixels are clipped
+	 */
+	private boolean drawTo(Target target, Graphics2D graphics, int x, int y, int width, int height)
+	{
+		final int[] pixels = target.pixels.get();
+		final Shape clip = graphics.getClip();
+		if (pixels == null || clip != null && clip.getClass() != Rectangle.class)
+		{
+			return false;
+		}
+
+		final AffineTransform transform = graphics.getTransform();
+		final int tx = (int) transform.getTranslateX();
+		final int ty = (int) transform.getTranslateY();
+		int x1 = Math.max(x + tx, 0);
+		int y1 = Math.max(y + ty, 0);
+		int x2 = Math.min(x + tx + width, target.width);
+		int y2 = Math.min(y + ty + height, target.height);
+		if (clip != null)
+		{
+			final Rectangle rectangle = (Rectangle) clip;
+			x1 = (int) Math.max(x1, Math.min(x2, (long) rectangle.x + tx));
+			y1 = (int) Math.max(y1, Math.min(y2, (long) rectangle.y + ty));
+			// a clip can be as large as an int, so its other end may not fit in one
+			x2 = (int) Math.max(0, Math.min(x2, (long) rectangle.x + tx + rectangle.width));
+			y2 = (int) Math.max(0, Math.min(y2, (long) rectangle.y + ty + rectangle.height));
+		}
+		if (x1 >= x2 || y1 >= y2)
+		{
+			return true;
+		}
+
+		this.pixels = pixels;
+		origin = target.origin;
+		stride = target.stride;
+		mask = target.mask;
+		clipX1 = x1;
+		clipY1 = y1;
+		clipX2 = x2;
+		clipY2 = y2;
+		try
+		{
+			rasterize();
+		}
+		finally
+		{
+			this.pixels = null;
+		}
+		return true;
 	}
 
 	/**
@@ -194,6 +266,13 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		clipY1 = tileY;
 		clipX2 = tileX + dstOut.getWidth();
 		clipY2 = tileY + dstOut.getHeight();
+
+		final Raster image = dstOut.getParent();
+		if (drawingTo != null && image != null)
+		{
+			lastTarget = new Target(drawingTo, pixels, origin, stride, mask, image.getWidth(), image.getHeight());
+			drawingTo = null;
+		}
 		rasterize();
 	}
 
@@ -224,12 +303,25 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		}
 
 		final int from = origin + y * stride + x1;
-		final int to = from + x2 - x1;
+		blendRun(pixels, from, from + x2 - x1, src, mask);
+	}
+
+	static void blendPixel(int[] pixels, int i, int src, int mask)
+	{
+		final int pixel = pixels[i];
+		pixels[i] = src + scale(pixel, 255 - (src >>> 24)) & mask;
+	}
+
+	/**
+	 * Blend a premultiplied color into consecutive pixels
+	 */
+	static void blendRun(int[] pixels, int from, int to, int src, int mask)
+	{
 		final int dstAlpha = 255 - (src >>> 24);
 		if (from + 1 == to)
 		{
 			// most runs at the edges of a shape are a single pixel, which isn't worth a vectorized loop
-			pixels[from] = src + scale(pixels[from], dstAlpha) & mask;
+			blendPixel(pixels, from, src, mask);
 			return;
 		}
 		if (dstAlpha == 0)
@@ -240,7 +332,7 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 
 		// Overlays are mostly drawn on parts of the interface which are still empty, so look for rows
 		// which are a single color. Rows which aren't usually differ within the first few pixels.
-		if (x2 - x1 >= MIN_SOLID_LENGTH && Arrays.equals(pixels, from, to - 1, pixels, from + 1, to))
+		if (to - from >= MIN_SOLID_LENGTH && Arrays.equals(pixels, from, to - 1, pixels, from + 1, to))
 		{
 			blendRow(pixels, from, from + 1, src & mask, dstAlpha, mask);
 			Arrays.fill(pixels, from + 1, to, pixels[from]);
@@ -249,6 +341,21 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		{
 			blendRow(pixels, from, to, src & mask, dstAlpha, mask);
 		}
+	}
+
+	/**
+	 * Blend shapes without storing their coverage first
+	 *
+	 * @return false if nothing was drawn, because the shape is partially clipped
+	 */
+	protected final boolean blend(ShapeCoverage shape, int[] colors)
+	{
+		if (!shape.isInside(clipX1, clipY1, clipX2, clipY2))
+		{
+			return false;
+		}
+		shape.blend(pixels, origin, stride, mask, colors);
+		return true;
 	}
 
 	/**
@@ -302,5 +409,27 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 	@Override
 	public void dispose()
 	{
+	}
+
+	/**
+	 * The pixels a graphics draws to. This doesn't keep the image or the graphics in memory.
+	 */
+	private static final class Target
+	{
+		private final WeakReference<Graphics2D> graphics;
+		private final WeakReference<int[]> pixels;
+		private final int origin, stride, mask;
+		private final int width, height;
+
+		private Target(Graphics2D graphics, int[] pixels, int origin, int stride, int mask, int width, int height)
+		{
+			this.graphics = new WeakReference<>(graphics);
+			this.pixels = new WeakReference<>(pixels);
+			this.origin = origin;
+			this.stride = stride;
+			this.mask = mask;
+			this.width = width;
+			this.height = height;
+		}
 	}
 }

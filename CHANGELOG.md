@@ -18,7 +18,6 @@ Changes relative to upstream RuneLite.
 - The splash screen opens before the HTTPS setup finishes.
 - In very crowded scenes, the GPU plugin prepares players and NPCs on spare CPU cores.
 - The loot tracker panel is built when it is opened and in short steps, instead of blocking input after login.
-- The loot tracker panel is built when it is opened, instead of blocking input after login.
 - The plugin list in the configuration panel only updates its switches when a plugin starts or stops.
 - Saving a screenshot no longer delays other background work.
 - Login no longer waits while another client saves its settings, and an account's default profile is no longer skipped when settings are being saved.
@@ -29,6 +28,7 @@ Changes relative to upstream RuneLite.
 - Updates of plugin hub plugins download a few at a time, while core plugins load.
 - Item icons for side panels are drawn over several client ticks, instead of freezing the game when a panel asks for many.
 - The chatbox item search reads each item once and spreads the work out, instead of freezing the game on key presses.
+- Highlights which move draw faster, and drawing overlays creates less garbage. Fixed cut off corners of some shapes on Java 21.
 - Inventory tags with fill turned on no longer create the same images again in every frame when more than 32 tagged items are visible.
 - The plugin list, skill calculator and time tracking panels are built when they are first opened.
 - The world map overlay skips icons which are off screen or empty.
