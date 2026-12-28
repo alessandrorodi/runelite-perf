@@ -1,6 +1,6 @@
 {
   "combined": {
-    "note": "Whole frames and tile overlays have their own table below. The earlier table of this page compared version a58514c7a, before most of these changes. Workloads were added since then for some of the newer changes, so the share of faster rows cannot be compared with it. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. The startup rows leave out the network and the plugin hub, so they miss the startup changes listed under the merged changes without a lab result. The first seconds after launch are being timed again.",
+    "note": "Whole frames and tile overlays have their own table below. The earlier table of this page compared version a58514c7a, before most of these changes. Workloads were added since then for some of the newer changes, so the share of faster rows cannot be compared with it. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. The ActorUpload rows use three worker threads set by hand, so the 4 gains with 150 and 450 actors do not happen by default on a machine with 4 logical processors. The startup rows leave out the network and the plugin hub, so they miss the startup changes listed under the merged changes without a lab result.",
     "results": [
       "2026-12-28-combined-shapes.json",
       "2026-12-28-combined-overlays.json",
@@ -16,7 +16,15 @@
       "2026-12-27-noise-shapes.json",
       "2026-12-27-noise-settings.json",
       "2026-12-27-noise-renderer.json",
-      "2026-12-27-noise-upload.json"
+      "2026-12-27-noise-upload.json",
+      "2026-12-28-noise-core.json",
+      "2026-12-28-noise-client.json"
+    ],
+    "warmup": [
+      "2026-12-28-combined-shapes-warmup.json",
+      "2026-12-28-combined-overlays-warmup.json",
+      "2026-12-28-combined-renderer-warmup.json",
+      "2026-12-28-combined-upload-warmup.json"
     ]
   },
   "merged": [
