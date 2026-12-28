@@ -37,6 +37,7 @@ import net.runelite.api.Point;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.OverlayUtil;
 
 class AbyssOverlay extends Overlay
 {
@@ -88,19 +89,7 @@ class AbyssOverlay extends Overlay
 
 		Point mousePosition = client.getMouseCanvasPosition();
 		Shape objectClickbox = object.getClickbox();
-		if (objectClickbox != null)
-		{
-			if (objectClickbox.contains(mousePosition.getX(), mousePosition.getY()))
-			{
-				graphics.setColor(Color.MAGENTA.darker());
-			}
-			else
-			{
-				graphics.setColor(Color.MAGENTA);
-			}
-			graphics.draw(objectClickbox);
-			graphics.setColor(new Color(255, 0, 255, 20));
-			graphics.fill(objectClickbox);
-		}
+		OverlayUtil.renderHoverableArea(graphics, objectClickbox, mousePosition,
+			new Color(255, 0, 255, 20), Color.MAGENTA, Color.MAGENTA.darker());
 	}
 }

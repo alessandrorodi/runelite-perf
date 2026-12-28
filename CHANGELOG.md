@@ -30,6 +30,7 @@ Changes relative to upstream RuneLite.
 - The chatbox item search reads each item once and spreads the work out, instead of freezing the game on key presses.
 - Highlights which move draw faster, and drawing overlays creates less garbage. Fixed cut off corners of some shapes on Java 21.
 - Inventory tags with fill turned on no longer create the same images again in every frame when more than 32 tagged items are visible.
+- Clickboxes of the agility, Pyramid Plunder, Blast Furnace, Abyss, herbiboar and woodcutting plugins draw faster.
 - The plugin list, skill calculator and time tracking panels are built when they are first opened.
 - The world map overlay skips icons which are off screen or empty.
 - Removing tags from text is faster, which mostly helps large menus with the menu entry swapper.

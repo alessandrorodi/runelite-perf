@@ -39,6 +39,7 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.OverlayUtil;
 
 class BlastFurnaceClickBoxOverlay extends Overlay
 {
@@ -100,20 +101,8 @@ class BlastFurnaceClickBoxOverlay extends Overlay
 		if (localLocation.distanceTo(location) <= MAX_DISTANCE)
 		{
 			Shape objectClickbox = object.getClickbox();
-			if (objectClickbox != null)
-			{
-				if (objectClickbox.contains(mousePosition.getX(), mousePosition.getY()))
-				{
-					graphics.setColor(color.darker());
-				}
-				else
-				{
-					graphics.setColor(color);
-				}
-				graphics.draw(objectClickbox);
-				graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 20));
-				graphics.fill(objectClickbox);
-			}
+			OverlayUtil.renderHoverableArea(graphics, objectClickbox, mousePosition,
+				new Color(color.getRed(), color.getGreen(), color.getBlue(), 20), color, color.darker());
 		}
 	}
 }

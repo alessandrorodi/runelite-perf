@@ -14,9 +14,9 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 
 1. [Time each plugin's start, then fix what it shows](#2-time-each-plugins-start-then-fix-what-it-shows): unknown, at most 3.9 s. Ceiling measured, gain unknown.
 2. [Upload zones on more than one thread](#31-upload-zones-on-more-than-one-thread): perhaps 20 to 60 ms shorter scene loads. Guess.
-3. [Draw the last clickbox plugins through the shared rasterizer](#32-draw-the-last-clickbox-plugins-through-the-shared-rasterizer): up to about 0.3 ms per frame for 10 large clickboxes. Guess from related measurements.
-4. [Match bank tags without parsing them again](#37-match-bank-tags-without-parsing-them-again): unknown, on each key press. Estimate from code.
-5. [Resolve roof overrides by chunk](#38-resolve-roof-overrides-by-chunk): unknown, part of the scene load. Estimate from code.
+3. [Match bank tags without parsing them again](#37-match-bank-tags-without-parsing-them-again): unknown, on each key press. Estimate from code.
+4. [Resolve roof overrides by chunk](#38-resolve-roof-overrides-by-chunk): unknown, part of the scene load. Estimate from code.
+5. [Reuse item bounds and overlay text between frames](#39-reuse-item-bounds-and-overlay-text-between-frames): unknown, probably under 0.2 ms per frame. Estimate from code.
 
 ## Ranking
 
@@ -53,7 +53,7 @@ A frame lasts 6.9 ms at 144 Hz. No entry is a claim about frames per second in t
 | 29 | [Update only the switches of the plugin list](#29-update-only-the-switches-of-the-plugin-list) | 0.08 s at launch with 250 plugins, 5 ms for each toggle | Every launch with many plugins, and each toggle while the list is open | Measured | merged [#38](https://github.com/alessandrorodi/runelite-perf/pull/38) |
 | 30 | [Remove double work from inventory tag fills](#30-remove-double-work-from-inventory-tag-fills) | Up to 0.5 ms per frame | Over 32 differently tagged item stacks visible, with fill turned on | Cost measured, case constructed | merged [#51](https://github.com/alessandrorodi/runelite-perf/pull/51) |
 | 31 | [Upload zones on more than one thread](#31-upload-zones-on-more-than-one-thread) | Perhaps 20 to 60 ms shorter scene loads | Region loads | Guess | untested |
-| 32 | [Draw the last clickbox plugins through the shared rasterizer](#32-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | Up to about 0.3 ms per frame for 10 large clickboxes | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Guess from related measurements | untested |
+| 32 | [Draw the last clickbox plugins through the shared rasterizer](#32-draw-the-last-clickbox-plugins-through-the-shared-rasterizer) | 0.34 ms per frame for 10 large clickboxes with a still camera, 0.05 ms with a moving one | Agility courses, Pyramid Plunder, Blast Furnace, the Abyss | Measured | in progress [#63](https://github.com/alessandrorodi/runelite-perf/pull/63) |
 | 33 | [Skip hidden points on the world map](#33-skip-hidden-points-on-the-world-map) | 0.14 ms per frame | World map open | Measured | merged [#52](https://github.com/alessandrorodi/runelite-perf/pull/52) |
 | 34 | [Blend changing shapes without storing them first](#34-blend-changing-shapes-without-storing-them-first) | 0.2 ms per frame for 50 moving tiles or hulls | Tile markers and NPC highlights while moving | Measured | merged [#56](https://github.com/alessandrorodi/runelite-perf/pull/56) |
 | 35 | [Cache the drawing of XP globes](#35-cache-the-drawing-of-xp-globes) | 0.14 ms per frame for 4 globes | XP globes shown while training | Measured | in progress [#60](https://github.com/alessandrorodi/runelite-perf/pull/60) |
@@ -356,12 +356,19 @@ Uploading costs about 41 ns per face on Java 11, so 1 to 2 million new faces wou
 
 ### 32. Draw the last clickbox plugins through the shared rasterizer
 
-These call `draw` and `fill` themselves, so they miss [#11](https://github.com/alessandrorodi/runelite-perf/pull/11) and [#28](https://github.com/alessandrorodi/runelite-perf/pull/28). An NPC hull that held its pose got 27 µs cheaper through the rasterizer. A clickbox that changes every frame would gain nothing clear, so this helps mostly while the camera is still.
+These called `draw` and `fill` themselves, so they missed [#11](https://github.com/alessandrorodi/runelite-perf/pull/11), [#28](https://github.com/alessandrorodi/runelite-perf/pull/28) and [#56](https://github.com/alessandrorodi/runelite-perf/pull/56). They now call `OverlayUtil`.
+
+10 clickboxes of models with 1,000 faces, median of 8 rounds in each of 3 JVMs, Java 17. The pixels were the same.
+
+| Clickboxes | Java2D | Shared rasterizer | Speedup |
+|---|--:|--:|--:|
+| Change every frame | 596 to 607 µs | 549 to 561 µs | 1.08x to 1.10x |
+| Hold for 5 frames | 595 to 603 µs | 261 to 264 µs | 2.26x to 2.30x |
 
 - Where: [`AgilityOverlay:153`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/agility/AgilityOverlay.java#L153), [`PyramidPlunderOverlay:160`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/pyramidplunder/PyramidPlunderOverlay.java#L160), [`BlastFurnaceClickBoxOverlay:113`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/blastfurnace/BlastFurnaceClickBoxOverlay.java#L113), [`HerbiboarOverlay:122`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/herbiboars/HerbiboarOverlay.java#L122), [`WoodcuttingSceneOverlay:113`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/woodcutting/WoodcuttingSceneOverlay.java#L113), [`AbyssOverlay:101`](https://github.com/alessandrorodi/runelite-perf/blob/967c11bf002788d2c307d4f640b2225449e2f8e3/runelite-client/src/main/java/net/runelite/client/plugins/runecraft/AbyssOverlay.java#L101)
 - Risk: Low
 - Effort: Small
-- Status: untested
+- Status: in progress
 
 ### 33. Skip hidden points on the world map
 

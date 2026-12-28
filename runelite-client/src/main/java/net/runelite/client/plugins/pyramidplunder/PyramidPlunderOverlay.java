@@ -146,21 +146,8 @@ class PyramidPlunderOverlay extends Overlay
 			}
 
 			Shape objectClickbox = object.getClickbox();
-			if (objectClickbox != null)
-			{
-				if (objectClickbox.contains(mousePosition.getX(), mousePosition.getY()))
-				{
-					graphics.setColor(highlightColor.darker());
-				}
-				else
-				{
-					graphics.setColor(highlightColor);
-				}
-
-				graphics.draw(objectClickbox);
-				graphics.setColor(ColorUtil.colorWithAlpha(highlightColor, highlightColor.getAlpha() / 5));
-				graphics.fill(objectClickbox);
-			}
+			OverlayUtil.renderHoverableArea(graphics, objectClickbox, mousePosition,
+				ColorUtil.colorWithAlpha(highlightColor, highlightColor.getAlpha() / 5), highlightColor, highlightColor.darker());
 		});
 
 		return null;
