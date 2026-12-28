@@ -35,6 +35,7 @@ import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import lombok.Setter;
 import net.runelite.client.ui.overlay.RenderableEntity;
+import net.runelite.client.ui.overlay.TextRasterizer;
 
 public class TextComponent implements RenderableEntity
 {
@@ -118,23 +119,6 @@ public class TextComponent implements RenderableEntity
 			return;
 		}
 
-		graphics.setColor(Color.BLACK);
-
-		if (outline)
-		{
-			graphics.drawString(text, x, y + 1);
-			graphics.drawString(text, x, y - 1);
-			graphics.drawString(text, x + 1, y);
-			graphics.drawString(text, x - 1, y);
-		}
-		else
-		{
-			// shadow
-			graphics.drawString(text, x + 1, y + 1);
-		}
-
-		// actual text
-		graphics.setColor(color);
-		graphics.drawString(text, x, y);
+		TextRasterizer.render(graphics, text, x, y, color, outline);
 	}
 }
