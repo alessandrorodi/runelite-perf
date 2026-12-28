@@ -28,7 +28,7 @@ These are expectations from the tests above. Nobody has measured them in a runni
 
 - **Logging in:** the loot tracker no longer blocks input while it loads a long history. The work moves to the first time you open its panel, and is done there in short steps of about 30 ms at most.
 - **Starting up:** the splash screen appears sooner, and plugins load a little faster.
-- **Busy screens:** less work per frame with many highlights, clickboxes or info panels. Synthetic test frames with a crowd, many overlays or a turning camera are about 1.75x faster, without game logic or the GPU. Marked tiles gain most while the camera is still.
+- **Busy screens:** less work per frame with many highlights, clickboxes or info panels. Synthetic test frames with a crowd, many overlays or a turning camera are about 1.7x faster, without game logic or the GPU. Marked tiles gain most while the camera is still.
 - **Fewer hitches:** shorter pauses when you search for an item, or open a panel tab with many item icons. The results can appear a little later.
 - **High resolutions:** less work per frame with the GPU plugin on, most of all at 4K. Not on macOS, and this code has not run in a real client yet.
 
@@ -48,9 +48,9 @@ With few overlays on screen, expect little difference.
 | Highlight shapes ([#28](https://github.com/alessandrorodi/runelite-perf/pull/28)) | 1.4x to 2.4x | Computes pixel coverage without Java2D and keeps it for shapes that repeat | Moving tiles gain 1.4x to 1.5x. Shapes that hold for 5 frames gain more: 2.4x for tiles, 1.75x for hulls. Hulls that change on every frame show no clear gain. Measured against `main` with #11, not upstream |
 | Clickbox outlines ([#10](https://github.com/alessandrorodi/runelite-perf/pull/10)) | 3.1x to 5.6x | Each edge visits only the rows it covers | Computing only, while an overlay draws clickboxes. With drawing included it is 2.9x |
 | Model outlines ([#26](https://github.com/alessandrorodi/runelite-perf/pull/26)) | 1.3x to 1.9x | [Finds outline pixels 32 at a time](docs/experiments/model-outlines.md) | With many outlined NPCs or objects, here 50 of 600 faces. Hovering outlines only one at a time |
-| Highlight shapes that change on every frame ([#56](https://github.com/alessandrorodi/runelite-perf/pull/56)) | 1.2x to 1.25x | Draws them directly instead of storing their coverage first | Whole test frames with many overlays or a turning camera, and 200 tile overlays. Measured against `main` before the change |
-| XP globes ([#60](https://github.com/alessandrorodi/runelite-perf/pull/60)) | 2.1x to 4.9x | Keeps the pixel coverage of circles and arcs between frames | While globes are shown, most between XP drops. The second frame with globes in a session takes 9 to 14 ms once, instead of 3 to 4 ms. Measured against `main` before the change |
-| Overlay text ([#64](https://github.com/alessandrorodi/runelite-perf/pull/64)) | 1.2x to 1.35x | Draws text into the image without Java2D | Four whole panels, only with the RuneScape fonts. Measured against `main` with #56 |
+| Highlight shapes that change on every frame ([#56](https://github.com/alessandrorodi/runelite-perf/pull/56)) | about 1.2x | Draws them directly instead of storing their coverage first | Whole test frames with many overlays or a turning camera, and 200 tile overlays. Measured against `main` before the change |
+| XP globes ([#60](https://github.com/alessandrorodi/runelite-perf/pull/60)) | 2.1x to 4.9x | Keeps the pixel coverage of circles and arcs between frames | While globes are shown, most between XP drops. The second frame with globes in a session takes 9 to 14 ms once, instead of 3 to 4 ms. Keeps up to 9 MB in memory in the corner of a 4K screen. Measured against `main` before the change |
+| Overlay text ([#64](https://github.com/alessandrorodi/runelite-perf/pull/64)) | 1.2x to 1.35x | Draws text into the image without Java2D | Four whole panels, only with the RuneScape fonts. A plugin that derives a new font for every text can make a frame 13 to 28 µs slower. Measured against `main` with #56 |
 | World map points ([#52](https://github.com/alessandrorodi/runelite-perf/pull/52)) | 1.8x to 1.9x | Skips points that are off screen or have no icon | Only while the world map is open. Measured against `main` before the change |
 | Tags in menu text ([#55](https://github.com/alessandrorodi/runelite-perf/pull/55)) | 4.5x to 5.1x | Looks for the brackets directly instead of using a regex | Small: about 2 µs per client tick with an ordinary menu. Measured against `main` before the change |
 | Reading settings ([#4](https://github.com/alessandrorodi/runelite-perf/pull/4)) | 3.2x to 4.3x | One cache slot per setting instead of a shared cache of 256 | About 13 µs per pass over 165 settings, measured on Java 11 |
@@ -72,7 +72,7 @@ All numbers are against upstream RuneLite unless noted.
 | Hub plugins are checked in the background ([#29](https://github.com/alessandrorodi/runelite-perf/pull/29)) | 5210 to 3956 ms | Only when opening files is slow, here 10 ms extra per file. No measurable gain on a normal disk |
 | Hub plugin classes load in the background ([#31](https://github.com/alessandrorodi/runelite-perf/pull/31)) | about 480 ms less | 120 hub plugins on 4 cores. 180 to 250 ms less on 2 |
 | Hub plugins load from the bytes that were verified ([#33](https://github.com/alessandrorodi/runelite-perf/pull/33)) | 80 to 200 ms less | 120 hub plugins on 4 cores. Inconclusive on 2. Keeps about 32 MB in memory |
-| Hub plugin updates download four at a time ([#58](https://github.com/alessandrorodi/runelite-perf/pull/58)) | 3.84 to 2.80 s | 20 updates among 120 hub plugins, and a server that answers in 50 ms. No measurable change without updates |
+| Hub plugin updates download four at a time ([#58](https://github.com/alessandrorodi/runelite-perf/pull/58)) | 3.84 to 2.80 s | 20 updates among 120 hub plugins, and a server that answers in 50 ms. Bandwidth was not limited, so large updates on a slow connection gain less. No measurable change without updates |
 | Largest side panels are built when opened ([#54](https://github.com/alessandrorodi/runelite-perf/pull/54)) | 848 to 590 ms | Starting 250 plugins. The first opening is slower once per launch: by 90 to 100 ms for the plugin list, and about 35 ms each for the skill calculator and time tracking |
 | Plugin list is no longer rebuilt for every plugin ([#38](https://github.com/alessandrorodi/runelite-perf/pull/38)) | 1025 to 934 ms | 250 plugins. Inconclusive with 130 |
 | Overlay layers are sorted once ([#32](https://github.com/alessandrorodi/runelite-perf/pull/32)) | 148 to 29 ms | Adding 300 overlays. Too small to measure with only the core plugins |
@@ -84,7 +84,7 @@ All numbers are against upstream RuneLite unless noted.
 |---|--:|---|
 | First item search, for a key press ([#47](https://github.com/alessandrorodi/runelite-perf/pull/47)) | 46 to 4.4 ms | 30,000 items. Opening the search takes 20.7 ms the first time instead of 10.8 ms, and some results appear a tick or more later |
 | Panel tab with 194 new item icons ([#48](https://github.com/alessandrorodi/runelite-perf/pull/48)) | 78.5 to 7 ms | The last icon appears after 256 ms instead of 95 ms |
-| World list arrives while its panel is closed ([#50](https://github.com/alessandrorodi/runelite-perf/pull/50)) | 71.9 to 2.7 ms | 300 worlds. Opening the panel gets slower: 76.9 ms instead of 42 ms the first time |
+| World list arrives while its panel is closed ([#50](https://github.com/alessandrorodi/runelite-perf/pull/50)) | 71.9 to 2.7 ms | 300 worlds. Opening the panel gets slower: 76.9 ms instead of 42 ms the first time, and 58.2 ms instead of 22.9 ms after a refresh |
 | Login while another client holds the settings lock ([#49](https://github.com/alessandrorodi/runelite-perf/pull/49)) | 302 to 0.2 ms | Needs two open clients with synced profiles. Other background tasks wait instead |
 | Background tasks behind a 4K screenshot ([#39](https://github.com/alessandrorodi/runelite-perf/pull/39)) | 761 to 0.2 ms | Saving a screenshot takes as long as before |
 
@@ -120,6 +120,8 @@ These frames are synthetic. They leave out game logic and the GPU, so they say n
 | Turning camera | 4.25 to 2.41 ms | 49 to 95 KB |
 | Many overlays | 8.23 to 4.74 ms | 279 to 257 KB |
 | Idle | 0.07 to 0.02 ms | 9 to 4 KB |
+
+The idle frame has the largest ratio, but that is only about 0.05 ms per frame.
 
 A turning camera still creates more short-lived objects than upstream, which gives the garbage collector more work. The same goes for a separate test with 200 tile overlays: it is 1.76x faster, but creates 198 KB per frame instead of 32 KB.
 
