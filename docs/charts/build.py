@@ -43,13 +43,13 @@ GROUPS = [  # label, prefixes of the benchmark names
     ("Events and callbacks", ("Event", "SchedulerTick", "ClientThreadDrain", "RenderCallbacks")),
 ]
 FRAMES = [
-    ("Idle", "Frame.run[allocationKb=0,scenario=idle]"),
     ("Crowd", "Frame.run[allocationKb=0,scenario=crowd]"),
     ("Many overlays", "Frame.run[allocationKb=0,scenario=overlays]"),
     ("Turning camera", "Frame.run[allocationKb=0,scenario=camera]"),
     ("Crowd + 0.5 MB garbage", "FrameLatency.run[allocationKb=512,scenario=crowd]"),
     ("Crowd + 1.3 MB garbage", "FrameLatency.run[allocationKb=1331,scenario=crowd]"),
     ("Crowd + 4 MB garbage", "FrameLatency.run[allocationKb=4096,scenario=crowd]"),
+    ("Idle", "Frame.run[allocationKb=0,scenario=idle]"),
 ]
 
 
@@ -152,9 +152,9 @@ def frames(theme):
                   "Speedup with its 95% interval. No game logic and no GPU, so this is not FPS.",
                   "Speedup of whole synthetic frames with 95% intervals")
     chart.verdicts(0, 90)
-    at = log_scale(0.9, 2.9, 245, 715)
+    at = log_scale(0.9, 4.8, 245, 715)
     top, step = 112, 40
-    chart.speedup_axis([1, 1.25, 1.5, 2, 2.5], at, top, top + step * len(FRAMES))
+    chart.speedup_axis([1, 1.5, 2, 3, 4], at, top, top + step * len(FRAMES))
     for i, (label, key) in enumerate(FRAMES):
         r, y = records[key], top + step * (i + 0.5)
         clear = r["verdict"] == "faster"
