@@ -25,7 +25,8 @@
       "2026-12-28-combined-overlays-warmup.json",
       "2026-12-28-combined-renderer-warmup.json",
       "2026-12-28-combined-upload-warmup.json"
-    ]
+    ],
+    "warmup_rerun": "There is one small cost that these windows cannot show, because the first 0.1 seconds of OverlayRendering hold a single frame. Timed on their own in 25 fresh JVMs per version, the first 10 frames with overlays take 5.1 to 9.6 ms longer in total than upstream, once per launch. With 100 overlays, that is made up within 50 frames. ModelOutlines and ActorUpload were not timed right after launch in this run."
   },
   "merged": [
     {
