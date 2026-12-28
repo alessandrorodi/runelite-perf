@@ -1,22 +1,15 @@
 {
   "combined": {
-    "note": "Whole frames and tile overlays have their own table below. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. Model upload is the first version, before PR 25. That version was slower right after launch, so its warmup is left out below; the entry of PR 25 has the current one. TilePolys with 100 tiles was run again with twice as many JVMs on a newer version, and came out unchanged (1.01x).",
+    "note": "Whole frames and tile overlays have their own table below. The earlier table of this page compared version a58514c7a, before most of these changes. Workloads were added since then for some of the newer changes, so the share of faster rows cannot be compared with it. Reading 256 or more settings, or reading them from several threads, are stress cases with large ratios that a real session may never reach. The startup rows leave out the network and the plugin hub, so they miss the startup changes listed under the merged changes without a lab result. The first seconds after launch are being timed again.",
     "results": [
-      "2026-12-27-combined-frame.json",
-      "2026-12-27-combined-shapes.json",
-      "2026-12-27-combined-overlays.json",
-      "2026-12-27-combined-upload.json",
-      "2026-12-27-combined-renderer.json",
-      "2026-12-27-combined-startup.json",
-      "2026-12-27-combined-scene.json",
-      "2026-12-27-combined-text.json",
-      "2026-12-27-combined-events.json"
-    ],
-    "warmup": [
-      "2026-12-27-combined-shapes-warmup.json",
-      "2026-12-27-combined-overlays-warmup.json",
-      "2026-12-27-combined-renderer-warmup.json",
-      "2026-12-27-combined-frame-warmup.json"
+      "2026-12-28-combined-shapes.json",
+      "2026-12-28-combined-overlays.json",
+      "2026-12-28-combined-upload.json",
+      "2026-12-28-combined-renderer.json",
+      "2026-12-28-combined-scene.json",
+      "2026-12-28-combined-startup.json",
+      "2026-12-28-combined-text.json",
+      "2026-12-28-combined-events.json"
     ],
     "noise": [
       "2026-12-27-noise-overlays.json",
@@ -24,9 +17,7 @@
       "2026-12-27-noise-settings.json",
       "2026-12-27-noise-renderer.json",
       "2026-12-27-noise-upload.json"
-    ],
-    "left_out": "Frame|TileOverlay",
-    "warmup_rerun": "These workloads were run again on a newer version with 20 JVMs per side instead of 5. Tile highlights and moving tile markers were then faster than upstream in every window. Overlays that throw errors showed no clear difference in the first 0.1 seconds, and were faster after that."
+    ]
   },
   "merged": [
     {
@@ -133,7 +124,8 @@
             "OverlayPanels.run[changes=1,gpu=false,lines=6,panels=4]": "GPU plugin off, text changes"
           }
         }
-      ]
+      ],
+      "headline_title": "Overlay panels"
     },
     {
       "title": "Tile markers",
@@ -240,7 +232,8 @@
             "ModelOutlines.run[faces=600,feather=4,npcs=50,width=4]": "600 faces, width 4, feathered"
           }
         }
-      ]
+      ],
+      "headline": true
     },
     {
       "title": "World map points",
@@ -337,7 +330,8 @@
             "XpGlobes.run[framesPerDrop=2,place=corner]": "Corner at 4K, every 2 frames"
           }
         }
-      ]
+      ],
+      "headline": true
     }
   ],
   "rejected": [
@@ -460,7 +454,7 @@
     }
   ],
   "frames": {
-    "note": "These rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. New objects per frame went from 36 to 23 KB in the crowd scene and from 279 to 257 KB with many overlays. A turning camera still creates more than upstream, 95 KB instead of 49 KB, and so do tile overlays: 198 KB instead of 32 KB for 200 tiles. Correction: until 27 December 2026 this page showed much lower speedups here. The lab drew these workloads without the clip that the client always sets, and without one the merged code leaves shapes to Java's own rasterizer. The lab now sets the clip for both versions. The version timed here is also newer than in the table above, so not all of the difference comes from the correction.",
+    "note": "These rows run events, tiles, outlines and panels together, so they show best what a whole frame gains. They leave out game logic and the GPU. On a second machine, the three busy scenes came out 1.66x to 1.79x faster, so about 1.7x is a fair summary. The idle frame has a large ratio, but saves only about 0.05 ms. New objects per frame went from 36 to 23 KB in the crowd scene and from 279 to 257 KB with many overlays. A turning camera still creates more than upstream, 95 KB instead of 49 KB, and so do tile overlays: 198 KB instead of 32 KB for 200 tiles. Correction: until 27 December 2026 this page showed much lower speedups here. The lab drew these workloads without the clip that the client always sets, and without one the merged code leaves shapes to Java's own rasterizer. The lab now sets the clip for both versions. The version timed here is also newer than in the table above, so not all of the difference comes from the correction.",
     "results": [
       "2026-12-28-frames.json"
     ],

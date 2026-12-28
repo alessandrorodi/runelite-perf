@@ -122,12 +122,14 @@ def headline(entries, together):
     newest = {k: r for path in (together or {}).get("results", []) for k, r in load(path)["results"].items()}
     best = []
     for entry in entries:
-        if entry.get("against") == "main" or not entry.get("headline", True):
+        main = entry.get("against") == "main"  # these need a result against upstream from the combined run
+        if not entry.get("headline", not main):
             continue
-        shown = [(newest.get(k) or load(run["results"])["results"][k], label) for run in entry["runs"] for k, label in run["benchmarks"].items()]
+        shown = [(newest.get(k) or load(run["results"])["results"][k], label) for run in entry["runs"] for k, label in run["benchmarks"].items()
+                 if k in newest or not main]
         wins = [(record["speedup"], label) for record, label in shown if record["verdict"] == "faster"]
         if wins:
-            best.append((*max(wins), entry["title"]))
+            best.append((*max(wins), entry.get("headline_title", entry["title"])))
     best.sort(reverse=True)
     if not best:
         return "Measured against upstream RuneLite", ""
