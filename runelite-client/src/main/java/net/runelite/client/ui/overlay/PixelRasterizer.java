@@ -306,6 +306,47 @@ public abstract class PixelRasterizer implements Paint, PaintContext, Composite,
 		blendRun(pixels, from, from + x2 - x1, src, mask);
 	}
 
+	/**
+	 * Check whether nothing in a rectangle, in device space, is clipped
+	 */
+	final boolean isInside(int x1, int y1, int x2, int y2)
+	{
+		return x1 >= clipX1 && y1 >= clipY1 && x2 <= clipX2 && y2 <= clipY2;
+	}
+
+	/**
+	 * @return the difference between the index of a pixel and of the one below it
+	 */
+	final int getStride()
+	{
+		return stride;
+	}
+
+	/**
+	 * Blend a premultiplied color into pixels which are not clipped
+	 *
+	 * @param offsets index of each pixel, relative to the one at x, y
+	 */
+	final void blendPixels(int[] offsets, int from, int to, int x, int y, int src)
+	{
+		final int[] pixels = this.pixels;
+		final int start = origin + y * stride + x;
+		if (src >>> 24 == 255)
+		{
+			final int color = src & mask;
+			for (int i = from; i < to; ++i)
+			{
+				pixels[start + offsets[i]] = color;
+			}
+			return;
+		}
+
+		for (int i = from; i < to; ++i)
+		{
+			blendPixel(pixels, start + offsets[i], src, mask);
+		}
+	}
+
 	static void blendPixel(int[] pixels, int i, int src, int mask)
 	{
 		final int pixel = pixels[i];
