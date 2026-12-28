@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/wins-dark.svg">
-  <img src="docs/charts/wins-light.svg" width="100%" alt="Before and after: login with a long loot history 413 to 0.8 ms, splash screen 568 to 301 ms, 50 highlighted clickboxes 18.0 to 6.20 ms, finding NPCs to highlight 2.51 to 0.31 ms, interface at 4K 4.36 to 2.69 ms, 40 marked tiles with a still camera 1.52 to 0.28 ms.">
+  <img src="docs/charts/wins-light.svg" width="100%" alt="Before and after: login with a long loot history 413 to 0.8 ms, splash screen 568 to 301 ms, 50 highlighted clickboxes 16.6 to 5.83 ms, finding NPCs to highlight 2.43 to 0.26 ms, interface at 4K 4.36 to 2.69 ms, 40 marked tiles with a still camera 1.47 to 0.24 ms.">
 </picture>
 
 **[See every result](https://alessandrorodi.github.io/runelite-perf/)** · [Run the lab yourself](#run-the-lab) · [What comes next](docs/TOP-50.md)
@@ -19,7 +19,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/diagram-dark.svg">
-  <img src="docs/charts/diagram-light.svg" width="100%" alt="Steps of starting the client: splash screen 568 to 301 ms, core plugins load 1583 to 1357 ms, hub plugins load 1606 to 1509 ms, plugins start 1025 to 934 ms, login with a long loot history 413 to 0.8 ms. Steps of drawing one frame: 200 moving models 4.35 to 3.50 ms, 50 clickboxes 18.0 to 6.20 ms, 40 tile markers with a still camera 1.52 to 0.28 ms, 4 panels 0.34 to 0.19 ms, interface at 4K 4.36 to 2.69 ms. Game logic, plugin events and the GPU have no number here.">
+  <img src="docs/charts/diagram-light.svg" width="100%" alt="Steps of starting the client: splash screen 568 to 301 ms, core plugins load 1583 to 1357 ms, hub plugins load 1606 to 1509 ms, plugins start 1025 to 934 ms, login with a long loot history 413 to 0.8 ms. Steps of drawing one frame: 200 moving models 3.50 to 2.69 ms, 50 clickboxes 16.6 to 5.83 ms, 40 tile markers with a still camera 1.47 to 0.24 ms, 4 panels 0.33 to 0.13 ms, interface at 4K 4.36 to 2.69 ms. Game logic, plugin events and the GPU have no number here.">
 </picture>
 
 ## What you might notice
@@ -43,24 +43,24 @@ With few overlays on screen, expect little difference.
 
 | Operation | Speedup | How | When it helps |
 |---|--:|---|---|
-| Matching NPC names ([#12](https://github.com/alessandrorodi/runelite-perf/pull/12)) | 6.3x to 8.0x | Matches wildcards directly instead of compiling a regex each time | When NPCs spawn or the list changes, not on every frame |
-| Tile markers ([#11](https://github.com/alessandrorodi/runelite-perf/pull/11)) | 5.4x | Keeps the pixels of a tile until it moves on screen | Only while the camera is still |
+| Matching NPC names ([#12](https://github.com/alessandrorodi/runelite-perf/pull/12)) | 8.2x to 9.3x | Matches wildcards directly instead of compiling a regex each time | When NPCs spawn or the list changes, not on every frame |
+| Tile markers ([#11](https://github.com/alessandrorodi/runelite-perf/pull/11)) | 6.1x | Keeps the pixels of a tile until it moves on screen | While the camera is still. When it moves, 1.8x with the later changes to shapes |
 | Highlight shapes ([#28](https://github.com/alessandrorodi/runelite-perf/pull/28)) | 1.4x to 2.4x | Computes pixel coverage without Java2D and keeps it for shapes that repeat | Moving tiles gain 1.4x to 1.5x. Shapes that hold for 5 frames gain more: 2.4x for tiles, 1.75x for hulls. Hulls that change on every frame show no clear gain. Measured against `main` with #11, not upstream |
-| Clickbox outlines ([#10](https://github.com/alessandrorodi/runelite-perf/pull/10)) | 3.1x to 5.6x | Each edge visits only the rows it covers | Computing only, while an overlay draws clickboxes. With drawing included it is 2.9x |
-| Model outlines ([#26](https://github.com/alessandrorodi/runelite-perf/pull/26)) | 1.3x to 1.9x | [Finds outline pixels 32 at a time](docs/experiments/model-outlines.md) | With many outlined NPCs or objects, here 50 of 600 faces. Hovering outlines only one at a time |
+| Clickbox outlines ([#10](https://github.com/alessandrorodi/runelite-perf/pull/10)) | 3.1x to 5.9x | Each edge visits only the rows it covers | Computing only, while an overlay draws clickboxes. With drawing included it is 2.9x to 3.6x |
+| Model outlines ([#26](https://github.com/alessandrorodi/runelite-perf/pull/26)) | 1.4x to 1.7x | [Finds outline pixels 32 at a time](docs/experiments/model-outlines.md) | One or 50 outlined NPCs of 600 faces. Hovering outlines only one at a time |
 | Highlight shapes that change on every frame ([#56](https://github.com/alessandrorodi/runelite-perf/pull/56)) | about 1.2x | Draws them directly instead of storing their coverage first | Whole test frames with many overlays or a turning camera, and 200 tile overlays. Measured against `main` before the change |
-| XP globes ([#60](https://github.com/alessandrorodi/runelite-perf/pull/60)) | 2.1x to 4.9x | Keeps the pixel coverage of circles and arcs between frames | While globes are shown, most between XP drops. The second frame with globes in a session takes 9 to 14 ms once, instead of 3 to 4 ms. Keeps up to 9 MB in memory in the corner of a 4K screen. Measured against `main` before the change |
+| XP globes ([#60](https://github.com/alessandrorodi/runelite-perf/pull/60)) | 2.3x to 5.2x | Keeps the pixel coverage of circles and arcs between frames | While globes are shown, most between XP drops. The second frame with globes in a session takes 9 to 14 ms once, instead of 3 to 4 ms. Keeps up to 9 MB in memory in the corner of a 4K screen |
 | Overlay text ([#64](https://github.com/alessandrorodi/runelite-perf/pull/64)) | 1.2x to 1.35x | Draws text into the image without Java2D | Four whole panels, only with the RuneScape fonts. A plugin that derives a new font for every text can make a frame 13 to 28 µs slower. Measured against `main` with #56 |
-| World map points ([#52](https://github.com/alessandrorodi/runelite-perf/pull/52)) | 1.8x to 1.9x | Skips points that are off screen or have no icon | Only while the world map is open. Measured against `main` before the change |
-| Tags in menu text ([#55](https://github.com/alessandrorodi/runelite-perf/pull/55)) | 4.5x to 5.1x | Looks for the brackets directly instead of using a regex | Small: about 2 µs per client tick with an ordinary menu. Measured against `main` before the change |
+| World map points ([#52](https://github.com/alessandrorodi/runelite-perf/pull/52)) | 1.8x to 2.0x | Skips points that are off screen or have no icon | Only while the world map is open |
+| Tags in menu text ([#55](https://github.com/alessandrorodi/runelite-perf/pull/55)) | 4.2x to 4.3x | Looks for the brackets directly instead of using a regex | Small: about 2 µs per client tick with an ordinary menu |
 | Reading settings ([#4](https://github.com/alessandrorodi/runelite-perf/pull/4)) | 3.2x to 4.3x | One cache slot per setting instead of a shared cache of 256 | About 13 µs per pass over 165 settings, measured on Java 11 |
-| Highlight hulls ([#17](https://github.com/alessandrorodi/runelite-perf/pull/17)) | 2.5x to 4.0x | Builds the hull from the outer points of each pixel column | Computing only. With drawing included it is 1.3x |
-| Overlay panels ([#7](https://github.com/alessandrorodi/runelite-perf/pull/7)) | 1.3x to 1.8x | Blends backgrounds straight into the image | Every panel, infobox and tooltip. More with the GPU plugin on |
-| Moving models ([#3](https://github.com/alessandrorodi/runelite-perf/pull/3), [#25](https://github.com/alessandrorodi/runelite-perf/pull/25)) | 1.2x to 2.0x | Collects vertices in an array and copies them once | GPU plugin on. Measured with 500 faces per model |
+| Highlight hulls ([#17](https://github.com/alessandrorodi/runelite-perf/pull/17)) | 2.4x to 3.9x | Builds the hull from the outer points of each pixel column | Computing only. With drawing included it is 1.5x to 2.2x |
+| Overlay panels ([#7](https://github.com/alessandrorodi/runelite-perf/pull/7)) | 1.9x to 2.5x | Blends backgrounds straight into the image | Every panel, infobox and tooltip. More with the GPU plugin on. Includes the faster text of #64 |
+| Moving models ([#3](https://github.com/alessandrorodi/runelite-perf/pull/3), [#25](https://github.com/alessandrorodi/runelite-perf/pull/25)) | 1.3x to 2.0x | Collects vertices in an array and copies them once | GPU plugin on. Measured with 500 faces per model |
 | Large crowds ([#6](https://github.com/alessandrorodi/runelite-perf/pull/6)) | 2.2x to 3.2x | Uploads actors [on up to 3 worker threads](docs/experiments/actor-upload-threads.md) | From about 100,000 actor faces, on a CPU with spare cores. Off by default with 4 logical processors. Measured against `main` with #25, not upstream, and not run in a real client yet |
 | Interface upload ([#23](https://github.com/alessandrorodi/runelite-perf/pull/23)) | 1.6x to 2.1x | Reuses one mapped buffer instead of allocating one per frame | GPU plugin on, with a driver that supports it. Not on macOS |
 
-All numbers are against upstream RuneLite unless noted.
+All numbers are against upstream RuneLite unless noted. Where the full run below covers an operation, they come from it, and so include later changes to the same code.
 
 **Starting up and logging in**
 
@@ -100,12 +100,12 @@ The same work also [fixed a settings cache that could return an outdated value](
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmarks-dark.svg">
-  <img src="docs/charts/benchmarks-light.svg" width="100%" alt="74 benchmarks against upstream RuneLite: 39 are faster, none is slower and 35 are inconclusive. The gains lie between 1.2x and 61x. All benchmarks of plugin loading, model outlines, tile shapes, items and events are inconclusive.">
+  <img src="docs/charts/benchmarks-light.svg" width="100%" alt="90 benchmarks against upstream RuneLite: 63 are faster, none is slower, 9 are unchanged and 18 are inconclusive. The gains lie between 1.25x and 53x. No benchmark of plugin loading, tile shapes, items or events shows a gain.">
 </picture>
 
-The dots beyond 16x are stress cases that a real session may never reach. The run covers `main` at [`a58514c7`](https://github.com/alessandrorodi/runelite-perf/commit/a58514c7), so later changes are not in it.
+The dots beyond 16x are stress cases that a real session may never reach. The run covers `main` at [`bd50b4f0`](https://github.com/alessandrorodi/runelite-perf/commit/bd50b4f04), so later changes are not in it. The plugin loading rows leave out the network and the plugin hub, so they miss most of the startup changes above.
 
-A faster step does not make the whole frame faster by as much. That is why the lab also times whole test frames, here with `main` at [`bd50b4f0`](https://github.com/alessandrorodi/runelite-perf/commit/bd50b4f04):
+A faster step does not make the whole frame faster by as much. That is why the lab also times whole test frames, here with the same version of `main`:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/frames-dark.svg">
@@ -145,9 +145,9 @@ Some numbers come from tests outside the lab, and its output check does not cove
 
 <br>
 
-- **A verdict needs a margin.** "Faster" means the whole 95% interval lies more than 3% above upstream. "Inconclusive" means the run cannot tell, not that nothing changed.
-- **The noise is checked.** Upstream was compared with itself on 43 of the 74 benchmarks above, among them all 39 gains, and on the seven whole test frames. None was called faster or slower, and none came out more than 8.9% apart. A separate test with 200 tile overlays is noisier: two runs of the same version differed by 17.7%.
-- **The first seconds count.** 31 of these benchmarks were also timed during the first four seconds of a fresh JVM, in six time windows each. The lab called 148 of the 186 windows faster and none slower. Moving tiles, tile highlights and failing overlays had looked slower at first, without a clear result, so they were timed again on a newer version with 20 JVMs per side instead of 5. The crowd, turning camera and many overlays frames were timed the same way. All were faster in every window, except failing overlays, which showed no clear difference in the first 0.1 seconds. The first version of the model upload was clearly slower, which is why it was replaced.
+- **A verdict needs a margin.** "Faster" means the whole 95% interval lies more than 3% above upstream. "Unchanged" means the whole interval lies within 3% of upstream. "Inconclusive" means the run cannot tell, not that nothing changed.
+- **The noise is checked.** Upstream was compared with itself on 43 of the 90 benchmarks above and on the seven whole test frames. None was called faster or slower, and none came out more than 8.9% apart. A separate test with 200 tile overlays is noisier: two runs of the same version differed by 17.7%. Large crowds, model outlines, XP globes, world map points and menu tags have not had this check yet, and they hold 20 of the 63 gains.
+- **The first seconds count.** 31 of these benchmarks were also timed, with an older version of `main`, during the first four seconds of a fresh JVM, in six time windows each. The lab called 148 of the 186 windows faster and none slower. Moving tiles, tile highlights and failing overlays had looked slower at first, without a clear result, so they were timed again on a newer version with 20 JVMs per side instead of 5. The crowd, turning camera and many overlays frames were timed the same way. All were faster in every window, except failing overlays, which showed no clear difference in the first 0.1 seconds. The first version of the model upload was clearly slower, which is why it was replaced.
 - **The checks are checked.** `./lab selftest` plants bugs in RuneLite and expects the lab to notice each one. The output check only covers what the workloads exercise.
 - **Everything is synthetic.** Workloads are generated, and nothing starts a game client.
 
